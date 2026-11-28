@@ -4,6 +4,33 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+### Added
+
+- **Game Profiles in ReBeep Studio:** open a profile from the main menu to hear its sounds, choose
+  their patches, edit them, and save a copy of your own
+  ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
+- **The patch list plays as you move:** each patch sounds at the pitch you will hear it in the game
+  ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
+- **`[SOUND]` in profiles:** a profile can name each of its sounds and say when it plays, which
+  the studio shows ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#sound)).
+
+### Changed
+
+- **A bare `/P:` or `/G:` name always means ReBeep's own,** and `FOLDER\NAME` is yours. A patch
+  of yours loaded by a bare name now needs `USER\`, as in `/P:USER\MYLEAD`
+  ([playing](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/playing.md#pick-a-voice)).
+- **Profiles live in `PROFILES\FOLDER\NAME`,** loaded with `/G:FOLDER\NAME`
+  ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#the-folder)).
+- **A profile file can be up to 4,096 bytes,** room for more rules and effects
+  ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#limits)).
+
+### Removed
+
+- **Reset to factory (Ctrl+R)** is gone from the patch editor: a patch of yours no longer stands in
+  for a factory one, so there is nothing to reset ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-keys)).
+- **The Save dialog's override lines** are gone: saving a patch named like a factory one just makes
+  your own patch, loaded as `/P:USER\NAME` ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#saving)).
+
 ## [0.3.0] - 2026-11-27
 
 ### Added

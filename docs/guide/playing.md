@@ -50,7 +50,8 @@ A game profile gives each part of a game its own patch, such as one for the titl
 for the menus and others for sound effects. ReBeep tells the parts apart by what the game sends
 the speaker, and changes the patch as you play. A profile is a folder holding a text file and its
 patches. ReBeep comes with one, `GPC`, for [Grand Prix Circuit](compatibility.md#grand-prix-circuit);
-to change it or make your own, see [writing a game profile](profiles.md).
+to hear, change or copy one, see [Game Profiles in the studio](game-profiles.md), and to write your own,
+[writing a game profile](profiles.md).
 
 Load a profile by its name, before you start the game. A bare name is ReBeep's own; one of yours
 takes its folder, `/G:USER\MYGAME`:

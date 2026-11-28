@@ -10,11 +10,12 @@
 | `guide/real-pc.md` | Guide | Jemm, install, the boot menu entry, check, undo. `release/README.TXT` section 3 follows it |
 | `guide/86box.md` | Guide | A player's own 86Box VM, then the real PC steps |
 | `guide/playing.md` | Guide | Everyday use: RBPLAY, voices, loading a game profile, muting, hotkeys, `/OFF`, unload |
-| `guide/profiles.md` | Guide | Writing a game profile, and changing one ReBeep comes with: its folder, the `.RBG` file, how rules and effects match, the limits |
+| `guide/profiles.md` | Guide | Writing a game profile, and changing a copy of one ReBeep comes with: its folder, the `.RBG` file, how rules and effects match, the limits |
 | `guide/troubleshooting.md` | Guide | By symptom, then every message |
 | `guide/compatibility.md` | Guide | Tested games (with game notes) and machines, conflicts with the command to run |
 | `guide/studio.md` | Guide | ReBeep Studio for players: a showcase on top (the animated synth screen, a gallery of every screen), then the screens, keys, banks, the Save dialog, the settings file |
-| `guide/reference.md` | Guide | Options, hotkeys, exit codes, RBSTUDIO, RBTEST. `release/README.TXT` and `REBEEP /?` mirror it |
+| `guide/game-profiles.md` | Guide | Game Profiles in the studio: the list, the Profile screen, choosing a patch, saving, editing a sound |
+| `guide/reference.md` | Guide | Options, hotkeys, exit codes, RBSTUDIO, RBTEST. `release/README.TXT` and `REBEEP /?` mirror it: change all three |
 | `architecture/how-it-works.md` | Architecture | The design, and the `P_BENCH` numbers |
 | `architecture/studio.md` | Architecture | ReBeep Studio's modules and design; `src/studio/AGENTS.md` links it |
 | `architecture/gpc-case-study.md` | Architecture | How GPC drives the speaker, ReBeep's handling, what still differs |
@@ -46,7 +47,6 @@ page gets a row here, and a line in its level's group of the [README](../README.
 
 ## Pitfalls
 
-- `guide/reference.md`, `release/README.TXT` and `REBEEP /?` hold the same tables. Change all three.
 - No version number in a doc: `rebeep version check` rejects one. Write `x.y.z`.
 - `architecture/how-it-works.md`'s numbers come from `P_BENCH`. Re-measure them when the trap code changes.
 - Host-specific lab steps (Windows, Linux, macOS) drift fastest. Mark anything not verified.

@@ -260,10 +260,10 @@ Exit codes, also in ERRORLEVEL:
 
 5 ReBeep Studio
 ----------------
-RBSTUDIO.EXE is a full-screen editor for FM patches: shape a voice, play it
-on the keyboard, save it, then hear it in a game. It needs an OPL2 or OPL3
-at 388h. If ReBeep is loaded, the studio switches it off while it runs and
-on again when you quit.
+RBSTUDIO.EXE is a full-screen editor for FM patches and game profiles: shape
+a voice, play it on the keyboard, save it, then hear it in a game. It needs
+an OPL2 or OPL3 at 388h. If ReBeep is loaded, the studio switches it off while
+it runs and on again when you quit.
 
   RBSTUDIO [/VIEW:MONO] [/TRACE] [/?]
 
@@ -276,6 +276,13 @@ rows, Left and Right change a value, Z to M and Q to P play notes, F12
 rolls a random sound and F11 nudges it, Ctrl+S opens the Save dialog and
 Esc steps back.
 
+Game Profiles, on the main menu, lists every profile by folder. Open one to
+see its sounds: Space plays the selected sound at its game pitch, Enter
+chooses its patch from the patch list, Ctrl+E edits the sound, and Ctrl+S
+saves the profile. Saving one that comes with ReBeep makes your copy in
+USER; changing a profile's Folder or Name asks Copy or Move. Load it with
+REBEEP /G:USER\NAME.
+
 Patches are .RBP text files in banks, which are folders:
 
   FACTORY   ORGAN, FLUTE, BRASS and BELL, in FACTORY\PATCHES beside
@@ -287,9 +294,9 @@ Patches are .RBP text files in banks, which are folders:
             new one. AdLib .BNK files are not read.
 
 USER and the other banks are in the PATCHES folder beside RBSTUDIO.EXE.
-To hear a patch in a game, save it in the studio, then run REBEEP /P:name
-before the game, and press Ctrl+Alt+N to switch between it and the
-faithful voice.
+To hear a patch in a game, save it in the studio, then run
+REBEEP /P:USER\name before the game, and press Ctrl+Alt+N to switch between it
+and the faithful voice.
 
 RBSTUDIO.CFG, beside RBSTUDIO.EXE, is optional. INSTALL never creates it or
 overwrites it. SAMPLES\RBSTUDIO.CFG is a commented example to copy:

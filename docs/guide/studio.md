@@ -13,8 +13,10 @@ as ReBeep, and [`INSTALL`](real-pc.md#3-install-rebeep) copies it beside `REBEEP
 - **Play while you edit.** The keyboard is a piano, and every change is heard at once.
 - **Roll the dice.** F12 gives you a random new sound, and F11 nudges the one you have.
 - **Keep what you make.** Your patches go in your own bank, a folder of patches, the factory
-  patches stay as they are, and banks from friends sit beside them.
-- **Hear it in your games** with `REBEEP /P:NAME`.
+  patches stay as they are, and your other folders sit beside them.
+- **Shape a game's profile.** Hear, change, copy and edit each sound of a
+  [game profile](game-profiles.md), without a text editor.
+- **Hear it in your games** with `REBEEP /P:USER\NAME`.
 
 ### Every screen
 
@@ -71,8 +73,9 @@ RBSTUDIO
 |---|---|
 | Checks | The studio looks for the FM chip, a mouse, its folder, its settings file and your patches, and prints each result. A `!` marks something missing that is not a problem, such as no settings file |
 | Splash | The title, with a short jingle played on the chip. The studio reads every patch while it shows, with a `Loading patches` percentage, then asks for any key |
-| Main menu | Move with Up and Down, choose with Enter, leave with Esc. **Patch Editor** is built. **Game Profiles** and **Settings** say `coming soon` |
+| Main menu | Move with Up and Down, choose with Enter, leave with Esc. **Patch Editor** and **Game Profiles** are built. **Settings** says `coming soon` |
 | Patch list | Every patch the studio can see, grouped by bank. Each patch plays at middle C as you move to it. Choose one with Up, Down and Enter, or double-click it. Left and Right, or the arrows on the top border, switch between all the banks and each one. PgUp, PgDn, Home and End page through a long list. Esc goes back to the menu, and the next visit opens on the view you left |
+| Profiles, Profile | **Game Profiles**: the list of profiles by folder, and one profile's Folder, Name, Title and sounds. [Game profiles](game-profiles.md) covers both |
 | Synth | The editor: the bank and patch on the top row, its settings by operator, a drawing of its envelope and wave (smooth on an EGA or VGA card, in coarser steps on others), and a piano keyboard on the bottom row |
 
 An operator is one of the oscillators that make up an FM voice. A two-operator voice has two, a
@@ -93,6 +96,8 @@ F1 shows these on screen, over the synth screen. Esc closes it.
 | Q to P | Play the white notes of the upper row, from C4. The digit row above holds the sharps |
 | Ctrl+Up, Ctrl+Down | The patch's octave, up or down. The piano follows it, and so does the patch in a game |
 | Ctrl+S | [Save](#saving): save the patch, or a copy of it |
+| Ctrl+E | On a profile's sound, open this editor on it |
+| Space | On a profile's sound, hear it at the game's pitch |
 | F12 | Random: a new sound for the voice on screen, played on your last piano key while you hold F12 |
 | F11 | Mutate: change a few values of the voice on screen a little, played the same way |
 | Ctrl+Z, Ctrl+Y | Undo, redo. Holding a key on a bar counts as one undo step |
@@ -145,7 +150,7 @@ A **bank** is a folder of patches, and the studio finds banks in three places:
 |---|---|---|
 | `FACTORY` | The patches that come with ReBeep: Organ, Flute, Brass and Bell. They sit in `FACTORY\PATCHES`, beside `RBSTUDIO.EXE` | Nobody: `INSTALL` replaces them on every update |
 | `USER` | Your own patches, and the default place to save | The studio, and you |
-| Any other folder | Patches someone gave you, such as `HEXX\`, or a bank you made | You, and the studio when you save into it |
+| Any other folder | Your other folders of patches, such as `HEXX\`, or a bank you made | You, and the studio when you save into it |
 
 `USER` and the other banks live in the **patches folder**, `PATCHES` beside the program. To keep them
 elsewhere, see [the settings file](#the-settings-file). A bank is a folder with `.RBP` files in the
@@ -180,7 +185,7 @@ saves nothing. The lines under the fields say what Enter will do before you pres
 | `New patch:` | A new file. `New bank:` comes first when the bank is new |
 | `Updates:` | The patch you opened, in its own bank |
 | `Replaces:` | Another file of that name in the bank: Enter overwrites it. A `!` marks the line |
-| `To load:` | The line to type to hear it in a game: `REBEEP /P:BANK\NAME` |
+| `To load:` | The line to type to hear it in a game: `REBEEP /P:BANK\NAME`. A bare name is only ReBeep's own |
 
 A refused name or bank, or a full list, shows a `!` line instead, and Enter does nothing until you
 fix it. The studio refuses a bad name, a new bank named like one you have, and a new patch when the
@@ -201,16 +206,16 @@ leaves your old patch as it was. The studio says so on screen.
 ## Hear it in a game
 
 1. Save the patch in the studio, for example as `MYLEAD`, and quit.
-2. At the DOS prompt, load it. With ReBeep already loaded, name the patch and nothing else changes:
+2. At the DOS prompt, load it by its bank and name. With ReBeep already loaded, nothing else changes:
 
    ```
-   REBEEP /P:MYLEAD
+   REBEEP /P:USER\MYLEAD
    ```
 
-   Without it loaded, `REBEEP /P:MYLEAD` loads ReBeep with the patch. A patch in another bank takes
-   the bank too: `REBEEP /P:HEXX\ORGAN`.
+   Without it loaded, this loads ReBeep with the patch. A bare name, `/P:BELL`, is always ReBeep's
+   own, from `FACTORY`. A patch in another bank takes that bank: `REBEEP /P:HEXX\ORGAN`.
 3. Start the game. Ctrl+Alt+N switches between the faithful voice and your patch.
-4. To use it at every boot, add `PATCH=MYLEAD` to the settings file.
+4. To use it at every boot, add `PATCH=USER\MYLEAD` to the settings file.
 
 The patch's name is also in `REBEEP /S`. If ReBeep cannot use it, it says why and plays the faithful
 voice: see [troubleshooting](troubleshooting.md#a-patch-was-not-used).

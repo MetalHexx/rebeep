@@ -23,23 +23,29 @@ in [the settings file](studio.md#the-settings-file).
 ## Change one that comes with ReBeep
 
 ReBeep's own profiles are in `FACTORY\PROFILES`, in ReBeep's folder: so far `GPC`, for Grand Prix
-Circuit. `INSTALL` replaces them on every update, so change a copy of the whole folder, in your
-`PROFILES`. Skip an `MD` for a folder you have:
+Circuit. `INSTALL` replaces them on every update, so change a copy.
+
+**In the studio**, open it in [Game Profiles](game-profiles.md) and press Ctrl+S: that makes your copy
+in `USER`, and the studio changes only your copies. Hear its sounds, choose each one's patch or
+edit it there, and load it with `REBEEP /G:USER\GPC`.
+
+**By hand**, copy the whole folder into your `PROFILES`, with the `.RBG` renamed for a new name, and
+load it with its folder. Skip an `MD` for a folder you have:
 
 ```
-MD C:\REBEEP\PROFILES
 MD C:\REBEEP\PROFILES\USER
-MD C:\REBEEP\PROFILES\USER\GPC
-COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\USER\GPC
+MD C:\REBEEP\PROFILES\USER\MYGPC
+COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\USER\MYGPC
+REN C:\REBEEP\PROFILES\USER\MYGPC\GPC.RBG MYGPC.RBG
 ```
 
-From then on `REBEEP /G:USER\GPC` loads your copy. Edit its `GPC.RBG` in a text editor, or copy a
-voice of your own over one of its patches.
+Then `REBEEP /G:USER\MYGPC` loads your copy. Edit its `MYGPC.RBG` in a text editor, or copy a voice of
+your own over one of its patches.
 
 - `REBEEP /G:GPC` still loads ReBeep's own: a bare name is never your copy.
 - ReBeep takes every patch from your folder. A file your copy lacks isn't taken from `FACTORY`.
-- To go back, delete your copy: `DEL C:\REBEEP\PROFILES\USER\GPC\*.*`, answer `Y`, then
-  `RD C:\REBEEP\PROFILES\USER\GPC`.
+- To go back, delete your copy: `DEL C:\REBEEP\PROFILES\USER\MYGPC\*.*`, answer `Y`, then
+  `RD C:\REBEEP\PROFILES\USER\MYGPC`.
 
 ## How a profile follows a game
 
@@ -222,13 +228,14 @@ Want to know how it works inside? See [how it works](../architecture/how-it-work
 ## Help make profiles
 
 We're looking for contributors to help create profiles for other games. A profile that's merged
-comes with ReBeep, as `GPC` does. If you've made one, or want to, share it in either way:
+comes with ReBeep, as `GPC` does. The studio's [Game Profiles](game-profiles.md) lets you hear and
+tune the patches of one you've made. If you've made one, or want to, share it in either way:
 
 - Open a pull request, as [contributing](../lab/contributing.md) describes. Its checks load every
   profile that comes with ReBeep, and fail on one ReBeep can't use.
 - Tell us on [Discord](https://discord.gg/4wkPZnCfz), or open a
   [game report](https://github.com/MetalHexx/rebeep/issues/new?template=game-report.yml) and attach
-  your profile's folder as a `.zip`.
+  your profile's folder, `PROFILES\USER\NAME`, as a `.zip`.
 
 Send only the profile and its patches, never the game's files.
 

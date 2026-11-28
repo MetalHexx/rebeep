@@ -62,7 +62,7 @@ What to do about each: [troubleshooting](troubleshooting.md#messages).
 
 ## RBSTUDIO
 
-`RBSTUDIO.EXE` is [ReBeep Studio](studio.md), the patch editor.
+`RBSTUDIO.EXE` is [ReBeep Studio](studio.md), the patch and game profile editor.
 
 ```
 RBSTUDIO [/VIEW:MONO] [/TRACE] [/?]

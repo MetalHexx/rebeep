@@ -15,15 +15,11 @@ a Sound Blaster's OPL2 or OPL3 FM chip. It is proven on Grand Prix Circuit, on a
 
 **Game profiles.** `/G:` gives each part of a game its own patch, told apart by what the game
 sends the speaker. ReBeep comes with its first, for Grand Prix Circuit, where the intro, the menus,
-the race and its effects get their own ([game profiles](guide/profiles.md)).
+the race and its effects get their own ([game profiles](guide/profiles.md)). In ReBeep Studio you can
+hear, change, copy and edit a profile's sounds ([Game Profiles](guide/game-profiles.md)).
 
 **A project website**, on GitHub Pages at <https://metalhexx.github.io/rebeep/>: what ReBeep is,
 what it runs on, and how to get it. It shows the latest release on its own.
-
-## Next
-
-**The profile editor.** ReBeep Studio's Game Profiles screen, to make and change a game profile
-without writing its file by hand. It is on the studio's main menu, marked coming soon.
 
 ## Ideas being considered
 
