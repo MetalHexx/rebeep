@@ -9,7 +9,7 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 - **Game Profiles in ReBeep Studio:** open a profile from the main menu to hear its sounds, choose
   their patches, edit them, and save a copy of your own
   ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
-- **The patch list plays as you move:** each patch sounds at the pitch you will hear it in the game
+- **The patch list plays as you move:** each patch sounds as you move to it
   ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
 - **`[SOUND]` in profiles:** a profile can name each of its sounds and say when it plays, which
   the studio shows ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#sound)).
@@ -21,7 +21,7 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
   ([playing](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/playing.md#pick-a-voice)).
 - **Profiles live in `PROFILES\FOLDER\NAME`,** loaded with `/G:FOLDER\NAME`
   ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#the-folder)).
-- **A profile file can be up to 4,096 bytes,** room for more rules and effects
+- **A profile file can be up to 4,096 bytes,** room for the names and descriptions of a profile's sounds
   ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#limits)).
 
 ### Removed

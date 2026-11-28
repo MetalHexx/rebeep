@@ -96,12 +96,12 @@ F1 shows these on screen, over the synth screen. Esc closes it.
 | Q to P | Play the white notes of the upper row, from C4. The digit row above holds the sharps |
 | Ctrl+Up, Ctrl+Down | The patch's octave, up or down. The piano follows it, and so does the patch in a game |
 | Ctrl+S | [Save](#saving): save the patch, or a copy of it |
-| Ctrl+E | On a profile's sound, open this editor on it |
-| Space | On a profile's sound, hear it at the game's pitch |
+| Ctrl+E | On the [Profile screen](game-profiles.md#the-profile-screen), open this editor on the selected sound |
+| Space | On the Profile screen, hear the selected sound at the game's pitch |
 | F12 | Random: a new sound for the voice on screen, played on your last piano key while you hold F12 |
 | F11 | Mutate: change a few values of the voice on screen a little, played the same way |
 | Ctrl+Z, Ctrl+Y | Undo, redo. Holding a key on a bar counts as one undo step |
-| PgUp, PgDn | The previous or next patch in the list, going on into the next bank |
+| PgUp, PgDn | The previous or next patch in the list, going on into the next bank. On a profile's sound, the previous or next sound |
 | Ctrl+PgUp, Ctrl+PgDn | The first patch of the previous or next bank |
 | F1 | Help |
 | Esc | Back one level: help or a pop-up first, then the patch list (an unsaved patch asks first), then the menu |

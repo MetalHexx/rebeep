@@ -25,14 +25,16 @@ in [the settings file](studio.md#the-settings-file).
 ReBeep's own profiles are in `FACTORY\PROFILES`, in ReBeep's folder: so far `GPC`, for Grand Prix
 Circuit. `INSTALL` replaces them on every update, so change a copy.
 
-**In the studio**, open it in [Game Profiles](game-profiles.md) and press Ctrl+S: that makes your copy
-in `USER`, and the studio changes only your copies. Hear its sounds, choose each one's patch or
-edit it there, and load it with `REBEEP /G:USER\GPC`.
+**In the studio**, open it in [Game Profiles](game-profiles.md), change something (a sound's patch
+with Enter, or the Name), and press Ctrl+S: that makes your copy in `USER`, and the studio changes
+only your copies. Hear its sounds, choose each one's patch or edit it there, and load it with
+`REBEEP /G:USER\GPC`.
 
 **By hand**, copy the whole folder into your `PROFILES`, with the `.RBG` renamed for a new name, and
 load it with its folder. Skip an `MD` for a folder you have:
 
 ```
+MD C:\REBEEP\PROFILES
 MD C:\REBEEP\PROFILES\USER
 MD C:\REBEEP\PROFILES\USER\MYGPC
 COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\USER\MYGPC

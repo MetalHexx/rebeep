@@ -28,8 +28,9 @@ It shows one profile.
 - **Folder, Name and Title** are fields at the top. Up and Down move between them and the sounds.
   Type a Name or Title in place; on Folder, Left and Right pick `USER`, a folder you have, or a new
   one you type.
-- **`To load:`** under the path shows the line that loads the profile, such as `REBEEP /G:USER\GPC2`.
-  It follows the Folder and Name as you change them.
+- **`To load:`** under the path shows the line that loads the profile as it is saved, such as
+  `REBEEP /G:USER\GPC2`. It changes after a save, not as you type. The prompt on Ctrl+S shows the
+  line for the new Folder and Name before you press Enter.
 - **The sounds** are the profile's parts, each with when it plays: for `GPC`, the intro music, the
   menus, the engine, the start lights and the squeal.
 - **Space** plays the selected sound at the pitch the game plays it. The keyboard is a piano, as in
@@ -51,11 +52,13 @@ Ctrl+S saves the profile. What happens depends on whose it is:
 |---|---|
 | Your own, Folder and Name unchanged | Saves it. No question |
 | Your own, with a new Folder or Name | Asks **Copy or move?**. Copy keeps the old one. Move renames it |
-| One that comes with ReBeep | Saves a copy in `USER`. ReBeep's own stays as it was |
+| One that comes with ReBeep, changed | Saves a copy in `USER`. ReBeep's own stays as it was |
+| Any, nothing changed | Says `Nothing to save` and does nothing. Change something first |
 
 The prompt says what it will do before you press Enter: `Copies:`, `Copy:`, `Move:` and `To load:`.
 A `!` on a `Replaces:` line warns that the name is taken and Enter writes over it. A bad name or
-Title, or a profile file over 4,096 bytes, shows a `!` line instead, and nothing is saved.
+Title, or a profile file over 4,096 bytes, is refused and nothing is saved: the reason shows in
+colour at the right of the `To load:` row, such as `Title: 1 to 24 characters`.
 
 Leaving with unsaved changes, with Esc, asks Save, Discard or Cancel. The copy of a profile that
 comes with ReBeep is yours: `REBEEP /G:USER\GPC` loads it, and `REBEEP /G:GPC` still loads ReBeep's.
