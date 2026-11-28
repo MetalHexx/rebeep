@@ -15,12 +15,12 @@ typedef struct {
 } Settings;
 
 /* Reads `path`. Lines are KEY=VALUE (key case-insensitive, spaces and tabs around key and value trimmed) or `;`
-   comments; other lines are ignored, as is any key the studio does not read (PATCHES, PATCH; add a new key to
+   comments; other lines are ignored, as is any key the studio does not read (PATCHES, PATCH, PROFILES; add a new key to
    `known_keys` in settings.c), and the first occurrence of a key counts. A missing file is not an error: it
    leaves `s` empty and returns 0. Returns -1 only when the file exists but cannot be read. */
 int cfg_load(Settings *s, const char *path);
 
-/* The value of `key` (any case: "PATCHES", "PATCH"), or NULL when absent. */
+/* The value of `key` (any case: "PATCHES", "PATCH", "PROFILES"), or NULL when absent. */
 const char *cfg_get(const Settings *s, const char *key);
 
 #endif

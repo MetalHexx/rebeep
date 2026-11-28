@@ -13,7 +13,7 @@ static int is_blank(char c)
 }
 
 /* The keys the studio reads; any other key is ignored, so it cannot fill the table ahead of one that matters. */
-static const char *const known_keys[] = {"PATCHES", "PATCH"};
+static const char *const known_keys[] = {"PATCHES", "PATCH", "PROFILES"};
 
 static int is_known(const char *key)
 {

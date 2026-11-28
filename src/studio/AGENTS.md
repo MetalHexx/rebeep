@@ -27,10 +27,10 @@ Every module and its functions: [docs/architecture/studio.md](../../docs/archite
   queued event, then draws `synth_parts(&drawn, ed)` once. A field the drawing reads goes into `synth_parts` (no path flags a part); `T_REDRW` checks it.
 - **Patch values are the editor's:** SL and OL are stored so bigger is louder; registers come only from the mapping in the
   sound module. A bad or unreadable patch file is left out of the list and logged with its reason, never fixed up.
-- **Paths are untrusted:** `PATCHES=` passes `path_valid` (plain 8.3 components, no `..` or wildcards, 64 chars) or the default
-  folder is used; every path built stays under the program or patches folder. `FACTORY` and `USER` are reserved names.
-- **Saves go through `dos_save_file`** (`NAME.$$$`, old to `.BAK`, rename new, delete `.BAK`): a failed write leaves the old file.
-  The Save dialog writes any bank but `FACTORY` and deletes nothing ([the rules](../../docs/architecture/studio.md#the-editor-and-its-saves)).
+- **Paths are untrusted:** `PATCHES=` and `PROFILES=` pass `path_valid` (plain 8.3 components, no `..` or wildcards, 64 chars) or the default
+  folder is used; every path built stays under the program, patches or profiles folder. `FACTORY` and `USER` are reserved names; profile names also refuse DOS devices (`CON`, `COM1`).
+- **Saves go through `dos_save_far`** (`dos_save_file` and `dos_copy_file` too: `NAME.$$$`, old to `.BAK`, rename new, delete `.BAK`): a failed write leaves the old file.
+  The Save dialog writes any bank but `FACTORY` and deletes nothing ([the rules](../../docs/architecture/studio.md#the-editor-and-its-saves)); a profile is written only into its own folder, never `FACTORY`'s ([the profiles](../../docs/architecture/studio.md#the-profiles)).
 - **The studio owns the OPL while it runs:** every register write goes through `opl_write`; call `rebeep_resume` after `opl_shutdown` ([why](../../docs/architecture/studio.md#the-opl-while-the-studio-runs)).
 - **The reference screens are the screen spec** (`tests/screens/<screen>.<view>.scr`, format in [tests/studio/AGENTS.md](../../tests/studio/AGENTS.md)):
   a screen change edits its `.scr` first, in the same change as the code.

@@ -64,9 +64,10 @@ int main(void)
     t_check(cfg_get(&cfg, "COMMENTED") == NULL && cfg_get(&cfg, "NO") == NULL, "comments and bare lines are not keys");
 
     t_case("cfg_load: LF line ends, long lines, many keys");
-    put_text("B.CFG", "PATCHES=X\nPATCH=Y\n");
+    put_text("B.CFG", "PATCHES=X\nPATCH=Y\nprofiles = MYPROFS\n");
     cfg_load(&cfg, "B.CFG");
     t_check(strcmp(cfg_get(&cfg, "PATCHES"), "X") == 0 && strcmp(cfg_get(&cfg, "PATCH"), "Y") == 0, "LF works");
+    t_check(cfg_get(&cfg, "PROFILES") != NULL && strcmp(cfg_get(&cfg, "PROFILES"), "MYPROFS") == 0, "PROFILES= is a key the studio reads");
     {
         FILE *f = fopen("C.CFG", "wb");
 

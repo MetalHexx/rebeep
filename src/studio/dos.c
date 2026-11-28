@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #include <direct.h>
 #include <dos.h>
+#include <fcntl.h>
 #include <i86.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +10,7 @@
 #include "dos.h"
 
 #define MAX_HOOKS 8
+#define PATH_MAX_LEN 144
 
 static struct {
     unsigned intno;
@@ -18,6 +20,9 @@ static int hook_count;
 static isr_t old_break, old_ctrlc, old_critical;
 static char program_dir[80];
 static int write_why;
+static char scratch_tmp[PATH_MAX_LEN];   /* NAME.$$$ and NAME.BAK of the save in progress */
+static char scratch_bak[PATH_MAX_LEN];
+static char chunk[512];                  /* dos_copy_file's buffer */
 
 /* The handlers run on the interrupted program's stack (INT 24h on DOS's own), which the stack
    checker's limit does not describe: so no stack check. */
@@ -80,8 +85,6 @@ const char *dos_program_dir(void)
     return program_dir;
 }
 
-#define PATH_MAX_LEN 144
-
 int dos_is_dir(const char *path)
 {
     unsigned attr;
@@ -101,10 +104,16 @@ int dos_write_why(void)
     return write_why;
 }
 
-/* Records why a DOS call just failed: DOS error 19 is a write-protected disk, 39 and 112 a full one. */
+/* Records why a DOS call failed with error `code`: 19 is a write-protected disk, 39 and 112 a full one. */
+static void note_code(unsigned code)
+{
+    write_why = code == 19 ? DOS_WHY_PROTECTED : (code == 39 || code == 112) ? DOS_WHY_FULL : DOS_WHY_OTHER;
+}
+
+/* As note_code, for a C library call that left the code in _doserrno. */
 static void note_failure(void)
 {
-    write_why = _doserrno == 19 ? DOS_WHY_PROTECTED : (_doserrno == 39 || _doserrno == 112) ? DOS_WHY_FULL : DOS_WHY_OTHER;
+    note_code(_doserrno);
 }
 
 int dos_make_dir(const char *path)
@@ -157,55 +166,152 @@ static int with_extension(const char *path, const char *ext, char *out, size_t s
     return 1;
 }
 
-/* Writes `len` bytes to a fresh `path` and checks the flush, the close and the byte count DOS reports. */
-static int write_checked(const char *path, const void *data, unsigned len)
+/* Writes `len` bytes to a fresh `path` and checks the close and the byte count DOS reports. */
+static int write_far(const char *path, const void __far *data, unsigned len)
 {
-    FILE *f = fopen(path, "wb");
     struct find_t found;
+    unsigned code;
+    unsigned done = 0;
+    int handle;
     int ok;
 
-    if (f == NULL) {
-        note_failure();
+    code = _dos_creat(path, _A_NORMAL, &handle);
+    if (code != 0) {
+        note_code(code);
         return 0;
     }
-    ok = fwrite(data, 1, len, f) == len;
-    ok = fflush(f) == 0 && ok;
-    ok = fclose(f) == 0 && ok;
+    code = _dos_write(handle, data, len, &done);
+    ok = code == 0 && done == len;
+    ok = _dos_close(handle) == 0 && ok;
     ok = ok && _dos_findfirst(path, _A_NORMAL, &found) == 0 && found.size == len;
     if (!ok) {
-        write_why = DOS_WHY_FULL;   /* the file opened, so the data did not fit */
+        note_code(code);
+        if (write_why == DOS_WHY_OTHER) write_why = DOS_WHY_FULL;   /* the file opened, so the data did not fit */
         remove(path);
     }
     return ok;
 }
 
-int dos_save_file(const char *path, const void *data, unsigned len)
+/* Fills scratch_tmp and scratch_bak with `path`'s NAME.$$$ and NAME.BAK. 0 when they do not fit, or when `path` is one of
+   them: a save would then rename a file over itself. */
+static int scratch_names(const char *path)
 {
-    static char tmp[PATH_MAX_LEN];
-    static char bak[PATH_MAX_LEN];
-    int had_old;
+    return with_extension(path, ".$$$", scratch_tmp, sizeof scratch_tmp) &&
+           with_extension(path, ".BAK", scratch_bak, sizeof scratch_bak) && stricmp(path, scratch_tmp) != 0 &&
+           stricmp(path, scratch_bak) != 0;
+}
 
-    write_why = DOS_WHY_OTHER;
-    if (!with_extension(path, ".$$$", tmp, sizeof tmp) || !with_extension(path, ".BAK", bak, sizeof bak)) return -1;
-    if (!write_checked(tmp, data, len)) return -1;
+/* The last step of a safe save: the finished scratch_tmp goes over `path`, the old file passing through scratch_bak.
+   Returns 0, or -1 with the old file back in place and scratch_tmp gone. */
+static int publish(const char *path)
+{
+    int had_old = dos_is_file(path);
 
-    had_old = dos_is_file(path);
     if (had_old) {
-        remove(bak);
-        if (rename(path, bak) != 0) {
+        remove(scratch_bak);
+        if (rename(path, scratch_bak) != 0) {
             note_failure();
-            remove(tmp);
+            remove(scratch_tmp);
             return -1;
         }
     }
-    if (rename(tmp, path) != 0) {
+    if (rename(scratch_tmp, path) != 0) {
         note_failure();
-        if (had_old) rename(bak, path);
-        remove(tmp);
+        if (had_old) rename(scratch_bak, path);
+        remove(scratch_tmp);
         return -1;
     }
-    if (had_old) remove(bak);
+    if (had_old) remove(scratch_bak);
     return 0;
+}
+
+long dos_read_far(const char *path, void __far *buf, unsigned max)
+{
+    unsigned total = 0;
+    unsigned got;
+    int handle;
+
+    if (_dos_open(path, O_RDONLY, &handle) != 0) return -1;
+    while (total < max) {
+        if (_dos_read(handle, (char __far *)buf + total, max - total, &got) != 0) {
+            _dos_close(handle);
+            return -1;
+        }
+        if (got == 0) break;
+        total += got;
+    }
+    _dos_close(handle);
+    return total;
+}
+
+int dos_save_far(const char *path, const void __far *data, unsigned len)
+{
+    write_why = DOS_WHY_OTHER;
+    if (!scratch_names(path)) return -1;
+    if (!write_far(scratch_tmp, data, len)) return -1;
+    return publish(path);
+}
+
+int dos_save_file(const char *path, const void *data, unsigned len)
+{
+    return dos_save_far(path, data, len);
+}
+
+int dos_copy_file(const char *from, const char *to)
+{
+    struct find_t found;
+    unsigned long total = 0;
+    unsigned got;
+    unsigned put;
+    unsigned code;
+    int in;
+    int out;
+    int ok = 1;
+    int closed;
+
+    write_why = DOS_WHY_OTHER;
+    if (!scratch_names(to) || stricmp(from, scratch_tmp) == 0 || stricmp(from, scratch_bak) == 0) return -1;
+    if (_dos_open(from, O_RDONLY, &in) != 0) return -1;
+    code = _dos_creat(scratch_tmp, _A_NORMAL, &out);
+    if (code != 0) {
+        note_code(code);
+        _dos_close(in);
+        return -1;
+    }
+    for (;;) {
+        if (_dos_read(in, chunk, sizeof chunk, &got) != 0) {
+            ok = 0;
+            break;
+        }
+        if (got == 0) break;
+        code = _dos_write(out, chunk, got, &put);
+        if (code != 0 || put != got) {
+            note_code(code);
+            if (write_why == DOS_WHY_OTHER) write_why = DOS_WHY_FULL;   /* the file opened, so the data did not fit */
+            ok = 0;
+            break;
+        }
+        total += got;
+    }
+    _dos_close(in);
+    closed = _dos_close(out) == 0;
+    if (ok && (!closed || _dos_findfirst(scratch_tmp, _A_NORMAL, &found) != 0 || found.size != total)) {
+        write_why = DOS_WHY_FULL;
+        ok = 0;
+    }
+    if (!ok) {
+        remove(scratch_tmp);
+        return -1;
+    }
+    return publish(to);
+}
+
+int dos_remove_dir(const char *path)
+{
+    write_why = DOS_WHY_OTHER;
+    if (rmdir(path) == 0) return 0;
+    note_failure();
+    return -1;
 }
 
 int dos_each(const char *spec, int dirs, void (*fn)(const char *name, void *arg), void *arg)

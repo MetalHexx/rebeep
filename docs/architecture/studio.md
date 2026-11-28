@@ -10,11 +10,13 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
 | Path | Role |
 |---|---|
 | `main.c` | The entry point, argument handling and the top-level flow (`/?`, `/BENCH`, `/DUMP:`, `/TRACE`, the detection log, splash and menu loop, the splash that loads the library, the Patch Editor flow menu → patch list → synth screen with Esc stepping back, the help, the save prompt and the Save dialog drawn over the synth screen, giving the chip, mouse and ReBeep back at exit) |
-| `dos.c` · `dos.h` | Program folder from `argv[0]`; Ctrl+Break, Ctrl+C and critical-error handlers; `dos_hook` and `dos_restore`; file helpers (`dos_read_file`, `dos_make_dir`, `dos_each`, the safe save `dos_save_file`) |
+| `dos.c` · `dos.h` | Program folder from `argv[0]`; Ctrl+Break, Ctrl+C and critical-error handlers; `dos_hook` and `dos_restore`; file helpers (`dos_read_file` and `dos_read_far`, `dos_make_dir`, `dos_each`, `dos_remove_dir`, the safe save `dos_save_far`, which `dos_save_file` and `dos_copy_file` go through) |
 | `patch.c` · `patch.h` | The patch model (`Patch`, `Voice`, `Op`: the editor's values, never registers) and the RBP text file: `patch_parse`, `patch_format`, `patch_read`, `patch_write`; `patch_carriers`, which operators a connection makes heard. The NASM parser in `startup/patch.asm` follows the same rules |
 | `dice.c` · `dice.h` | Random and Mutate: a seedable xorshift32 (`dice_seed`, from the BIOS tick count at start), `dice_roll` (a whole voice) and `dice_mutate` (a few small steps); all the tuning is one table at the top |
 | `library.c` · `library.h` | The patch library: the `FACTORY` bank in `FACTORY\PATCHES\` beside the program, `USER\` and the other banks in the patches folder; `lib_open` and `lib_load` read it once, `lib_put` keeps it right after a save; lookup (a bare name is `FACTORY`'s), `name_valid`, `path_valid` for `PATCHES=` |
-| `settings.c` · `settings.h` | `RBSTUDIO.CFG`, read only (`cfg_load`, `cfg_get`) |
+| `profile.c` · `profile.h` | The game profile model (`Profile`, `Sound`): `prof_parse` reads a `.RBG` as `startup/profile.asm` does (its lines, sections and patch names) plus the studio's `[SOUND]` sections; `prof_load` adds each sound's voice; `prof_format` gives the file back with only the Title changed; `prof_write` saves the changed sounds and the `.RBG`. A `Profile` is a static, its sounds and text far |
+| `proflib.c` · `proflib.h` | The profiles list: `plib_open` scans `FACTORY\PROFILES\` beside the program and the profiles folder (`PROFILES=`) and checks each profile; `plib_dir`, `plib_find`; `plib_copy` and `plib_remove`, the two halves of a copy, a rename or a move; `prof_folder_valid` |
+| `settings.c` · `settings.h` | `RBSTUDIO.CFG`, read only (`cfg_load`, `cfg_get`): `PATCHES=` and `PROFILES=` |
 | `log.c` · `log.h` | `RBSTUDIO.LOG`, replaced each run, each line committed at once (DOS `68h`) |
 | `undo.c` · `undo.h` | Whole-`Patch` snapshots in far memory, 100 steps, redo, key-coalesced edits |
 | `../factory/patches/*.RBP` | The four factory patches; `targets.json` `files` ships them to `REBEEP\FACTORY\PATCHES\` |
@@ -48,6 +50,34 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
   a scan of the patches.
 - **A save updates one entry.** `lib_put` lists the saved patch in its place (starting a bank in its sorted place when it is
   new). Nothing rescans the folders.
+
+## The profiles
+
+- **The file.** A game profile is a folder `NAME` holding `NAME.RBG` and the `.RBP` patches it plays. `prof_parse` reads the
+  lines as ReBeep does (`[NAME]` headers, `KEY=VALUE` trimmed, `;` comments, CRLF or LF, keys in any case) and takes only what
+  the studio needs: the Title (`[PROFILE]` `NAME=`, 1 to 24 characters), the patches played (`DEFAULT=` and every rule's and
+  effect's `PATCH=`, upper case, once each, first seen first, at most 8) and its own `[SOUND]` sections, which ReBeep skips as an
+  unknown section: `PATCH=` (a patch the profile plays, once), `NAME=` (1 to 14), `DESCRIPTION=` (up to 53) and `PITCH=`, a
+  timer count read as ReBeep's `get_word` does (decimal, or hex with a trailing `H`, 1 to 65535). A refusal returns the reason,
+  with its line number when one line is to blame. A file over 4,096 bytes is refused.
+- **Screen order.** The `[SOUND]`s in file order, then each played patch without one, in the order played, under its file name:
+  a profile written before `[SOUND]` existed still opens.
+- **Only the Title changes.** `prof_format` copies the text byte for byte and swaps the value of `[PROFILE]`'s `NAME=` (a
+  new line right after the header when there is none); `prof_write` saves the changed sounds, then the `.RBG`, each through
+  `dos_save_far`. The 4,096-byte limit is checked before anything is written.
+- **Far data.** A `Profile` is about 70 bytes near; its eight sounds (voices included) and its two file buffers are `_fmalloc`ed
+  by `prof_init`, and a patch passes through one static near `Patch` to reach `patch_read` and `patch_write`. `Profile` and
+  `ProfLib` are statics, never locals.
+- **The list.** ReBeep's own profiles are the folders of `FACTORY\PROFILES\` that hold `NAME.RBG`; the player's are
+  `<profiles folder>\FOLDER\NAME\NAME.RBG`, one level of folders (`PROFILES=`, else `PROFILES` beside the program). `plib_open`
+  lists `FACTORY`, `USER`, then the other folders by name, names sorted in each, up to 256 profiles and 64 folders. Each is
+  checked with the whole of `prof_parse` and a look for each patch file; one the studio would refuse is logged with its reason
+  and left out, as is a `FACTORY` folder in the profiles folder and a folder or profile with a bad name.
+- **Copy, rename, move.** `plib_copy` makes `FOLDER\NAME` and copies each file of the source into it with `dos_copy_file`, the
+  `.RBG` under the new name (the safe save's own `.$$$` and `.BAK` files are left behind). Onto a profile that is there it
+  then deletes the target's other files, so the target holds exactly the copy. A failure removes what the copy made and leaves
+  the source alone. A move is `plib_copy`, `prof_write` into the new folder, then `plib_remove` of the old (its `.RBG` first,
+  then the rest, then the folder; the parent folder stays). `FACTORY` is only read: never a destination, never removed.
 
 ## The editor and its saves
 
