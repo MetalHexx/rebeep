@@ -244,16 +244,5 @@ int main(void)
         t_check(cell_char(2, 1) == ' ', "no heading without a look");
     }
 
-    t_case("the choosing list's body holds one line more");
-    build(3, 4, 2);   /* 12 lines */
-    list_window(LIST_ROWS_CHOOSE);
-    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), -1, "a line past the 12 lines is empty");
-    build(4, 4, 2);   /* 13 lines */
-    t_checkl(list_scroll(&lib, 0, lib.count - 1, 0), 0, "13 lines fit and never scroll");
-    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), lib.count - 1, "the 13th line is clickable");
-    list_window(LIST_ROWS);
-    t_check(list_scroll(&lib, 0, lib.count - 1, 0) > 0, "the Patch Editor's 12 lines scroll");
-    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), -1, "and end a line sooner");
-
     return t_done();
 }

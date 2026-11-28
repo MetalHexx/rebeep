@@ -27,13 +27,6 @@
 #define C_DIM 8
 #define C_TEXT 7
 
-static int body_rows = LIST_ROWS;   /* the lines the body shows: the Patch Editor's, or the choosing list's taller one */
-
-void list_window(int rows)
-{
-    body_rows = rows;
-}
-
 /* The entries `view` lists, [*first, *first + *count). A view the list does not have is All. Returns the view that
    applies: 0 for All, else the bank's number from 1. Walking to a bank costs a halving per bank before it. */
 static int view_range(const Library *lib, int view, int *first, int *count)
@@ -176,7 +169,7 @@ int list_move(const Library *lib, int view, int sel, int how)
         return first + count - 1;
     default:
         line = entry_line(lib, v, first, count, sel, &total);
-        return entry_at_line(lib, v, first, count, line + (how == LIST_PGDN ? body_rows : -body_rows));
+        return entry_at_line(lib, v, first, count, line + (how == LIST_PGDN ? LIST_ROWS : -LIST_ROWS));
     }
 }
 
@@ -196,8 +189,8 @@ int list_scroll(const Library *lib, int view, int sel, int top)
     head = line;
     if (v == 0 && (sel == 0 || !lib_same_bank(lib, sel - 1, sel))) head = line - 1;
     if (head < top) top = head;
-    if (line >= top + body_rows) top = line - body_rows + 1;
-    if (top > total - body_rows) top = total - body_rows;
+    if (line >= top + LIST_ROWS) top = line - LIST_ROWS + 1;
+    if (top > total - LIST_ROWS) top = total - LIST_ROWS;
     if (top < 0) top = 0;
     return top;
 }
@@ -211,7 +204,7 @@ int list_item_at(const Library *lib, int view, int top, int x, int y)
     int f = 0;
     int at = 0;
 
-    if (x < LEFT || x >= LEFT + INNER_W || y < BODY_Y || y >= BODY_Y + body_rows) return -1;
+    if (x < LEFT || x >= LEFT + INNER_W || y < BODY_Y || y >= BODY_Y + LIST_ROWS) return -1;
     if (view_range(lib, view, &first, &count) > 0) return want < count ? first + want : -1;
     while (f < n) {
         int end = lib_bank_end(lib, f);
@@ -408,8 +401,8 @@ void list_body(const Library *lib, int view, int sel, int top, ListRowFn row_fn,
     } else {
         all_start(lib, top, &f, &c, &off);
     }
-    while (row < body_rows && c > 0) {
-        for (; off <= c && row < body_rows; off++, row++) {
+    while (row < LIST_ROWS && c > 0) {
+        for (; off <= c && row < LIST_ROWS; off++, row++) {
             if (off == 0) {
                 Entry en = *lib_entry(lib, f);
 

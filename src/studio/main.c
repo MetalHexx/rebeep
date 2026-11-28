@@ -615,9 +615,7 @@ static void run_choose(ProfEd *pe, int n)
     found = last_patch[0] != '\0' ? lib_find(&patch_lib, last_patch) : -1;
     if (found >= 0) sel = found;
     list_msg[0] = '\0';
-    list_window(LIST_ROWS_CHOOSE);
     run_patch_list(&view, &sel, &look, pe->pr.sound[n].pitch, choose_take, &choosing);
-    list_window(LIST_ROWS);
     list_msg[0] = ' ';
 }
 

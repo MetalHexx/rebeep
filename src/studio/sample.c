@@ -155,8 +155,8 @@ static void sample_list(int bank)
     lib_free(&lib);
 }
 
-/* The patch list a sound's patch is chosen from: the mockup's 10-patch library (the rows above and USER\SCREECH, 4-op no,
-   a shift of +1), FACTORY\BRASS selected in the All view, under the path and heading of USER\GPC2's Engine. */
+/* The patch list a sound's patch is chosen from: the patch list sample's nine patches with FACTORY\BRASS selected, under
+   the path and heading of USER\GPC2's Engine. */
 static void sample_choose(void)
 {
     static const ListLook look = {"ReBeep  " "\xAF" "  Game Profiles  " "\xAF" "  USER\\GPC2  " "\xAF" "  Engine",
@@ -168,13 +168,8 @@ static void sample_choose(void)
     lib.entries = sample_entries(0, &lib.count);
     if (lib.entries == NULL) return;
     lib.cap = LIST_SAMPLE_TOTAL;
-    _fmemmove(&lib.entries[7], &lib.entries[6], sizeof(Entry) * (LIST_SAMPLE_ROWS - 6));
-    put_entry(&lib.entries[6], "USER", "SCREECH", 0, 5);
-    lib.count++;
     sel = lib_find(&lib, "FACTORY\\BRASS");
-    list_window(LIST_ROWS_CHOOSE);
     list_draw(&lib, 0, sel, list_scroll(&lib, 0, sel, 0), NULL, &look);
-    list_window(LIST_ROWS);
     lib_free(&lib);
 }
 
