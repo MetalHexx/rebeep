@@ -13,6 +13,8 @@
 #define SCAN_S 0x1F
 #define SCAN_D 0x20
 #define SCAN_C 0x2E
+#define SCAN_E 0x12
+#define SCAN_SPACE 0x39
 #define SCAN_LSHIFT 0x2A
 #define SCAN_Z 0x2C
 #define SCAN_RSHIFT 0x36
@@ -84,7 +86,28 @@ const KeyBinding key_table[] = {
     {KID_RIGHT, K_SAVE, SCAN_RIGHT, 0},
     {KID_ENTER, K_SAVE, SCAN_ENTER, 0},
     {KID_ESC, K_SAVE, SCAN_ESC, 0},
-    {KID_BACK, K_SAVE, SCAN_BACKSPACE, 0}
+    {KID_BACK, K_SAVE, SCAN_BACKSPACE, 0},
+    {KID_UP, K_PROFILES, SCAN_UP, 0},
+    {KID_DOWN, K_PROFILES, SCAN_DOWN, 0},
+    {KID_LEFT, K_PROFILES, SCAN_LEFT, 0},
+    {KID_RIGHT, K_PROFILES, SCAN_RIGHT, 0},
+    {KID_PGUP, K_PROFILES, SCAN_PGUP, 0},
+    {KID_PGDN, K_PROFILES, SCAN_PGDN, 0},
+    {KID_HOME, K_PROFILES, SCAN_HOME, 0},
+    {KID_END, K_PROFILES, SCAN_END, 0},
+    {KID_ENTER, K_PROFILES, SCAN_ENTER, 0},
+    {KID_ESC, K_PROFILES, SCAN_ESC, 0},
+    {KID_HELP, K_PROFILES, SCAN_F1, 0},
+    {KID_UP, K_PROFILE, SCAN_UP, 0},
+    {KID_DOWN, K_PROFILE, SCAN_DOWN, 0},
+    {KID_LEFT, K_PROFILE, SCAN_LEFT, 0},
+    {KID_RIGHT, K_PROFILE, SCAN_RIGHT, 0},
+    {KID_ENTER, K_PROFILE, SCAN_ENTER, 0},
+    {KID_ESC, K_PROFILE, SCAN_ESC, 0},
+    {KID_PLAY, K_PROFILE, SCAN_SPACE, 0},
+    {KID_EDIT, K_PROFILE, SCAN_E, MOD_CTRL},
+    {KID_SAVE, K_PROFILE, SCAN_S, MOD_CTRL},
+    {KID_HELP, K_PROFILE, SCAN_F1, 0}
 };
 
 const int key_count = sizeof key_table / sizeof key_table[0];
@@ -104,6 +127,10 @@ static const unsigned char IDS_PAGES[] = {KID_PGUP, KID_PGDN, 0};
 static const unsigned char IDS_BANKS[] = {KID_BANK_PREV, KID_BANK_NEXT, 0};
 static const unsigned char IDS_ESC[] = {KID_ESC, 0};
 static const unsigned char IDS_HELP[] = {KID_HELP, 0};
+static const unsigned char IDS_HOMEEND[] = {KID_HOME, KID_END, 0};
+static const unsigned char IDS_ENTER[] = {KID_ENTER, 0};
+static const unsigned char IDS_EDIT[] = {KID_EDIT, 0};
+static const unsigned char IDS_PLAY[] = {KID_PLAY, 0};
 
 const HelpRow HELP_ROWS[] = {
     {0, HR_HEADING, "MOVING AND EDITING", "", 0},
@@ -133,6 +160,60 @@ const HelpRow HELP_ROWS[] = {
 };
 
 const int HELP_ROW_COUNT = sizeof HELP_ROWS / sizeof HELP_ROWS[0];
+
+const HelpRow HELP_PROFILES[] = {
+    {0, HR_HEADING, "MOVING", "", 0},
+    {0, HR_KEYS, "Up Down", "previous / next profile", IDS_UPDOWN},
+    {0, HR_KEYS, "PgUp PgDn", "a page up / down", IDS_PAGES},
+    {0, HR_KEYS, "Home End", "first / last profile", IDS_HOMEEND},
+    {0, HR_KEYS, "Left Right", "previous / next folder", IDS_LEFTRIGHT},
+    {0, HR_INFO, "Mouse", "click to choose", 0},
+    {0, HR_INFO, "", "", 0},
+    {0, HR_HEADING, "PROFILES", "", 0},
+    {0, HR_KEYS, "Enter", "open the profile", IDS_ENTER},
+    {0, HR_KEYS, "Esc", "back to the menu", IDS_ESC},
+    {0, HR_KEYS, "F1", "this help", IDS_HELP},
+    {1, HR_HEADING, "FOLDERS", "", 0},
+    {1, HR_INFO, "FACTORY", "ReBeep's, never changed", 0},
+    {1, HR_INFO, "USER", "your own profiles", 0},
+    {1, HR_INFO, "Others", "your other folders", 0},
+    {1, HR_INFO, "", "", 0},
+    {1, HR_HEADING, "TO LOAD", "", 0},
+    {1, HR_INFO, "/G:GPC", "ReBeep's GPC", 0},
+    {1, HR_INFO, "/G:USER\\GPC2", "your GPC2", 0}
+};
+
+const int HELP_PROFILES_COUNT = sizeof HELP_PROFILES / sizeof HELP_PROFILES[0];
+
+const HelpRow HELP_PROFILE[] = {
+    {0, HR_HEADING, "MOVING", "", 0},
+    {0, HR_KEYS, "Up Down", "previous / next row", IDS_UPDOWN},
+    {0, HR_INFO, "Mouse", "click to choose", 0},
+    {0, HR_INFO, "", "", 0},
+    {0, HR_HEADING, "FIELDS", "", 0},
+    {0, HR_KEYS, "Left Right", "folder, on Folder", IDS_LEFTRIGHT},
+    {0, HR_INFO, "Typing", "Name or Title", 0},
+    {0, HR_INFO, "", "", 0},
+    {0, HR_HEADING, "PLAYING", "", 0},
+    {0, HR_KEYS, "Space", "hear at game pitch", IDS_PLAY},
+    {0, HR_INFO, "Z to M", "lower white keys", 0},
+    {0, HR_INFO, "S D G H J", "lower black keys", 0},
+    {0, HR_INFO, "Q to P", "upper white keys", 0},
+    {0, HR_INFO, "Digits", "upper black keys", 0},
+    {1, HR_HEADING, "PROFILE", "", 0},
+    {1, HR_KEYS, "Enter", "choose a new patch", IDS_ENTER},
+    {1, HR_KEYS, "Ctrl+E", "edit the sound", IDS_EDIT},
+    {1, HR_KEYS, "Ctrl+S", "save, or save a copy", IDS_SAVE},
+    {1, HR_KEYS, "Esc", "back to the list", IDS_ESC},
+    {1, HR_KEYS, "F1", "this help", IDS_HELP},
+    {1, HR_INFO, "", "", 0},
+    {1, HR_HEADING, "SAVING", "", 0},
+    {1, HR_INFO, "ReBeep's", "makes your copy", 0},
+    {1, HR_INFO, "Folder, Name", "asks: copy or move", 0},
+    {1, HR_INFO, "The rest", "just saves", 0}
+};
+
+const int HELP_PROFILE_COUNT = sizeof HELP_PROFILE / sizeof HELP_PROFILE[0];
 
 static const unsigned char PIANO_SCAN[KEY_PIANO_KEYS] = {
     0x2C, 0x1F, 0x2D, 0x20, 0x2E, 0x2F, 0x22, 0x30, 0x23, 0x31, 0x24, 0x32,
@@ -185,4 +266,16 @@ char key_name_char(unsigned event, unsigned mods)
     if (scan >= 0x1E && scan <= 0x26) return "ASDFGHJKL"[scan - 0x1E];
     if (scan >= 0x2C && scan <= 0x32) return "ZXCVBNM"[scan - 0x2C];
     return 0;
+}
+
+/* The US layout by scan code (0 to 39h): what a key types plain and with Shift; a 0 byte is a key that types nothing. */
+static const char TEXT_PLAIN[] = "\0\0" "1234567890-=" "\0\0" "qwertyuiop[]" "\0\0" "asdfghjkl;'`" "\0" "\\" "zxcvbnm,./" "\0\0\0" " ";
+static const char TEXT_SHIFT[] = "\0\0" "!@#$%^&*()_+" "\0\0" "QWERTYUIOP{}" "\0\0" "ASDFGHJKL:\"~" "\0" "|" "ZXCVBNM<>?" "\0\0\0" " ";
+
+char key_text_char(unsigned event, unsigned mods)
+{
+    unsigned scan = event & KBD_CODE;
+
+    if ((event & (KBD_BREAK | KBD_EXT)) || (mods & (MOD_CTRL | MOD_ALT)) || scan >= sizeof TEXT_PLAIN - 1) return 0;
+    return (mods & MOD_SHIFT) ? TEXT_SHIFT[scan] : TEXT_PLAIN[scan];
 }
