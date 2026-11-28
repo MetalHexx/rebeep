@@ -268,18 +268,6 @@ static void sort_banks(void)
     }
 }
 
-static void mark_overrides(Library *lib)
-{
-    int f;
-    int u;
-
-    for (u = lib->factory; u < lib->factory + lib->user; u++) {
-        for (f = 0; f < lib->factory; f++) {
-            if (_fstrcmp(lib->entries[u].name, lib->entries[f].name) == 0) lib->entries[u].overrides = 1;
-        }
-    }
-}
-
 /* Walks FACTORY, USER and the other banks of a library whose folders are settled. Counting sets factory, user, banks
    and files to the counts and logs nothing; otherwise it reads every file into lib, sets the counts to what was
    listed and logs what it leaves out. */
@@ -294,7 +282,6 @@ static void scan_all(Library *lib, int counting)
     lib->factory = scan_folder(lib, dir, FACTORY_FOLDER, counting);
     sprintf(dir, "%s\\USER", lib->patchdir);
     lib->user = scan_folder(lib, dir, USER_FOLDER, counting);
-    if (!counting) mark_overrides(lib);
     files = lib->factory + lib->user;
     lib->banks = 0;
 
@@ -387,7 +374,6 @@ int lib_find(const Library *lib, const char *spec)
 {
     char folder[10];
     const char *slash = strchr(spec, '\\');
-    int found;
 
     if (slash != NULL) {
         size_t n = (size_t)(slash - spec);
@@ -398,8 +384,7 @@ int lib_find(const Library *lib, const char *spec)
         return find_in(lib, folder, slash + 1);
     }
     if (strlen(spec) > NAME_LIMIT) return -1;
-    found = find_in(lib, USER_FOLDER, spec);
-    return found >= 0 ? found : find_in(lib, FACTORY_FOLDER, spec);
+    return find_in(lib, FACTORY_FOLDER, spec);
 }
 
 /* Folders are stored zero-padded, so equal words settle it at once: on a 386SX the compares are what a walk over the banks
@@ -487,26 +472,6 @@ static int bank_cmp(const Library *lib, int i, const char *folder)
     return a == 2 ? stricmp(have, folder) : 0;
 }
 
-static int in_factory(const Library *lib, const char *name)
-{
-    int f;
-
-    for (f = 0; f < lib->factory; f++) {
-        if (_fstrcmp(lib->entries[f].name, name) == 0) return 1;
-    }
-    return 0;
-}
-
-/* Sets the overrides mark of every USER entry named `name`. */
-static void mark_user(Library *lib, const char *name, int mark)
-{
-    int u;
-
-    for (u = lib->factory; u < lib->factory + lib->user; u++) {
-        if (_fstrcmp(lib->entries[u].name, name) == 0) lib->entries[u].overrides = (unsigned char)mark;
-    }
-}
-
 /* Makes room for LIB_ROOM more entries, never past LIB_MAX. Returns 0, or -1 when memory runs out. */
 static int grow(Library *lib)
 {
@@ -553,7 +518,6 @@ int lib_put(Library *lib, const char *folder, const Patch *p)
     strcpy(e.name, p->name);
     e.has4 = p->has4;
     e.octave = p->octave;
-    if (strcmp(up, USER_FOLDER) == 0) e.overrides = (unsigned char)in_factory(lib, p->name);
 
     at = found ? end : i;
     while (found && at > first) {
@@ -574,34 +538,12 @@ int lib_put(Library *lib, const char *folder, const Patch *p)
     lib->count++;
     if (strcmp(up, FACTORY_FOLDER) == 0) {
         lib->factory++;
-        mark_user(lib, p->name, 1);
     } else if (strcmp(up, USER_FOLDER) == 0) {
         lib->user++;
     } else if (!found) {
         lib->banks++;
     }
     return at;
-}
-
-int lib_drop(Library *lib, const char *folder, const char *name)
-{
-    int i = find_in(lib, folder, name);
-    int first;
-    int n;
-
-    if (i < 0) return -1;
-    lib_bank(lib, i, &first, &n);
-    _fmemmove(&lib->entries[i], &lib->entries[i + 1], (size_t)(lib->count - i - 1) * sizeof(Entry));
-    lib->count--;
-    if (stricmp(folder, FACTORY_FOLDER) == 0) {
-        lib->factory--;
-        mark_user(lib, name, 0);
-    } else if (stricmp(folder, USER_FOLDER) == 0) {
-        lib->user--;
-    } else if (n == 1) {
-        lib->banks--;
-    }
-    return 0;
 }
 
 int lib_bank_path(const Library *lib, const char *folder, const char *name, char *path, unsigned len)

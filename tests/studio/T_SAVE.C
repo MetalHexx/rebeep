@@ -1,7 +1,7 @@
 /* Saving through the Save dialog: what each row of its table says and does (a new patch, the patch you opened, another
-   file of that name, a factory name in USER, an override that matches or is removed, an existing or a new bank, the
+   file of that name, a factory name in USER, a USER patch equal to its factory one, an existing or a new bank, the
    refusals), the starting bank, the bank steps, the mouse, a new bank's folder made even under a long path, a failed
-   write that keeps the old file, the list full, Reset to factory, the unsaved-changes prompt guarding a leave, the help's
+   write that keeps the old file, the list full, the unsaved-changes prompt guarding a leave, the help's
    keys, and every non-piano binding documented by a help row. The tree is built on the DOSBox-X C: at run time. */
 #include <direct.h>
 #include <dos.h>
@@ -34,7 +34,6 @@
 #define SC_S 0x1F
 #define SC_D 0x20
 #define SC_C 0x2E
-#define SC_R 0x13
 #define SC_F1 0x3B
 #define SC_MINUS 0x0C
 #define SC_UP (0x48 | KBD_EXT)
@@ -94,12 +93,6 @@ static void fresh(void)
     put_patch(PATCHES "USER\\ORGAN.RBP", 5);
     put_patch(PATCHES "HEXX\\ORGAN.RBP", 9);
     put_patch(PATCHES "HEXX\\SOLO.RBP", 7);
-    reload();
-}
-
-static void with_user_bell(void)
-{
-    put_patch(PATCHES "USER\\BELL.RBP", 3);
     reload();
 }
 
@@ -270,9 +263,8 @@ int main(void)
     t_check(e.dialog == 1 && e.prompt == 0 && e.pend == 0, "open, no prompt and no leave behind it");
     t_check(strcmp(e.dlg.name, "BELL") == 0 && e.dlg.field == 0, "the name is filled in and focused");
     t_check(e.dlg.bank == 0 && strcmp(e.dlg.folder, "USER") == 0, "FACTORY is never written: the bank starts on USER");
-    t_check(e.dlg.nsay == 3 && says(0, ' ', "New patch:", "USER\\BELL.RBP"), "New patch: USER\\BELL.RBP");
-    t_check(says(1, '!', "Overrides:", "FACTORY\\BELL"), "! Overrides: FACTORY\\BELL, new");
-    t_check(says(2, ' ', "In games:", "/P:BELL") && e.dlg.ok == 1, "In games: /P:BELL, and Enter would save");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "USER\\BELL.RBP"), "New patch: USER\\BELL.RBP");
+    t_check(says(1, ' ', "To load:", "REBEEP /P:USER\\BELL") && e.dlg.ok == 1, "To load: REBEEP /P:USER\\BELL, and Enter would save");
     t_check(!exists(PATCHES "USER\\BELL.RBP"), "nothing written yet");
     t_checkl(press(SC_ESC), 0, "Esc cancels");
     t_check(e.dialog == 0 && e.dirty == 1 && !exists(PATCHES "USER\\BELL.RBP"), "closed, still unsaved, nothing written");
@@ -281,33 +273,31 @@ int main(void)
     editor_redo(&e);
     t_checkl(e.dirty, 1, "and redo is unsaved");
 
-    t_case("Enter at once saves a factory patch as its USER override");
+    t_case("Enter at once saves a factory patch as a USER patch");
     open_dialog();
     t_checkl(press(SC_ENTER), 0, "Enter stays in the editor");
     t_checkl(file_ar(PATCHES "USER\\BELL.RBP"), 8, "USER\\BELL.RBP holds the changed value");
     t_checkl(file_ar(FACTORY "BELL.RBP"), 7, "FACTORY\\BELL is untouched");
     t_check(strcmp(e.folder, "USER") == 0 && strcmp(e.file, "BELL") == 0 && entry_is(e.pos, "USER", "BELL"), "the open patch is USER\\BELL");
-    t_check(lib_entry(&lib, e.pos - 1)->overrides == 1, "the list marks it as an override");
     t_check(e.dirty == 0 && e.dialog == 0 && strcmp(e.msg, "Saved USER\\BELL") == 0, "clean, closed, with Saved USER\\BELL");
     t_check(e.bpos == 1 && e.btotal == 2 && e.total == 6, "1 of 2 in USER");
 
-    t_case("your own override, saved again: Updates, and no ! on the override");
+    t_case("a USER patch saved again: Updates");
     tweak();
     open_dialog();
-    t_check(e.dlg.nsay == 3 && says(0, ' ', "Updates:", "USER\\BELL.RBP"), "Updates: USER\\BELL.RBP");
-    t_check(says(1, ' ', "Overrides:", "FACTORY\\BELL"), "Overrides: FACTORY\\BELL without a !");
-    t_check(says(2, ' ', "In games:", "/P:BELL"), "In games: /P:BELL");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "Updates:", "USER\\BELL.RBP"), "Updates: USER\\BELL.RBP");
+    t_check(says(1, ' ', "To load:", "REBEEP /P:USER\\BELL"), "To load: REBEEP /P:USER\\BELL");
     press(SC_ENTER);
     t_checkl(file_ar(PATCHES "USER\\BELL.RBP"), 9, "USER\\BELL.RBP holds the newer value");
     t_check(!exists(PATCHES "USER\\BELL.BAK") && !exists(PATCHES "USER\\BELL.$$$"), "no leftovers");
 
-    t_case("a new name saves a copy: New patch, and no override for a name the factory lacks");
+    t_case("a new name saves a copy: New patch");
     fresh();
     open_patch("FACTORY\\BELL");
     tweak();
     open_dialog();
     name_is("BELL2");
-    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "USER\\BELL2.RBP") && says(1, ' ', "In games:", "/P:BELL2"), "the lines follow the name");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "USER\\BELL2.RBP") && says(1, ' ', "To load:", "REBEEP /P:USER\\BELL2"), "the lines follow the name");
     press(SC_ENTER);
     t_checkl(file_ar(PATCHES "USER\\BELL2.RBP"), 8, "USER\\BELL2.RBP written");
     t_check(!exists(PATCHES "USER\\BELL.RBP"), "no USER\\BELL");
@@ -322,11 +312,11 @@ int main(void)
     tweak();
     open_dialog();
     name_is("ORGAN");
-    t_check(e.dlg.nsay == 3 && says(0, '!', "Replaces:", "USER\\ORGAN.RBP"), "! Replaces: USER\\ORGAN.RBP");
-    t_check(says(1, ' ', "Overrides:", "FACTORY\\ORGAN") && says(2, ' ', "In games:", "/P:ORGAN"), "the override already exists");
+    t_check(e.dlg.nsay == 2 && says(0, '!', "Replaces:", "USER\\ORGAN.RBP"), "! Replaces: USER\\ORGAN.RBP");
+    t_check(says(1, ' ', "To load:", "REBEEP /P:USER\\ORGAN"), "To load: REBEEP /P:USER\\ORGAN");
     bank_step(1);
     t_check(strcmp(e.dlg.folder, "HEXX") == 0 && says(0, '!', "Replaces:", "HEXX\\ORGAN.RBP"), "! Replaces: HEXX\\ORGAN.RBP in the bank");
-    t_check(e.dlg.nsay == 2 && says(1, ' ', "In games:", "/P:HEXX\\ORGAN"), "In games: /P:HEXX\\ORGAN");
+    t_check(e.dlg.nsay == 2 && says(1, ' ', "To load:", "REBEEP /P:HEXX\\ORGAN"), "To load: REBEEP /P:HEXX\\ORGAN");
     bank_step(2);
     t_check(e.dlg.bank == 0 && says(0, '!', "Replaces:", "USER\\ORGAN.RBP"), "back on USER");
     press(SC_ENTER);
@@ -340,7 +330,7 @@ int main(void)
     tweak();
     open_dialog();
     t_check(e.dlg.bank == 1 && strcmp(e.dlg.folder, "HEXX") == 0, "the bank starts on its own");
-    t_check(e.dlg.nsay == 2 && says(0, ' ', "Updates:", "HEXX\\SOLO.RBP") && says(1, ' ', "In games:", "/P:HEXX\\SOLO"), "Updates: HEXX\\SOLO.RBP");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "Updates:", "HEXX\\SOLO.RBP") && says(1, ' ', "To load:", "REBEEP /P:HEXX\\SOLO"), "Updates: HEXX\\SOLO.RBP");
     press(SC_ENTER);
     t_checkl(file_ar(PATCHES "HEXX\\SOLO.RBP"), 8, "HEXX\\SOLO rewritten in place");
     t_check(!exists(PATCHES "USER\\SOLO.RBP"), "no copy in USER");
@@ -354,7 +344,7 @@ int main(void)
     open_dialog();
     bank_step(1);
     name_is("BELL2");
-    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "HEXX\\BELL2.RBP") && says(1, ' ', "In games:", "/P:HEXX\\BELL2"), "New patch: HEXX\\BELL2.RBP");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "HEXX\\BELL2.RBP") && says(1, ' ', "To load:", "REBEEP /P:HEXX\\BELL2"), "New patch: HEXX\\BELL2.RBP");
     press(SC_ENTER);
     t_checkl(file_ar(PATCHES "HEXX\\BELL2.RBP"), 8, "HEXX\\BELL2.RBP written");
     t_check(strcmp(e.folder, "HEXX") == 0 && strcmp(e.file, "BELL2") == 0 && entry_is(e.pos, "HEXX", "BELL2"), "the open patch is HEXX\\BELL2");
@@ -369,7 +359,7 @@ int main(void)
     new_bank("MYBANK");
     t_checkl(e.dlg.field, 1, "the Bank field takes the name");
     t_check(e.dlg.nsay == 3 && says(0, ' ', "New bank:", "MYBANK") && says(1, ' ', "New patch:", "MYBANK\\BELL.RBP"), "New bank, New patch");
-    t_check(says(2, ' ', "In games:", "/P:MYBANK\\BELL") && e.dlg.ok == 1, "In games: /P:MYBANK\\BELL");
+    t_check(says(2, ' ', "To load:", "REBEEP /P:MYBANK\\BELL") && e.dlg.ok == 1, "To load: REBEEP /P:MYBANK\\BELL");
     t_check(!dos_is_dir(PATCHES "MYBANK"), "the folder is not made yet");
     press(SC_ENTER);
     t_check(dos_is_dir(PATCHES "MYBANK"), "the folder is made");
@@ -379,39 +369,24 @@ int main(void)
     t_check(strcmp(e.msg, "Saved MYBANK\\BELL") == 0, "Saved MYBANK\\BELL");
     t_check(!exists(PATCHES "USER\\BELL.RBP"), "USER untouched");
 
-    t_case("values equal to the factory patch remove the override");
-    fresh();
-    with_user_bell();
-    open_patch("USER\\BELL");
-    t_checkl(act_on(ctrl_key(SC_R)), 0, "Ctrl+R");
-    t_check(strcmp(e.msg, "Factory values loaded") == 0 && e.dirty == 1, "the factory values, unsaved");
-    t_checkl(file_ar(PATCHES "USER\\BELL.RBP"), 3, "the file is not touched yet");
-    open_dialog();
-    t_check(e.dlg.nsay == 2 && says(0, ' ', "Matches:", "FACTORY\\BELL") && says(1, ' ', "Removes:", "USER\\BELL.RBP"), "Matches, Removes");
-    t_checkl(e.dlg.ok, 1, "Enter would save");
-    t_checkl(press(SC_ENTER), 0, "Enter");
-    t_check(!exists(PATCHES "USER\\BELL.RBP"), "USER\\BELL is gone");
-    t_check(strcmp(e.msg, "Override removed") == 0 && e.dialog == 0, "Override removed");
-    t_check(strcmp(e.folder, "FACTORY") == 0 && entry_is(e.pos, "FACTORY", "BELL"), "the open patch is FACTORY\\BELL");
-    t_check(lib_find(&lib, "USER\\BELL") < 0 && e.dirty == 0, "the list lost the override, clean");
-    t_checkl(file_ar(FACTORY "BELL.RBP"), 7, "the factory patch is untouched");
-
-    t_case("values equal to the factory patch with no override: Nothing to save, and Enter does nothing");
+    t_case("a USER patch equal to its factory one just saves");
     fresh();
     open_patch("FACTORY\\BELL");
     tweak();
     editor_undo(&e);
     t_checkl(e.dirty, 0, "undone back to the factory patch: clean");
     open_dialog();
-    t_check(e.dlg.nsay == 2 && says(0, ' ', "Matches:", "FACTORY\\BELL") && says(1, ' ', "Nothing to save", ""), "Matches, Nothing to save");
-    t_checkl(e.dlg.ok, 0, "Enter would not save");
+    t_check(e.dlg.nsay == 2 && says(0, ' ', "New patch:", "USER\\BELL.RBP") && e.dlg.ok == 1, "New patch, and Enter would save");
     t_checkl(press(SC_ENTER), 0, "Enter");
-    t_check(e.dialog == 1 && !exists(PATCHES "USER\\BELL.RBP") && e.dirty == 0, "nothing written, the dialog stays");
-    bank_step(1);
-    t_check(says(0, ' ', "New patch:", "HEXX\\BELL.RBP") && e.dlg.ok == 1, "only USER matches: in another bank it is a copy");
+    t_checkl(file_ar(PATCHES "USER\\BELL.RBP"), 7, "USER\\BELL.RBP holds the factory values");
+    t_check(strcmp(e.msg, "Saved USER\\BELL") == 0 && e.dialog == 0, "Saved USER\\BELL");
+    t_check(strcmp(e.folder, "USER") == 0 && entry_is(e.pos, "USER", "BELL") && e.dirty == 0, "the open patch is USER\\BELL, clean");
+    t_checkl(file_ar(FACTORY "BELL.RBP"), 7, "the factory patch is untouched");
+    open_dialog();
+    t_check(says(0, ' ', "Updates:", "USER\\BELL.RBP") && e.dlg.ok == 1, "saved again, it is Updates");
     press(SC_ESC);
 
-    t_case("a bank patch equal to the factory one updates its bank; the removal is offered in USER only");
+    t_case("a bank patch equal to the factory one updates its bank");
     fresh();
     open_patch("HEXX\\ORGAN");
     editor_change(&e, 1, 0);
@@ -419,7 +394,7 @@ int main(void)
     open_dialog();
     t_check(e.dlg.bank == 1 && says(0, ' ', "Updates:", "HEXX\\ORGAN.RBP") && e.dlg.ok == 1, "it updates HEXX\\ORGAN");
     bank_step(2);
-    t_check(e.dlg.bank == 0 && says(0, ' ', "Matches:", "FACTORY\\ORGAN") && says(1, ' ', "Removes:", "USER\\ORGAN.RBP"), "in USER it would remove the override");
+    t_check(e.dlg.bank == 0 && says(0, '!', "Replaces:", "USER\\ORGAN.RBP") && e.dlg.ok == 1, "in USER it replaces the USER patch");
     press(SC_ESC);
     t_checkl(file_ar(PATCHES "USER\\ORGAN.RBP"), 5, "USER\\ORGAN still there");
 
@@ -637,31 +612,6 @@ int main(void)
     }
     memset(&full, 0, sizeof full);
 
-    t_case("Reset to factory is an unsaved, undoable change, and saving it removes the override");
-    fresh();
-    with_user_bell();
-    open_patch("USER\\BELL");
-    t_checkl(act_on(ctrl_key(SC_R)), 0, "Ctrl+R");
-    t_check(strcmp(e.msg, "Factory values loaded") == 0, "the message");
-    t_checkl(e.p.v2.op[0].v[P_AR], 7, "the factory value is loaded");
-    editor_undo(&e);
-    t_checkl(e.p.v2.op[0].v[P_AR], 3, "undo brings the user values back");
-    act_on(ctrl_key(SC_R));
-    open_dialog();
-    press(SC_ENTER);
-    t_check(!exists(PATCHES "USER\\BELL.RBP") && strcmp(e.msg, "Override removed") == 0, "saving removes it");
-
-    t_case("Reset to factory is refused on a bank patch, even one named like a factory patch");
-    fresh();
-    open_patch("HEXX\\ORGAN");
-    editor_change(&e, 1, 0);
-    act_on(ctrl_key(SC_R));
-    t_check(strcmp(e.msg, "No factory version") == 0, "the message");
-    t_checkl(e.p.v2.op[0].v[P_AR], 10, "the values stay");
-    open_patch("HEXX\\SOLO");
-    act_on(ctrl_key(SC_R));
-    t_check(strcmp(e.msg, "No factory version") == 0, "no factory SOLO either");
-
     t_case("after a save, only the saved patch is clean");
     fresh();
     open_patch("HEXX\\SOLO");
@@ -695,19 +645,6 @@ int main(void)
     editor_redo(&e);
     editor_redo(&e);
     t_check(strcmp(e.p.name, "BELL2") == 0 && e.dirty == 0, "redo back to BELL2 is clean");
-
-    t_case("after a removed override, undo back is clean");
-    fresh();
-    with_user_bell();
-    open_patch("USER\\BELL");
-    act_on(ctrl_key(SC_R));
-    open_dialog();
-    press(SC_ENTER);
-    tweak();
-    editor_undo(&e);
-    t_check(e.p.v2.op[0].v[P_AR] == 7 && e.dirty == 0, "clean on the factory values");
-    editor_undo(&e);
-    t_check(e.p.v2.op[0].v[P_AR] == 3 && e.dirty == 1, "the removed override's values are unsaved");
 
     t_case("leaving a dirty patch asks first, with three buttons");
     fresh();

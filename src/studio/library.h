@@ -1,7 +1,6 @@
 /* ReBeep Studio: the folder-based patch library. The program folder holds the FACTORY bank (FACTORY_DIR); the patches
    folder (PATCHES= in RBSTUDIO.CFG, else <program folder>\PATCHES) holds USER\ and the banks, one level deep. The
-   library is read once per run (lib_open counts, lib_load reads) and kept up to date by lib_put and lib_drop after a
-   save.
+   library is read once per run (lib_open counts, lib_load reads) and kept up to date by lib_put after a save.
    SPDX-License-Identifier: MIT */
 #ifndef RBSTUDIO_LIBRARY_H
 #define RBSTUDIO_LIBRARY_H
@@ -16,7 +15,7 @@
 typedef struct {
     char folder[9];
     char name[9];
-    unsigned char has4, octave, overrides;   /* overrides: a USER patch whose name exists in FACTORY */
+    unsigned char has4, octave;
 } Entry;
 
 typedef struct {
@@ -44,12 +43,9 @@ int lib_open(Library *lib, const char *progdir, const char *patchdir);
 int lib_load(Library *lib, void (*progress)(int done, int total, void *arg), void *arg);
 
 /* After a save: lists `p` as FOLDER\<p->name> in its place (banks in list order, names sorted), replacing the entry of
-   that name, starting a new bank in its sorted place, keeping the overrides marks right. Returns its index, or -1
-   when the list holds LIB_MAX or memory runs out. */
+   that name, starting a new bank in its sorted place. Returns its index, or -1 when the list holds LIB_MAX or memory
+   runs out. */
 int lib_put(Library *lib, const char *folder, const Patch *p);
-
-/* After an override is removed: takes FOLDER\NAME out of the list. Returns 0, or -1 when it is not listed. */
-int lib_drop(Library *lib, const char *folder, const char *name);
 
 /* The bank of entry i: its first entry and its patch count (a bank's entries are contiguous). 0 and 0 out of range. */
 void lib_bank(const Library *lib, int i, int *first, int *count);
@@ -68,7 +64,7 @@ int lib_count(const Library *lib);
 /* The i-th entry in list order, or NULL out of range. */
 const Entry __far *lib_entry(const Library *lib, int i);
 
-/* "FOLDER\NAME" matches exactly; "NAME" is USER then FACTORY, never another bank. Any case. Returns the index, or -1. */
+/* "FOLDER\NAME" matches exactly; "NAME" is FACTORY's, never USER or another bank. Any case. Returns the index, or -1. */
 int lib_find(const Library *lib, const char *spec);
 
 /* The file path of entry i. Returns 0, or -1 when i is out of range or `len` is too small. */

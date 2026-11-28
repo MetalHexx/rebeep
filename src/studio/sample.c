@@ -9,15 +9,16 @@
 #define SAMPLE_VERSION "0.1.0"
 #define SPLASH_SAMPLE_PERCENT 45
 
-/* The patch list sample's first nine rows: three folders, USER\BELL selected in the All view. */
+/* The patch list sample's nine rows, 12 lines with the folder rules, as many as the list window shows: three folders,
+   USER\BELL selected in the All view. */
 static const struct {
     const char *folder;
     const char *name;
-    unsigned char has4, octave, overrides;
+    unsigned char has4, octave;
 } list_rows[] = {
-    {"FACTORY", "BELL", 0, 4, 0}, {"FACTORY", "BRASS", 0, 4, 0}, {"FACTORY", "FLUTE", 0, 4, 0},
-    {"FACTORY", "ORGAN", 0, 4, 0}, {"USER", "BELL", 1, 5, 1}, {"USER", "MYLEAD", 1, 3, 0},
-    {"USER", "SLAPBASS", 0, 4, 0}, {"HEXX", "ELEC_GTR", 0, 4, 0}, {"HEXX", "ORGAN", 0, 4, 0}
+    {"FACTORY", "BELL", 0, 4}, {"FACTORY", "BRASS", 0, 4}, {"FACTORY", "FLUTE", 0, 4},
+    {"FACTORY", "ORGAN", 0, 4}, {"USER", "BELL", 1, 5}, {"USER", "MYLEAD", 1, 3},
+    {"USER", "SLAPBASS", 0, 4}, {"HEXX", "ELEC_GTR", 0, 4}, {"HEXX", "ORGAN", 0, 4}
 };
 #define LIST_SAMPLE_ROWS ((int)(sizeof list_rows / sizeof list_rows[0]))
 
@@ -93,7 +94,7 @@ void sample_editor(Editor *e, int variant)
 
 static const char *const lab_names[LAB_COUNT] = {"BELL", "BELL-2", "DRUMS-1", "JAZZELEC", "POKEMON", "SUBBASS"};
 
-static void put_entry(Entry __far *out, const char *folder, const char *name, int has4, int octave, int overrides)
+static void put_entry(Entry __far *out, const char *folder, const char *name, int has4, int octave)
 {
     Entry en;
 
@@ -102,14 +103,14 @@ static void put_entry(Entry __far *out, const char *folder, const char *name, in
     strcpy(en.name, name);
     en.has4 = (unsigned char)has4;
     en.octave = (unsigned char)octave;
-    en.overrides = (unsigned char)overrides;
     *out = en;
 }
 
-/* The sample library, built into a far block: the nine rows above, then the banks KQ4, LAB and SQ1 (the lab set's
-   files: TKQ4-000, TKQ4-002, TKQ4-005 to 047; six named patches; TSQ1-000 to 095), 2-op at octave 4. Returns NULL when
-   memory runs out. */
-static Entry __far *sample_entries(void)
+/* The sample library, built into a far block, its size in count. Without bank: the rows above alone. With
+   it: those rows, then the banks KQ4, LAB and SQ1 (the lab set's files: TKQ4-000, TKQ4-002,
+   TKQ4-005 to 047; six named patches; TSQ1-000 to 095), 2-op at octave 4, 156 patches. Returns NULL when memory runs
+   out. */
+static Entry __far *sample_entries(int bank, int *count)
 {
     Entry __far *rows = (Entry __far *)_fmalloc(sizeof(Entry) * LIST_SAMPLE_TOTAL);
     char name[9];
@@ -117,19 +118,23 @@ static Entry __far *sample_entries(void)
     int i;
 
     if (rows == NULL) return NULL;
-    for (i = 0; i < LIST_SAMPLE_ROWS; i++, at++) {
-        put_entry(&rows[at], list_rows[i].folder, list_rows[i].name, list_rows[i].has4, list_rows[i].octave,
-                  list_rows[i].overrides);
+    for (i = 0; i < LIST_SAMPLE_ROWS; i++) {
+        put_entry(&rows[at++], list_rows[i].folder, list_rows[i].name, list_rows[i].has4, list_rows[i].octave);
+    }
+    if (!bank) {
+        *count = at;
+        return rows;
     }
     for (i = 0; i < KQ4_COUNT; i++, at++) {
         sprintf(name, "TKQ4-%03d", i < 2 ? i * 2 : i + 3);
-        put_entry(&rows[at], "KQ4", name, 0, 4, 0);
+        put_entry(&rows[at], "KQ4", name, 0, 4);
     }
-    for (i = 0; i < LAB_COUNT; i++, at++) put_entry(&rows[at], "LAB", lab_names[i], 0, 4, 0);
+    for (i = 0; i < LAB_COUNT; i++, at++) put_entry(&rows[at], "LAB", lab_names[i], 0, 4);
     for (i = 0; i < SQ1_COUNT; i++, at++) {
         sprintf(name, "TSQ1-%03d", i);
-        put_entry(&rows[at], "SQ1", name, 0, 4, 0);
+        put_entry(&rows[at], "SQ1", name, 0, 4);
     }
+    *count = at;
     return rows;
 }
 
@@ -141,10 +146,9 @@ static void sample_list(int bank)
     int view = 0;
 
     memset(&lib, 0, sizeof lib);
-    lib.entries = sample_entries();
+    lib.entries = sample_entries(bank, &lib.count);
     if (lib.entries == NULL) return;
-    lib.count = LIST_SAMPLE_TOTAL;
-    lib.cap = LIST_SAMPLE_TOTAL;
+    lib.cap = lib.count;
     sel = lib_find(&lib, bank ? "KQ4\\TKQ4-000" : "USER\\BELL");
     if (bank) view = list_view_back(&lib, 1, sel);
     list_draw(&lib, view, sel, list_scroll(&lib, view, sel, 0), NULL);
@@ -166,7 +170,7 @@ int sample_known(const char *screen)
     return 0;
 }
 
-/* The Save dialog's first state for FACTORY\BRASS: the name, the bank USER, and the three lines it works out. */
+/* The Save dialog's first state for FACTORY\BRASS: the name, the bank USER, and the two lines it works out. */
 static void sample_dialog(Editor *e)
 {
     SaveDlg *d = &e->dlg;
@@ -175,17 +179,14 @@ static void sample_dialog(Editor *e)
     strcpy(d->name, "BRASS");
     strcpy(d->folder, "USER");
     d->banks = 1;
-    d->nsay = 3;
+    d->nsay = 2;
     d->ok = 1;
     d->say[0].mark = ' ';
     strcpy(d->say[0].label, "New patch:");
     strcpy(d->say[0].value, "USER\\BRASS.RBP");
-    d->say[1].mark = '!';
-    strcpy(d->say[1].label, "Overrides:");
-    strcpy(d->say[1].value, "FACTORY\\BRASS");
-    d->say[2].mark = ' ';
-    strcpy(d->say[2].label, "In games:");
-    strcpy(d->say[2].value, "/P:BRASS");
+    d->say[1].mark = ' ';
+    strcpy(d->say[1].label, "To load:");
+    strcpy(d->say[1].value, "REBEEP /P:USER\\BRASS");
 }
 
 /* A help, save or Save dialog screen name is "<what>[page]-<variant>": the page digit and the variant's operator count. */

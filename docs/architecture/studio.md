@@ -13,13 +13,14 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
 | `dos.c` · `dos.h` | Program folder from `argv[0]`; Ctrl+Break, Ctrl+C and critical-error handlers; `dos_hook` and `dos_restore`; file helpers (`dos_read_file`, `dos_make_dir`, `dos_each`, the safe save `dos_save_file`) |
 | `patch.c` · `patch.h` | The patch model (`Patch`, `Voice`, `Op`: the editor's values, never registers) and the RBP text file: `patch_parse`, `patch_format`, `patch_read`, `patch_write`; `patch_carriers`, which operators a connection makes heard. The NASM parser in `startup/patch.asm` follows the same rules |
 | `dice.c` · `dice.h` | Random and Mutate: a seedable xorshift32 (`dice_seed`, from the BIOS tick count at start), `dice_roll` (a whole voice) and `dice_mutate` (a few small steps); all the tuning is one table at the top |
-| `library.c` · `library.h` | The patch library: the `FACTORY` bank in `FACTORY\PATCHES\` beside the program, `USER\` and the other banks in the patches folder; `lib_open` and `lib_load` read it once, `lib_put` and `lib_drop` keep it right after a save; lookup, overrides, `name_valid`, `path_valid` for `PATCHES=` |
+| `library.c` · `library.h` | The patch library: the `FACTORY` bank in `FACTORY\PATCHES\` beside the program, `USER\` and the other banks in the patches folder; `lib_open` and `lib_load` read it once, `lib_put` keeps it right after a save; lookup (a bare name is `FACTORY`'s), `name_valid`, `path_valid` for `PATCHES=` |
 | `settings.c` · `settings.h` | `RBSTUDIO.CFG`, read only (`cfg_load`, `cfg_get`) |
 | `log.c` · `log.h` | `RBSTUDIO.LOG`, replaced each run, each line committed at once (DOS `68h`) |
 | `undo.c` · `undo.h` | Whole-`Patch` snapshots in far memory, 100 steps, redo, key-coalesced edits |
 | `../factory/patches/*.RBP` | The four factory patches; `targets.json` `files` ships them to `REBEEP\FACTORY\PATCHES\` |
-| `opl.c` · `opl.h` | The OPL driver: detection, `opl_regs2`/`opl_regs4` (the one parameter-to-register mapping), live notes on every channel, `opl_sink` for tests, `/TRACE` write logging |
+| `opl.c` · `opl.h` | The OPL driver: detection, `opl_regs2`/`opl_regs4` (the one parameter-to-register mapping), live notes on every channel (`opl_note_on`, and `opl_count_on` for a timer count, at the pitch ReBeep plays it), `opl_sink` for tests, `/TRACE` write logging |
 | `jingle.c` · `jingle.h` | The splash jingle on `FACTORY\BELL`, advanced by `jingle_poll` from the BIOS tick count |
+| `preview.c` · `preview.h` | The patch preview: `preview_start` plays a patch for about a second, at middle C or a timer count (4-OP on an OPL3 when it has one), `preview_poll` keys it off from the BIOS tick count the caller passes, `preview_stop` keys it off at once. The patch list plays each patch as the selection moves |
 | `rebeep.c` · `rebeep.h` | The resident ReBeep through AMIS (INT 2Dh): traps off (13h) at start, on (12h) at exit |
 | `video.c` · `video.h` | The 80x25 back buffer, the flush to `B800:0000` (or, converted, to a mono card's `B000:0000`), mono detection, blink and cursor handling, the soft font's partial blocks; the `scr_*` screen layer (CP437 text, `SCR_KEEP` colours, boxes, the splash ramp, `scr_dump`); each call clips once and writes its run straight into the buffer |
 | `roles.c` · `roles.h` | The one role table (a colour and a mono index per role) and the colour or mono view |
@@ -27,26 +28,26 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
 | `mouse.c` · `mouse.h` | INT 33h, used only when a driver answers; cells are pixels / 8 |
 | `keys.c` · `keys.h` | The one table of key bindings (`id, ctx, scan, mods`), `key_lookup`, the piano's scan codes (`key_piano`) and the name row's characters (`key_name_char`); `HELP_ROWS[]`, the one place help page 1's text lives |
 | `kbd.c` · `kbd.h` | The `INT 09h` handler: make and break codes, a key-state table, an event queue. E0-prefixed keys arrive as `KBD_EXT` codes, the fake shifts around Print Screen are dropped, Pause's `E1 1D 45 E1 9D C5` is swallowed, and a key's make repeats while it is held. It calls the old handler (the BIOS keeps the shift state, lock lights and Ctrl+Alt+Del), then empties the BIOS buffer, so DOS never sees a key and can't pause on Ctrl+S |
-| `editor.c` · `editor.h` | The editor's logic, no drawing: rows and values (`editor_change`, `editor_bar`), the 4-OP variant, the name, the piano and its releases, undo, a key event or a click to an action (`editor_event`, `editor_press`), Random and Mutate (`editor_dice`), the Save dialog and its lines, reset (`editor_reset`), the leave and its save prompt (`editor_leave`, `editor_act`) |
+| `editor.c` · `editor.h` | The editor's logic, no drawing: rows and values (`editor_change`, `editor_bar`), the 4-OP variant, the name, the piano and its releases, undo, a key event or a click to an action (`editor_event`, `editor_press`), Random and Mutate (`editor_dice`), the Save dialog and its lines, the leave and its save prompt (`editor_leave`, `editor_act`) |
 | `scr_log.c` · `scr_spl.c` · `scr_menu.c` · `screens.h` | The detection log, the splash, the menu and its "coming soon" page |
 | `scr_help.c` | The pop-up frame (`dim_under`, `window_draw`) and the two-page help (`help_draw`, `help_hit`, `help_detected`) |
 | `scr_save.c` | The save prompt (`save_draw`, `save_hit`) and the Save dialog (`dialog_draw`, `dialog_hit`) |
 | `scr_list.c` | The patch list: `list_draw` from the library for a view (All, or one bank), `list_scroll` (the window that keeps the selection and its bank heading in view), `list_item_at` (a click's row to an entry), the view switcher and paging |
-| `scr_syn.c` | The synth screen, a port of the mockup's `synth()` for both variants, drawn in parts (`synth_draw`, `synth_redraw`; `synth_parts` says which parts differ between two Editors), and `synth_hit`, what a cell is for a click (it shares `top_layout` and the grid constants with the drawing) |
-| `sample.c` | The fixed sample data (the fixed sample version, the sample detection, the sample patch list, patch 12 of 40 BRASS, the help's Detected line and log path) and the screen names `/DUMP:` can draw |
+| `scr_syn.c` | The synth screen, a port of the mockup's `synth()` for both variants, drawn in parts (`synth_draw`, `synth_redraw`; `synth_parts` says which parts differ between two Editors), and `synth_hit`, what a cell is for a click (it shares the toolbar columns `TB_*` and the grid constants with the drawing) |
+| `sample.c` | The fixed sample data (the fixed sample version, the sample detection, the sample patch list, patch 2 of 9 BRASS, the help's Detected line and log path) and the screen names `/DUMP:` can draw |
 | `data/SPLASH.ANS` · `data/MENU.ANS` | The art; `targets.json` `files` ships them to `REBEEP\` |
 
 ## The library
 
 - **Read once per run.** `lib_open` settles the folders and counts the `.RBP` files without reading any: the checks screen
   shows the count in an instant. `lib_load` reads them on the splash behind a `Loading patches` percentage, into one far
-  block sized to the files (21 bytes an entry, about 25 KB for 1,151 patches). It holds at most 2,048 patches and, besides
+  block sized to the files (20 bytes an entry, about 24 KB for 1,151 patches). It holds at most 2,048 patches and, besides
   `FACTORY` and `USER`, 64 banks; the rest are logged and left out. Entering the Patch Editor reads nothing.
 - **Order is the index.** `FACTORY`, `USER`, then banks by name, names sorted within each, so a bank's entries are
   contiguous: `lib_bank` and the patch list find a bank's ends by halving, and a row or a click is a sum over the banks, not
   a scan of the patches.
 - **A save updates one entry.** `lib_put` lists the saved patch in its place (starting a bank in its sorted place when it is
-  new) and `lib_drop` takes out a removed override; both keep the override marks right. Nothing rescans the folders.
+  new). Nothing rescans the folders.
 
 ## The editor and its saves
 
@@ -72,11 +73,9 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
   `Updates:` and the list can follow it.
 - **The Save dialog is the one way to save.** Ctrl+S, and the prompt's Save, open it on the patch's name and bank (a `FACTORY`
   patch starts on `USER`). `dialog_plan` is the one place that decides: it fills the lines the dialog shows (`New patch`,
-  `New bank`, `Updates`, `Replaces`, `Overrides`, `Matches`, `Removes`, `In games`) and, only when Enter is pressed and the
-  lines allow it, writes or removes, so the dialog says what the save does. The rules, first match wins:
+  `New bank`, `Updates`, `Replaces`, `To load`) and, only when Enter is pressed and the lines allow it, writes, so
+  the dialog says what the save does. `To load` is always `REBEEP /P:BANK\NAME`, `USER` included. A save never deletes a file. The rules, first match wins:
   - a bad name, or a bad, taken or reserved new-bank name, refuses (`FACTORY` and `USER` are reserved);
-  - into `USER`, a patch equal to the `FACTORY` patch of its name removes `USER\<NAME>` (`Nothing to save` when there is none).
-    This is the only place a player's file is deleted, and the `FACTORY` copy is read once per name;
   - a full list (2,048) refuses a patch that is not already listed;
   - else it writes `BANK\<NAME>.RBP` in any bank but `FACTORY`, which `lib_bank_path` refuses. A new bank's folder is made
     first (`dos_make_dir`). A file already there is replaced, and the line says so with a `!`.
@@ -138,7 +137,8 @@ the [studio guide](../guide/studio.md); the hard rules for changing the code are
   `splash-load`, `menu`, `patchlist`, `patchlist-bank`, `synth-4op`, `synth-2op`, `help1-4op`, `help2-4op`, `help1-2op`,
   `help2-2op`, `save-4op`, `save-2op`, `savedlg-4op` (a reference screen the program cannot draw fails the studio suite).
 - **The patch list** shows a view: All, or one bank, and it comes back on the view you left. Paging moves a screenful in All
-  and 12 entries in a bank.
+  and 12 entries in a bank. Moving the selection plays the patch at middle C (`preview.c`): the list redraws first, then the file
+  is read and played, and any move, Enter or Esc keys it off.
 
 ## The OPL while the studio runs
 

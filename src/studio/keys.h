@@ -28,7 +28,6 @@
 #define KID_PGDN 14
 #define KID_HELP 15
 #define KID_SAVE 16
-#define KID_RESET 17
 #define KID_UNDO 18
 #define KID_REDO 19
 #define KID_OCT_UP 20    /* Ctrl+Up and Ctrl+Down: the patch's own octave */

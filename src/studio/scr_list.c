@@ -16,7 +16,6 @@
 #define NAME_X 7
 #define FOUR_X 21
 #define OCT_X 30
-#define OVER_X 37
 #define NOTE_Y 17
 #define SWITCH_X 4        /* the switcher's left arrow, in the top border */
 #define BORDER_Y 2
@@ -292,18 +291,6 @@ static void heading_row(int y, const char *folder)
     scr_put(5 + len, y, " ", C_FRAME, 0);
 }
 
-/* Writes `a`, `b` and `c` end to end from `x` in colour `fg` (background kept); returns the column after the last. The
-   pieces are drawn one by one so a name of any valid length needs no buffer. */
-static int put_parts(int x, int y, const char *a, const char *b, const char *c, int fg)
-{
-    scr_put(x, y, a, fg, SCR_KEEP);
-    x += (int)strlen(a);
-    scr_put(x, y, b, fg, SCR_KEEP);
-    x += (int)strlen(b);
-    scr_put(x, y, c, fg, SCR_KEEP);
-    return x + (int)strlen(c);
-}
-
 static void entry_row(int y, const Entry *en, int selected)
 {
     char shift[8];
@@ -313,9 +300,6 @@ static void entry_row(int y, const Entry *en, int selected)
     scr_put(FOUR_X, y, en->has4 ? "\x04" : "\xFA", selected ? 0 : C_BAR, SCR_KEEP);
     shift_text(en->octave, shift);
     scr_put(OCT_X + 2 - (int)strlen(shift), y, shift, selected ? 0 : C_TEXT, SCR_KEEP);
-    if (en->overrides) {
-        put_parts(OVER_X, y, "overrides FACTORY\\", en->name, "", selected ? 0 : C_DIM);
-    }
 }
 
 /* The path bar, the frame, the headings, the legend and the key line. */
@@ -338,7 +322,7 @@ static void chrome(void)
     scr_put(50, 21, "\xFA", C_BAR, 0);
     scr_put(52, 21, "2-op only", C_DIM, 0);
     scr_put(2, 22, "banks", C_BAR, 0);
-    scr_put(11, 22, "other folders, yours or a friend's", C_DIM, 0);
+    scr_put(11, 22, "your other folders", C_DIM, 0);
     scr_put(50, 22, "Octave", C_NAME, 0);
     scr_put(57, 22, "shift from game pitch", C_DIM, 0);
 

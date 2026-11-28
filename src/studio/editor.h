@@ -57,7 +57,7 @@ typedef struct {
 /* What the main loop hands to editor_act after an event or a click. EA_SAVE opens the Save dialog. The EA_DLG_* are the
    dialog's keys: EA_DLG_EDIT a typed character or a field change, LEFT and RIGHT a bank step, ENTER save, CANCEL close.
    EA_PICK plus 0 to 2 is a button of the unsaved-changes prompt chosen. */
-enum { EA_NONE, EA_LIST, EA_RESET, EA_PREV, EA_NEXT, EA_BPREV, EA_BNEXT, EA_SAVE, EA_DLG_EDIT, EA_DLG_LEFT,
+enum { EA_NONE, EA_LIST, EA_PREV, EA_NEXT, EA_BPREV, EA_BNEXT, EA_SAVE, EA_DLG_EDIT, EA_DLG_LEFT,
        EA_DLG_RIGHT, EA_DLG_ENTER, EA_DLG_CANCEL, EA_PICK };
 
 /* Where editor_leave goes: the list, the previous or next patch (on across banks), or the first patch of the previous
@@ -150,15 +150,10 @@ void editor_help(Editor *e, int page);
 /* The Save dialog saves the open patch, or a copy of it, as BANK\NAME.RBP in USER, another bank or a new one (never
    FACTORY, never outside the patches folder). EA_SAVE opens it (and the unsaved-changes prompt's Save, for the leave the
    prompt guards); EA_DLG_ENTER saves when the lines under the fields allow it. A save writes the file with the safe save
-   (making a new bank's folder first) and lists it; a patch equal to its FACTORY one, saved into USER, removes
-   USER\NAME.RBP instead and the open patch becomes FACTORY\NAME. Afterwards the open patch is that file, clean, and the
-   message says `Saved BANK\NAME` or `Override removed`. A refused Enter does nothing and the dialog stays; a failed
-   write or removal keeps the old file, closes the dialog and says why (`Disk full`, `Read-only disk`, `Can't write
-   BANK\NAME.RBP`), the patch as it was, unsaved. */
-
-/* Ctrl+R: loads the factory values (the name kept) as an unsaved, undoable change when the open patch is in FACTORY or
-   USER and its name exists in FACTORY; otherwise says `No factory version`. Returns 0 or -1. */
-int editor_reset(Editor *e, const Library *lib);
+   (making a new bank's folder first) and lists it; nothing is ever deleted. Afterwards the open patch is that file,
+   clean, and the message says `Saved BANK\NAME`. A refused Enter does nothing and the dialog stays; a failed write
+   keeps the old file, closes the dialog and says why (`Disk full`, `Read-only disk`, `Can't write BANK\NAME.RBP`), the
+   patch as it was, unsaved. */
 
 /* F12 (Random, `mutate` 0) or F11 (Mutate): replaces the variant shown with a random voice, or nudges it, as one
    unsaved, undoable step (the other variant, Octave and the name stay), then plays the last piano key started (key 12

@@ -30,7 +30,7 @@ Every module and its functions: [docs/architecture/studio.md](../../docs/archite
 - **Paths are untrusted:** `PATCHES=` passes `path_valid` (plain 8.3 components, no `..` or wildcards, 64 chars) or the default
   folder is used; every path built stays under the program or patches folder. `FACTORY` and `USER` are reserved names.
 - **Saves go through `dos_save_file`** (`NAME.$$$`, old to `.BAK`, rename new, delete `.BAK`): a failed write leaves the old file.
-  The Save dialog writes any bank but `FACTORY` and deletes only a `USER` override equal to its factory patch ([the rules](../../docs/architecture/studio.md#the-editor-and-its-saves)).
+  The Save dialog writes any bank but `FACTORY` and deletes nothing ([the rules](../../docs/architecture/studio.md#the-editor-and-its-saves)).
 - **The studio owns the OPL while it runs:** every register write goes through `opl_write`; call `rebeep_resume` after `opl_shutdown` ([why](../../docs/architecture/studio.md#the-opl-while-the-studio-runs)).
 - **The reference screens are the screen spec** (`tests/screens/<screen>.<view>.scr`, format in [tests/studio/AGENTS.md](../../tests/studio/AGENTS.md)):
   a screen change edits its `.scr` first, in the same change as the code.

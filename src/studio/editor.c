@@ -501,7 +501,6 @@ int editor_event(Editor *e, unsigned event)
     case KID_BANK_NEXT: return EA_BNEXT;
     case KID_HELP: editor_help(e, 1); break;
     case KID_SAVE: return EA_SAVE;
-    case KID_RESET: return EA_RESET;
     case KID_UNDO: editor_undo(e); break;
     case KID_REDO: editor_redo(e); break;
     case KID_OCT_UP: octave_step(e, 1, repeat); break;
@@ -604,29 +603,6 @@ static int file_exists(const Library *lib, const char *folder, const char *name)
     return lib_find(lib, spec) >= 0 || (lib_bank_path(lib, folder, name, path, sizeof path) == 0 && dos_is_file(path));
 }
 
-/* Is the FACTORY patch "name" listed. */
-static int in_factory(const Library *lib, const char *name)
-{
-    char spec[24];
-
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    return lib_find(lib, spec) >= 0;
-}
-
-/* Reads the FACTORY patch "name". Returns 0, or -1 when it is not listed or cannot be read. */
-static int read_factory(const Library *lib, const char *name, Patch *out)
-{
-    static char path[LIB_DIR_LEN + 32];
-    char spec[24];
-    char err[40];
-    int i;
-
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    i = lib_find(lib, spec);
-    if (i < 0 || lib_path(lib, i, path, sizeof path) != 0) return -1;
-    return patch_read(path, out, err, sizeof err);
-}
-
 /* The open patch is saved as FOLDER\name now, at index `at` of the list the caller has just updated (-1: not listed, pos
    stays). The next edit starts a new undo step, so undo can get back to what was saved. */
 static void reopened(Editor *e, const Library *lib, const char *folder, const char *name, int at)
@@ -676,21 +652,6 @@ static void dialog_choose(Editor *e, const Library *lib, int bank)
     else dialog_bank(lib, d->bank, d->folder);
 }
 
-/* The FACTORY patch of the name the dialog last asked about, kept until the name changes or the dialog opens again. */
-static Patch factory_copy;
-static char factory_name[9];
-static int factory_state;   /* 0 not read, 1 read, -1 not there or unreadable */
-
-/* Do the open patch's values equal the FACTORY patch "name". */
-static int factory_equal(const Editor *e, const Library *lib, const char *name)
-{
-    if (factory_state == 0 || strcmp(factory_name, name) != 0) {
-        strcpy(factory_name, name);
-        factory_state = read_factory(lib, name, &factory_copy) == 0 ? 1 : -1;
-    }
-    return factory_state > 0 && patch_equal(&e->p, &factory_copy);
-}
-
 static void say(SaveDlg *d, int bang, const char *label, const char *value)
 {
     SayLine *l = &d->say[d->nsay++];
@@ -737,25 +698,6 @@ static int dialog_write(Editor *e, Library *lib, const char *bank, const char *n
     return 0;
 }
 
-/* Deletes USER\name.RBP, the override the open patch equals the factory patch of, and goes back to FACTORY\name. Returns
-   0, or -1 with the file kept and the reason in the message area. */
-static int dialog_remove(Editor *e, Library *lib, const char *name)
-{
-    static char path[LIB_DIR_LEN + 32];
-    char spec[24];
-
-    if (lib_bank_path(lib, USER_FOLDER, name, path, sizeof path) != 0 || dos_remove(path) != 0) {
-        say_failed(e, "remove", USER_FOLDER, name);
-        return -1;
-    }
-    lib_drop(lib, USER_FOLDER, name);
-    strcpy(e->p.name, name);
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    reopened(e, lib, FACTORY_FOLDER, name, lib_find(lib, spec));
-    editor_msg(e, "Override removed", R_TEXT);
-    return 0;
-}
-
 /* The refusal of the new bank's name typed in the Bank field, as a line under the fields. Returns 1 when it is refused. */
 static int bank_refused(Editor *e, const Library *lib)
 {
@@ -787,18 +729,16 @@ static int bank_refused(Editor *e, const Library *lib)
     return 0;
 }
 
-/* What the Save dialog says Enter would do, as up to three lines, and with `enter` set what Enter does when the lines
-   allow it: the one place that decides, so the dialog says what the save does. Returns 1 when it saved or removed, -1
-   when that failed, else 0. */
+/* What the Save dialog says Enter would do, as up to two lines, and with `enter` set what Enter does when the lines
+   allow it: the one place that decides, so the dialog says what the save does. Returns 1 when it saved, -1 when that
+   failed, else 0. */
 static int dialog_plan(Editor *e, Library *lib, int enter)
 {
     SaveDlg *d = &e->dlg;
     const char *name = d->name;
     int is_new = d->bank == d->banks + 1;
     const char *bank = is_new ? d->newbank : d->folder;
-    int in_user = d->bank == 0;
     int exists;
-    int removing = 0;
     char file[24];
     char spec[24];
     char text[40];
@@ -814,39 +754,24 @@ static int dialog_plan(Editor *e, Library *lib, int enter)
     sprintf(file, "%s\\%s" RBP_EXT, bank, name);
     sprintf(spec, "%s\\%s", bank, name);
     exists = !is_new && file_exists(lib, bank, name);
-    if (in_user && factory_equal(e, lib, name)) {
-        sprintf(text, FACTORY_FOLDER "\\%s", name);
-        say(d, 0, "Matches:", text);
-        if (!exists) {
-            say(d, 0, "Nothing to save", "");
-            return 0;
-        }
-        say(d, 0, "Removes:", file);
-        removing = 1;
-    } else {
-        if (lib_find(lib, spec) < 0 && lib_count(lib) >= LIB_MAX) {
-            sprintf(text, "the list is full (%d)", LIB_MAX);
-            say(d, 1, "Patches:", text);
-            return 0;
-        }
-        if (is_new) {
-            say(d, 0, "New bank:", bank);
-            say(d, 0, "New patch:", file);
-        } else if (strcmp(bank, e->folder) == 0 && strcmp(name, e->file) == 0) {
-            say(d, 0, "Updates:", file);
-        } else {
-            say(d, exists, exists ? "Replaces:" : "New patch:", file);
-        }
-        if (in_user && in_factory(lib, name)) {
-            sprintf(text, FACTORY_FOLDER "\\%s", name);
-            say(d, !exists, "Overrides:", text);
-        }
-        sprintf(text, "/P:%s", in_user ? name : spec);
-        say(d, 0, "In games:", text);
+    if (lib_find(lib, spec) < 0 && lib_count(lib) >= LIB_MAX) {
+        sprintf(text, "the list is full (%d)", LIB_MAX);
+        say(d, 1, "Patches:", text);
+        return 0;
     }
+    if (is_new) {
+        say(d, 0, "New bank:", bank);
+        say(d, 0, "New patch:", file);
+    } else if (strcmp(bank, e->folder) == 0 && strcmp(name, e->file) == 0) {
+        say(d, 0, "Updates:", file);
+    } else {
+        say(d, exists, exists ? "Replaces:" : "New patch:", file);
+    }
+    sprintf(text, "REBEEP /P:%s", spec);
+    say(d, 0, "To load:", text);
     d->ok = 1;
     if (!enter) return 0;
-    return (removing ? dialog_remove(e, lib, name) : dialog_write(e, lib, bank, name)) == 0 ? 1 : -1;
+    return dialog_write(e, lib, bank, name) == 0 ? 1 : -1;
 }
 
 /* Opens the Save dialog on the open patch's name and bank (a FACTORY patch starts on USER). */
@@ -866,7 +791,6 @@ static void dialog_open(Editor *e, Library *lib)
         if (strcmp(folder, e->folder) == 0) bank = k;
     }
     dialog_choose(e, lib, bank);
-    factory_state = 0;
     e->prompt = 0;
     e->dialog = 1;
     dialog_plan(e, lib, 0);
@@ -883,28 +807,6 @@ int editor_dialog_press(Editor *e, int hit)
     case DH_SAVE: return EA_DLG_ENTER;
     default: return EA_NONE;
     }
-}
-
-int editor_reset(Editor *e, const Library *lib)
-{
-    static Patch factory;
-    Patch before = e->p;
-
-    editor_release(e);
-    if ((strcmp(e->folder, USER_FOLDER) != 0 && strcmp(e->folder, FACTORY_FOLDER) != 0) ||
-        read_factory(lib, e->file, &factory) != 0) {
-        editor_msg(e, "No factory version", R_WARNING);
-        return -1;
-    }
-    undo_break(&history);
-    strcpy(factory.name, e->p.name);
-    e->p = factory;
-    if (e->n == 4 && !e->p.has4) e->n = 2;
-    if (e->cur >= e->n) e->cur = e->n - 1;
-    if (!commit(e, &before, e->fk, 0)) editor_apply(e);
-    undo_break(&history);
-    editor_msg(e, "Factory values loaded", R_TEXT);
-    return 0;
 }
 
 int editor_dice(Editor *e, int mutate)
@@ -1033,7 +935,6 @@ int editor_act(Editor *e, Library *lib, int act, char *err, unsigned errlen)
     case EA_BPREV: return editor_leave(e, lib, EL_BPREV, err, errlen);
     case EA_BNEXT: return editor_leave(e, lib, EL_BNEXT, err, errlen);
     case EA_SAVE: dialog_open(e, lib); break;
-    case EA_RESET: editor_reset(e, lib); break;
     default:
         if (act >= EA_PICK) return pick(e, lib, act - EA_PICK, err, errlen);
         if (act >= EA_DLG_EDIT) return dialog_act(e, lib, act, err, errlen);

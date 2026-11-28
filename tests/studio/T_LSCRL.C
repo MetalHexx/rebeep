@@ -1,7 +1,7 @@
 /* The patch list over a synthetic library: the scroll window and the row hit-test in All and in a bank view (heading
    rules count as lines in All, the selection stays in view, a bank's first entry brings its heading), the keys' moves,
    the view stepping and the selection a switch keeps, the back-from-the-editor rule, the switcher in the top border, and
-   the override text for the longest name the library allows. */
+   the longest name the library allows. */
 #include <string.h>
 
 #include "testlib.h"
@@ -215,18 +215,17 @@ int main(void)
     t_checkl(list_arrow_at(&lib, 0, 4, 3), 0, "only in the top border");
     t_checkl(list_arrow_at(&lib, 0, 30, 2), 0, "and not the rule");
 
-    t_case("an 8-character override name is drawn whole");
+    t_case("an 8-character name is drawn whole");
     memset(rows, 0, sizeof rows);
     strcpy(rows[0].folder, "FACTORY");
     strcpy(rows[0].name, "BRASSLNG");
     strcpy(rows[1].folder, "USER");
     strcpy(rows[1].name, "BRASSLNG");
-    rows[1].overrides = 1;
     lib.entries = rows;
     lib.count = 2;
     list_draw(&lib, 0, 1, 0, NULL);
-    t_check(row_is(37, FIRST_ROW + 3, "overrides FACTORY\\BRASSLNG"), "the row's override text");
-    t_check(row_is(3, 17, "                  "), "nothing under the list: the row already says it");
+    t_check(row_is(7, FIRST_ROW + 3, "BRASSLNG"), "the whole name");
+    t_check(row_is(3, 17, "                  "), "nothing under the list");
     list_draw(&lib, 0, 1, 0, "Cannot open it");
     t_check(row_is(3, 17, "Cannot open it"), "a message is shown under the list");
 

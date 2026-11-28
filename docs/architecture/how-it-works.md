@@ -241,7 +241,7 @@ bench before and after them differs by noise.
 |---|---|---|
 | One read of the library | 70 s | 70 s: a count of 1.4 s on the checks screen, then 69 s once on the splash |
 | Waiting before the first edit | about 140 s: the checks screen, then entering the Patch Editor | 70 s, all on the splash behind a percentage; 0 s entering the Patch Editor |
-| Library block (computed from the 21-byte entry, not measured) | about 43 KB, one entry for each of the 2,048 the library could hold | about 25 KB, sized to the files |
+| Library block (computed from the 20-byte entry, not measured) | about 41 KB, one entry for each of the 2,048 the library could hold | about 24 KB, sized to the files |
 | `MEM` largest executable program, taken at boot | 620K | 620K: a boot figure, before the studio ran |
 
 The saving is the second pass and the wait on the checks screen, not the reads. Free memory with the library

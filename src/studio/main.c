@@ -17,6 +17,7 @@
 #include "log.h"
 #include "mouse.h"
 #include "opl.h"
+#include "preview.h"
 #include "rebeep.h"
 #include "roles.h"
 #include "screens.h"
@@ -361,6 +362,18 @@ static void switch_view(int *sel, int *top, int dir)
     *top = 0;
 }
 
+/* Plays patch `sel` of the list at middle C. A patch that cannot be read plays nothing: the library already logged the
+   files it left out. */
+static void play_selected(int sel)
+{
+    static Patch p;
+    static char path[LIB_DIR_LEN + 32];
+    char err[40];
+
+    if (opl_chip() == 0 || lib_path(&patch_lib, sel, path, sizeof path) != 0) return;
+    if (patch_read(path, &p, err, sizeof err) == 0) preview_start(&p, 0, bios_ticks());
+}
+
 /* The Patch Editor: the list of patches, then the synth screen of the one chosen. Esc steps back a level. */
 static void run_patch_editor(void)
 {
@@ -368,6 +381,7 @@ static void run_patch_editor(void)
     int top = 0;
     int back = 0;
     int redraw = 1;
+    int moved = 0;   /* sel changed and the new patch has not played yet */
     int was_down;
     int last_hit = -1;
     unsigned long last_click = 0;
@@ -410,6 +424,8 @@ static void run_patch_editor(void)
                 if (to != sel) {
                     sel = to;
                     redraw = 1;
+                    moved = 1;
+                    preview_stop();
                 }
                 break;
             }
@@ -417,6 +433,8 @@ static void run_patch_editor(void)
             case KID_RIGHT:
                 switch_view(&sel, &top, id == KID_RIGHT ? 1 : -1);
                 redraw = 1;
+                moved = 1;
+                preview_stop();
                 break;
             case KID_ENTER:
                 open = 1;
@@ -437,6 +455,8 @@ static void run_patch_editor(void)
             if (arrow != 0) {
                 switch_view(&sel, &top, arrow);
                 redraw = 1;
+                moved = 1;
+                preview_stop();
             }
             if (hit >= 0) {
                 unsigned long now = bios_ticks();
@@ -447,11 +467,17 @@ static void run_patch_editor(void)
                 if (hit != sel) {
                     sel = hit;
                     redraw = 1;
+                    moved = 1;
+                    preview_stop();
                 }
             }
         }
         was_down = down;
 
+        if (open || back) {
+            moved = 0;
+            preview_stop();
+        }
         if (open && lib_count(&patch_lib) > 0) {
             Entry en = *lib_entry(&patch_lib, sel);
 
@@ -473,7 +499,13 @@ static void run_patch_editor(void)
             scr_flush();
             redraw = 0;
         }
+        if (moved && !back) {
+            moved = 0;
+            play_selected(sel);
+        }
+        preview_poll(bios_ticks());
     }
+    preview_stop();
     editor_done();
 }
 

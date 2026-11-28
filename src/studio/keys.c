@@ -7,7 +7,6 @@
 #define SCAN_MINUS 0x0C
 #define SCAN_BACKSPACE 0x0E
 #define SCAN_TAB 0x0F
-#define SCAN_R 0x13
 #define SCAN_Y 0x15
 #define SCAN_ENTER 0x1C
 #define SCAN_CTRL 0x1D
@@ -58,7 +57,6 @@ const KeyBinding key_table[] = {
     {KID_BANK_NEXT, K_SYNTH, SCAN_PGDN, MOD_CTRL},
     {KID_HELP, K_SYNTH, SCAN_F1, 0},
     {KID_SAVE, K_SYNTH, SCAN_S, MOD_CTRL},
-    {KID_RESET, K_SYNTH, SCAN_R, MOD_CTRL},
     {KID_UNDO, K_SYNTH, SCAN_Z, MOD_CTRL},
     {KID_REDO, K_SYNTH, SCAN_Y, MOD_CTRL},
     {KID_OCT_UP, K_SYNTH, SCAN_UP, MOD_CTRL},
@@ -98,7 +96,6 @@ static const unsigned char IDS_TAB[] = {KID_TAB, 0};
 static const unsigned char IDS_BTAB[] = {KID_BTAB, 0};
 static const unsigned char IDS_OCT[] = {KID_OCT_UP, KID_OCT_DOWN, 0};
 static const unsigned char IDS_SAVE[] = {KID_SAVE, 0};
-static const unsigned char IDS_RESET[] = {KID_RESET, 0};
 static const unsigned char IDS_UNDO[] = {KID_UNDO, 0};
 static const unsigned char IDS_REDO[] = {KID_REDO, 0};
 static const unsigned char IDS_RANDOM[] = {KID_RANDOM, 0};
@@ -125,7 +122,6 @@ const HelpRow HELP_ROWS[] = {
     {1, HR_HEADING, "PATCH", "", 0},
     {1, HR_KEYS, "Ctrl+S", "save, or save a copy", IDS_SAVE},
     {1, HR_KEYS, "Ctrl+Up Down", "octave up / down", IDS_OCT},
-    {1, HR_KEYS, "Ctrl+R", "reset to factory", IDS_RESET},
     {1, HR_KEYS, "F12", "random sound", IDS_RANDOM},
     {1, HR_KEYS, "F11", "mutate sound", IDS_MUTATE},
     {1, HR_KEYS, "Ctrl+Z", "undo", IDS_UNDO},

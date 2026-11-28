@@ -38,6 +38,13 @@ void opl_set_voice(const Voice *v, int ops, int octave);
    four-operator pairs. */
 int opl_note_on(int note);
 
+/* Starts a note at the pitch ReBeep plays timer count `count` at (0 plays as 65535, and a count below DIV_MIN, 193,
+   plays as 193, as engine/opl.asm:200-207 clamps it), shifted by the patch's octave
+   exactly as engine/opl.asm does: the smallest block b whose F-number n = 3 * 2^(23-b) / count is at most 1023,
+   then the block moves by octave - 4, doubling or halving n past block 7 or 0 (n at most 1023). Takes a slot as
+   opl_note_on does. Returns the slot, or -1 (no chip, no voice, 4-OP on an OPL2). opl_all_off releases it. */
+int opl_count_on(unsigned count);
+
 void opl_note_off(int note);
 
 /* Keys off every slot of the current voice. */
