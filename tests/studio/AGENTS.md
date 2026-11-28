@@ -14,6 +14,7 @@
 | `T_CFG.C` | `RBSTUDIO.CFG` reading, `PATCHES=` resolution, the log, and a safe save that fails on a read-only scratch file |
 | `T_VOICE.C` | The OPL driver through `opl_sink`: the factory records, the 4-OP slots and bits, KSL and OL edges, octave shift, notes at a timer count, slot stealing, the patch preview, shutdown, tracing; detection on the real chip |
 | `T_LSCRL.C` | The patch list over a synthetic library: the scroll window, row hit-test and moves in All and in a bank view, the view switcher and the view a return keeps, an 8-character name drawn whole |
+| `T_PRSCR.C` | The Profile screen's `profile_hit`: the fields, Folder's arrows, a sound's row across its width, and with each prompt open its buttons, the rest of its window and the outside |
 | `T_SAVE.C` | The Save dialog over a tree built at run time: each line it can show and what Enter does, the starting bank and bank steps, a new bank's folder, the refusals, the mouse, a failed write that keeps the old file, a USER patch equal to its factory one just saving, the save prompt guarding a leave, the help's keys, and every non-piano binding documented by a help row |
 | `T_EDIT.C` | The editor without drawing: value ranges and wrap, the Waveform limit by chip, the 4-OP variant from FM and AM, undo coalescing, the octave, Random and Mutate with their held note, the piano and its releases, key events through the table, a bar's mouse values, PgUp/PgDn and Ctrl+PgUp/PgDn across banks |
 | `T_DICE.C` | The dice: rolls stay in every range and the Waveform limit and give each carrier its floors, a seed repeats; a nudge keeps the connection, moves one to four values a small step and never takes a carrier below its floors |
@@ -25,10 +26,8 @@
 - `rebeep test run --suite studio` compiles each `T_*.C` into its own `build/studio-tests/<NAME>/` with the same `compileExe`
   wrapper and flags as `build run`, with `tests/studio` on the include path, then runs them in DOSBox-X, up to 4 at once
   (`--jobs`). The results use the `RESULT.TXT` protocol in [../AGENTS.md](../AGENTS.md); a program returns `t_done()` from `main`.
-- **Studio headers are included by path:** `#include "../../src/studio/video.h"`. `src/studio` is not on the include
-  path (its `dos.h` would shadow `<dos.h>`), so a plain `"video.h"` does not resolve.
-- `t_case("name")` opens a case and closes the previous one; `t_check(ok, "what")` and `t_checkl(got, want, "what")`
-  record the first failure of the case (`FAIL <case>: <what>: got N, want M`); `t_done()` prints `DONE <n>`.
+- **Studio headers are included by path** (`"../../src/studio/video.h"`): `src/studio` is not on the include path, its `dos.h` would shadow `<dos.h>`.
+- `t_case("name")` opens a case and closes the previous one; `t_check(ok, "what")` and `t_checkl(got, want, "what")` record the case's first failure (`FAIL <case>: <what>: got N, want M`); `t_done()` prints `DONE <n>`.
 - A first line of `/* SUITE: OPL2 */` runs the program a second time as an OPL2 card with the argument `/OPL2` (the first run
   is DOSBox-X's default OPL3); `T_OPLKND.C` fails if the suite's `-set "sblaster oplmode=opl2"` stops taking effect.
 - The factory files, patches and profiles, are staged under `FACTORY\` beside the program, so a test reads the real ones.

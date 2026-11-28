@@ -8,6 +8,7 @@
 #include "editor.h"
 #include "keys.h"
 #include "library.h"
+#include "profed.h"
 #include "proflib.h"
 
 /* What the detection log reports. */
@@ -86,6 +87,15 @@ void plist_draw(const ProfLib *pl, const Library *mirror, int view, int sel, int
 /* The Profiles list's help over the screen as it is: the HELP_PROFILES table, one page. */
 void plist_help(const char *detected, const char *log_path);
 
+/* The Profile screen of `pe`, from its state alone (no disk): the path bar, To load and the unsaved count (or the refusal
+   in `msg`), the fields and the sounds with their marks and focus, the legend and the key bar, then the open prompt over
+   it. profile_help draws the screen's help over the screen as it is: the HELP_PROFILE table, one page. profile_hit says
+   what the cell (x, y) is for a click: with a prompt open, PH_OUT outside its window, PH_BUTTON `n` on a button, else
+   PH_NONE; otherwise a field (Folder's arrows too), a sound (`n`) or PH_NONE. */
+void profile_draw(const ProfEd *pe);
+void profile_help(const char *detected, const char *log_path);
+void profile_hit(const ProfEd *pe, int x, int y, ProfHit *h);
+
 /* The views there are (All and a bank each: 1 for an empty library), and the view `dir` (1 or -1) steps from `view`,
    wrapping. */
 int list_views(const Library *lib);
@@ -157,6 +167,12 @@ void help_rows_draw(const char *title, const HelpRow *rows, int count, const cha
    -1 outside it. */
 void save_draw(const Editor *e);
 int save_hit(int x, int y);
+
+/* The Profile screen's open prompt (Unsaved changes, Copy or move?, Save your copy) over the screen as it is: its title,
+   its say lines (one with no label is centred) and its buttons with the focus on `pe->btn`. prompt_hit gives the button
+   (0 up) under the cell (x, y), the button count for the rest of the window, or -1 outside it. */
+void prompt_draw(const ProfEd *pe);
+int prompt_hit(const ProfEd *pe, int x, int y);
 
 /* The Save dialog over the screen as it is: the Name and Bank fields, the lines of `e->dlg` and the buttons (Save lit
    when Enter would save). dialog_hit gives the DH_* of the cell (x, y). */

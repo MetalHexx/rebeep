@@ -529,17 +529,157 @@ static void switch_folder(int *view, int *sel, int *top, int dir)
     *top = 0;
 }
 
-/* The Profile screen of entry *sel of the list. Returns 0, or -1 with the reason in `err` when the profile will not open;
-   the screen is then never entered. After a save the profiles are read again at once and *sel follows the saved
-   profile, which may have a new folder or name. */
+static Patch sound_voice;   /* the Profile screen's sound being heard: its far voice, copied near */
+
+/* The patch list that chooses sound `n`'s patch: the next task fills it in. For now nothing is taken. */
+static void run_choose(ProfEd *pe, int n)
+{
+    (void)pe;
+    (void)n;
+}
+
+/* Sound `n` at its game pitch (Space). */
+static void profile_play(const ProfEd *pe, int n)
+{
+    _fmemcpy(&sound_voice, &pe->pr.sound[n].voice, sizeof sound_voice);
+    preview_start(&sound_voice, pe->pr.sound[n].pitch, bios_ticks());
+}
+
+/* A piano key down on the Profile screen: sound `n`'s voice played from KB_LOW as the editor plays a patch's. `held` has a
+   bit for each key down. */
+static void profile_key_down(const ProfEd *pe, int n, int key, unsigned long *held)
+{
+    int ops;
+
+    if (opl_chip() == 0 || (*held & (1UL << key))) return;
+    preview_stop();
+    _fmemcpy(&sound_voice, &pe->pr.sound[n].voice, sizeof sound_voice);
+    ops = opl_chip() == 3 && sound_voice.has4 ? 4 : 2;
+    opl_set_voice(ops == 4 ? &sound_voice.v4 : &sound_voice.v2, ops, sound_voice.octave);
+    opl_note_on(KB_LOW * 12 + key);
+    *held |= 1UL << key;
+}
+
+static void profile_key_up(int key, unsigned long *held)
+{
+    if (!(*held & (1UL << key))) return;
+    opl_note_off(KB_LOW * 12 + key);
+    *held &= ~(1UL << key);
+}
+
+/* The screen loop's share of action `act` (profed_event's or profed_press's): Space plays, the rest that profed_act knows
+   goes to it. After a save the profiles are read again at once. Returns 1 when the screen is left. */
+static int profile_step(int act)
+{
+    char err[80];
+    int n = prof_ed.focus - PF_SOUNDS;
+    int left;
+
+    if (act == PA_PLAY) {
+        if (n >= 0 && n < prof_ed.pr.nsounds) profile_play(&prof_ed, n);
+        return 0;
+    }
+    if (act == PA_NONE || act == PA_CHOOSE || act == PA_EDIT) return 0;
+    left = profed_act(&prof_ed, &prof_lib, act, err, sizeof err) == 1;
+    if (err[0] != '\0') log_line("Profile: %s", err);
+    if (prof_ed.relist && profiles_read() != 0) log_line("Game Profiles: out of memory for the profile list");
+    return left;
+}
+
+/* The Profile screen of entry *sel of the list: the keys and the mouse edit its fields and sounds, Space and the piano play
+   the sound selected, Ctrl+S saves, Esc goes back (asking first with changes not saved). Returns 0, or -1 with the reason
+   in `err` when the profile will not open; the screen is then never entered. After a save the profiles are read again at
+   once and *sel follows the saved profile, which may have a new folder or name. Redraws only after a key or a click. */
 static int run_profile(int *sel, char *err, unsigned errlen)
 {
+    unsigned long held = 0;   /* the piano keys down */
+    int back = 0;
+    int redraw = 1;
+    int was_down;
+    int last_hit = -1;
+    unsigned long last_click = 0;
+    int mx;
+    int my;
+    char what[48];
+
     if (profed_open(&prof_ed, &prof_lib, *sel, err, errlen) != 0) return -1;
-    if (prof_ed.saved && profiles_read() == 0) {
+    help_detected(what, sizeof what, detect.chip, detect.card);
+    key_pressed();
+    prof_ed.mods = key_mods();
+    was_down = mouse_read(&mx, &my) & 1;
+
+    while (!back) {
+        unsigned event;
+        int chose = -1;
+        int down;
+
+        while (kbd_next(&event) && !back && chose < 0) {
+            int piano = key_piano(event);
+            int focus = prof_ed.focus;
+            int act = profed_event(&prof_ed, event);
+
+            if (event & KBD_BREAK) {
+                if (piano >= 0) profile_key_up(piano, &held);
+                continue;
+            }
+            redraw = 1;
+            if (act == PA_NONE && piano >= 0 && !(prof_ed.mods & (MOD_CTRL | MOD_ALT)) && !profed_typing(&prof_ed) &&
+                prof_ed.prompt == PP_NONE && !prof_ed.help && prof_ed.focus - PF_SOUNDS < prof_ed.pr.nsounds) {
+                profile_key_down(&prof_ed, prof_ed.focus - PF_SOUNDS, piano, &held);
+            }
+            if (prof_ed.focus != focus || (act != PA_NONE && act != PA_PLAY)) preview_stop();
+            if (act == PA_CHOOSE) chose = prof_ed.focus - PF_SOUNDS;
+            else back = profile_step(act);
+        }
+
+        down = mouse_read(&mx, &my) & 1;
+        if (down && !was_down && !back && chose < 0) {
+            redraw = 1;
+            if (prof_ed.help) {
+                if (!help_hit(mx, my)) prof_ed.help = 0;
+            } else {
+                ProfHit hit;
+                int focus = prof_ed.focus;
+                int act;
+
+                profile_hit(&prof_ed, mx, my, &hit);
+                act = profed_press(&prof_ed, &hit);
+                if (hit.kind == PH_SOUND) {
+                    unsigned long now = bios_ticks();
+
+                    if (hit.n == last_hit && now - last_click <= DOUBLE_CLICK_TICKS) chose = hit.n;
+                    last_hit = chose >= 0 ? -1 : hit.n;
+                    last_click = now;
+                } else {
+                    last_hit = -1;
+                }
+                if (prof_ed.focus != focus || act != PA_NONE) preview_stop();
+                back = profile_step(act);
+            }
+        }
+        was_down = down;
+
+        if (chose >= 0 && !back) {
+            preview_stop();
+            run_choose(&prof_ed, chose);
+            was_down = mouse_read(&mx, &my) & 1;
+            redraw = 1;
+        }
+        if (redraw && !back) {
+            profile_draw(&prof_ed);
+            if (prof_ed.help) profile_help(what, detect.log_path);
+            scr_flush();
+            redraw = 0;
+        }
+        preview_poll(bios_ticks());
+    }
+    preview_stop();
+    if (held != 0) opl_all_off();
+    if (prof_ed.saved) {
         int at = plib_find(&prof_lib, prof_ed.from_folder, prof_ed.from_name);
 
         if (at >= 0) *sel = at;
-        else if (*sel >= prof_lib.count) *sel = prof_lib.count - 1;
+        else if (*sel >= prof_lib.count) *sel = prof_lib.count > 0 ? prof_lib.count - 1 : 0;
     }
     return 0;
 }
