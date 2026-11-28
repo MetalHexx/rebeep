@@ -18,6 +18,7 @@
 #include "mouse.h"
 #include "opl.h"
 #include "preview.h"
+#include "profed.h"
 #include "rebeep.h"
 #include "roles.h"
 #include "screens.h"
@@ -50,6 +51,9 @@ static Editor editor;
 static char last_patch[20];   /* FOLDER\NAME of the patch opened last: the list opens on it */
 static char list_msg[80];     /* why the last patch would not open, shown under the list */
 static int list_view;         /* the patch list's view (0 All, else a bank), kept for the run */
+static ProfLib prof_lib;      /* the Profiles list: read when Game Profiles opens, freed when the list goes back to the menu */
+static Library prof_mirror;   /* plib_mirror of prof_lib: the list maths' Library, rebuilt whenever prof_lib is read */
+static ProfEd prof_ed;        /* the Profile screen's state */
 
 static void usage(void)
 {
@@ -509,11 +513,188 @@ static void run_patch_editor(void)
     editor_done();
 }
 
+/* Reads the profiles and mirrors them for the list maths: when Game Profiles opens and after a save. Returns 0, or -1
+   when memory runs out. */
+static int profiles_read(void)
+{
+    if (plib_open(&prof_lib, dos_program_dir(), cfg_get(&settings, "PROFILES")) != 0) return -1;
+    return plib_mirror(&prof_lib, &prof_mirror);
+}
+
+/* Steps the Profiles list to the next (1) or previous (-1) folder view, as switch_view does for the patch list. */
+static void switch_folder(int *view, int *sel, int *top, int dir)
+{
+    *view = list_view_step(&prof_mirror, *view, dir);
+    *sel = list_view_pick(&prof_mirror, *view, *sel);
+    *top = 0;
+}
+
+/* The Profile screen of entry *sel of the list. Returns 0, or -1 with the reason in `err` when the profile will not open;
+   the screen is then never entered. After a save the profiles are read again at once and *sel follows the saved
+   profile, which may have a new folder or name. */
+static int run_profile(int *sel, char *err, unsigned errlen)
+{
+    if (profed_open(&prof_ed, &prof_lib, *sel, err, errlen) != 0) return -1;
+    if (prof_ed.saved && profiles_read() == 0) {
+        int at = plib_find(&prof_lib, prof_ed.from_folder, prof_ed.from_name);
+
+        if (at >= 0) *sel = at;
+        else if (*sel >= prof_lib.count) *sel = prof_lib.count - 1;
+    }
+    return 0;
+}
+
+/* Game Profiles: the list of every profile the studio can see, in All or one folder at a time, then the Profile screen
+   of the one chosen. Esc goes back to the menu. */
+static void run_profiles(void)
+{
+    int sel = 0;
+    int top = 0;
+    int view = 0;
+    int back = 0;
+    int redraw = 1;
+    int help = 0;
+    int was_down;
+    int last_hit = -1;
+    unsigned long last_click = 0;
+    int mx;
+    int my;
+    char what[48];
+
+    list_msg[0] = '\0';
+    if (profiles_read() != 0) {
+        log_line("Game Profiles: out of memory for the profile list");
+        plib_free(&prof_lib);
+        lib_free(&prof_mirror);
+        return;
+    }
+    help_detected(what, sizeof what, detect.chip, detect.card);
+    key_pressed();
+    was_down = mouse_read(&mx, &my) & 1;
+
+    while (!back) {
+        unsigned event;
+        int open = 0;
+        int down;
+
+        while (kbd_next(&event) && !open && !back) {
+            int id = key_lookup(help ? K_HELP : K_PROFILES, event, key_mods());
+
+            if (help) {
+                if (id == KID_HELP || id == KID_ESC) {
+                    help = 0;
+                    redraw = 1;
+                }
+                continue;
+            }
+            switch (id) {
+            case KID_UP:
+                sel = list_move(&prof_mirror, view, sel, LIST_UP);
+                redraw = 1;
+                break;
+            case KID_DOWN:
+                sel = list_move(&prof_mirror, view, sel, LIST_DOWN);
+                redraw = 1;
+                break;
+            case KID_PGUP:
+                sel = list_move(&prof_mirror, view, sel, LIST_PGUP);
+                redraw = 1;
+                break;
+            case KID_PGDN:
+                sel = list_move(&prof_mirror, view, sel, LIST_PGDN);
+                redraw = 1;
+                break;
+            case KID_HOME:
+                sel = list_move(&prof_mirror, view, sel, LIST_HOME);
+                redraw = 1;
+                break;
+            case KID_END:
+                sel = list_move(&prof_mirror, view, sel, LIST_END);
+                redraw = 1;
+                break;
+            case KID_LEFT:
+            case KID_RIGHT:
+                switch_folder(&view, &sel, &top, id == KID_RIGHT ? 1 : -1);
+                redraw = 1;
+                break;
+            case KID_ENTER:
+                open = 1;
+                break;
+            case KID_ESC:
+                back = 1;
+                break;
+            case KID_HELP:
+                help = 1;
+                redraw = 1;
+                break;
+            default:
+                break;
+            }
+        }
+
+        down = mouse_read(&mx, &my) & 1;
+        if (down && !was_down && !open && !back) {
+            if (help) {
+                if (!help_hit(mx, my)) {
+                    help = 0;
+                    redraw = 1;
+                }
+            } else {
+                int arrow = list_arrow_at(&prof_mirror, view, mx, my);
+                int hit = list_item_at(&prof_mirror, view, top, mx, my);
+
+                if (arrow != 0) {
+                    switch_folder(&view, &sel, &top, arrow);
+                    redraw = 1;
+                }
+                if (hit >= 0) {
+                    unsigned long now = bios_ticks();
+
+                    open = hit == last_hit && now - last_click <= DOUBLE_CLICK_TICKS;
+                    last_hit = open ? -1 : hit;
+                    last_click = now;
+                    if (hit != sel) {
+                        sel = hit;
+                        redraw = 1;
+                    }
+                }
+            }
+        }
+        was_down = down;
+
+        if (open && prof_lib.count > 0) {
+            char folder[9];
+            char name[9];
+
+            _fstrcpy(folder, prof_lib.entries[sel].folder);
+            _fstrcpy(name, prof_lib.entries[sel].name);
+            if (run_profile(&sel, list_msg, sizeof list_msg) == 0) {
+                list_msg[0] = '\0';
+                view = list_view_back(&prof_mirror, view, sel);
+                was_down = mouse_read(&mx, &my) & 1;
+            } else {
+                log_line("Cannot open %s\\%s: %s", folder, name, list_msg);
+            }
+            redraw = 1;
+        }
+        if (redraw && !back) {
+            top = list_scroll(&prof_mirror, view, sel, top);
+            plist_draw(&prof_lib, &prof_mirror, view, sel, top, list_msg);
+            if (help) plist_help(what, detect.log_path);
+            scr_flush();
+            redraw = 0;
+        }
+    }
+    plib_free(&prof_lib);
+    lib_free(&prof_mirror);
+}
+
 /* Acts on the chosen item. Returns 1 when the program should end. */
 static int menu_choose(int sel)
 {
     if (sel == MENU_EXIT) return 1;
     if (sel == MENU_PATCHES) run_patch_editor();
+    else if (sel == MENU_PROFILES) run_profiles();
     else run_soon(sel);
     menu_draw(sel);
     scr_flush();

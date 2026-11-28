@@ -14,6 +14,7 @@
 #include "../../src/studio/patch.h"
 #include "../../src/studio/profile.h"
 #include "../../src/studio/proflib.h"
+#include "../../src/studio/screens.h"
 
 #define PROG "\\PRLTREE\\PROG\\"
 #define ROOT "PRLTREE\\PROG\\"
@@ -25,6 +26,8 @@
 
 static ProfLib pl;
 static ProfLib other;
+static ProfLib sample;
+static Library mirror;
 static Profile pr;
 static Patch patch;
 static char err[80];
@@ -132,6 +135,25 @@ static int at(const ProfLib *l, int i, const char *folder, const char *name, con
     return e != NULL && _fstrcmp(e->folder, folder) == 0 && _fstrcmp(e->name, name) == 0 && _fstrcmp(e->title, title) == 0;
 }
 
+/* Four profiles in three folders, as the Profiles list's sample shows them, with no disk: FACTORY, USER (two) and HEXX. */
+static void fill_sample(ProfLib *l)
+{
+    static const char *const rows[4][3] = {
+        {"FACTORY", "GPC", "Grand Prix Circuit"}, {"USER", "GPC2", "Grand Prix, loud engine"},
+        {"USER", "GPCSOFT", "Grand Prix, soft squeal"}, {"HEXX", "GPC", "Grand Prix, quiet race"}
+    };
+    int i;
+
+    memset(l, 0, sizeof *l);
+    l->entries = (ProfEntry __far *)_fmalloc(sizeof(ProfEntry) * 4);
+    for (i = 0; i < 4; i++) {
+        _fstrcpy(l->entries[i].folder, rows[i][0]);
+        _fstrcpy(l->entries[i].name, rows[i][1]);
+        _fstrcpy(l->entries[i].title, rows[i][2]);
+    }
+    l->count = l->cap = 4;
+}
+
 static void take_name(const char *name, void *arg)
 {
     (void)arg;
@@ -203,6 +225,8 @@ int main(void)
     char dirbuf[100];
     int i;
     int k;
+    int first;
+    int count;
 
     made = _fmalloc(MADE_MAX * sizeof made[0]);
 
@@ -252,6 +276,52 @@ int main(void)
     t_checkl(plib_find(&pl, "GAMES", "GAME1"), 5, "another folder");
     t_checkl(plib_find(&pl, "USER", "ALPHA"), -1, "no USER copy yet");
     t_checkl(plib_find(&pl, "", ""), -1, "nothing for nothing");
+
+    t_case("plib_mirror: the list maths over a ProfLib");
+    t_checkl(plib_mirror(&pl, &mirror), 0, "mirror the scanned list");
+    t_checkl(lib_count(&mirror), pl.count, "one entry each");
+    for (i = 0; i < pl.count; i++) {
+        const Entry __far *en = lib_entry(&mirror, i);
+
+        if (en == NULL || _fstrcmp(en->folder, pl.entries[i].folder) != 0 || _fstrcmp(en->name, pl.entries[i].name) != 0 ||
+            en->has4 != 0 || en->octave != 0) {
+            t_check(0, "folder and name copied in order, no 4-OP mark, octave 0");
+            break;
+        }
+    }
+    lib_bank(&mirror, 2, &first, &count);
+    t_check(first == 2 && count == 2, "USER is a bank of two");
+    t_checkl(plib_mirror(&pl, &mirror), 0, "mirror again");
+    t_checkl(lib_count(&mirror), pl.count, "the old entries are released, not added to");
+    lib_free(&mirror);
+
+    fill_sample(&sample);
+    t_checkl(plib_mirror(&sample, &mirror), 0, "mirror three folders");
+    t_checkl(list_views(&mirror), 4, "All and three folders");
+    t_checkl(list_view_step(&mirror, 0, 1), 1, "Right from All is FACTORY");
+    t_checkl(list_view_step(&mirror, 0, -1), 3, "Left from All wraps to HEXX");
+    t_checkl(list_view_pick(&mirror, 2, 0), 1, "USER does not list FACTORY's: its first");
+    t_checkl(list_view_pick(&mirror, 2, 2), 2, "USER lists its own");
+    t_checkl(list_view_back(&mirror, 2, 3), 3, "back to All's bank view of the selection: HEXX");
+    t_checkl(list_move(&mirror, 0, 0, LIST_DOWN), 1, "Down");
+    t_checkl(list_move(&mirror, 2, 2, LIST_DOWN), 2, "Down stops at the folder's last");
+    t_checkl(list_move(&mirror, 0, 0, LIST_END), 3, "End");
+    t_checkl(list_move(&mirror, 2, 2, LIST_HOME), 1, "Home in USER");
+    t_checkl(list_item_at(&mirror, 0, 0, 10, 5), 0, "All: the first profile is under its folder's rule");
+    t_checkl(list_item_at(&mirror, 0, 0, 10, 4), -1, "All: the rule is no profile");
+    t_checkl(list_item_at(&mirror, 0, 0, 10, 8), 2, "All: USER's second");
+    t_checkl(list_item_at(&mirror, 2, 0, 10, 5), 2, "USER view has no rules");
+    t_checkl(list_arrow_at(&mirror, 0, 4, 2), -1, "the left arrow");
+    t_checkl(list_arrow_at(&mirror, 0, 10, 2), 1, "the right arrow after All");
+    t_checkl(list_scroll(&mirror, 0, 3, 0), 0, "four profiles and three rules fit");
+    lib_free(&mirror);
+    plib_free(&sample);
+
+    t_checkl(plib_mirror(&other, &mirror), 0, "an empty list mirrors");
+    t_checkl(lib_count(&mirror), 0, "to nothing");
+    t_checkl(list_views(&mirror), 1, "one view");
+    t_checkl(list_move(&mirror, 0, 0, LIST_DOWN), 0, "nothing to move to");
+    lib_free(&mirror);
 
     t_case("plib_dir");
     t_checkl(plib_dir(&pl, "FACTORY", "ALPHA", path, sizeof path), 0, "FACTORY");

@@ -155,9 +155,53 @@ static void sample_list(int bank)
     lib_free(&lib);
 }
 
+/* The Profiles list sample: four profiles in three folders, FACTORY\GPC selected in the All view, built with no disk. */
+static const struct {
+    const char *folder;
+    const char *name;
+    const char *title;
+} profile_rows[] = {
+    {"FACTORY", "GPC", "Grand Prix Circuit"}, {"USER", "GPC2", "Grand Prix, loud engine"},
+    {"USER", "GPCSOFT", "Grand Prix, soft squeal"}, {"HEXX", "GPC", "Grand Prix, quiet race"}
+};
+#define PROFILE_SAMPLE_ROWS ((int)(sizeof profile_rows / sizeof profile_rows[0]))
+
+/* The Profiles list, or (`help`) its help over it. */
+static void sample_profiles(int help)
+{
+    ProfLib pl;
+    Library lib;
+    char detected[48];
+    int i;
+
+    memset(&pl, 0, sizeof pl);
+    memset(&lib, 0, sizeof lib);
+    pl.entries = (ProfEntry __far *)_fmalloc(sizeof(ProfEntry) * PROFILE_SAMPLE_ROWS);
+    if (pl.entries == NULL) return;
+    for (i = 0; i < PROFILE_SAMPLE_ROWS; i++) {
+        ProfEntry pe;
+
+        memset(&pe, 0, sizeof pe);
+        strcpy(pe.folder, profile_rows[i].folder);
+        strcpy(pe.name, profile_rows[i].name);
+        strcpy(pe.title, profile_rows[i].title);
+        pl.entries[i] = pe;
+    }
+    pl.count = pl.cap = PROFILE_SAMPLE_ROWS;
+    if (plib_mirror(&pl, &lib) == 0) {
+        plist_draw(&pl, &lib, 0, 0, list_scroll(&lib, 0, 0, 0), NULL);
+        if (help) {
+            help_detected(detected, sizeof detected, 3, "Sound Blaster 16 at 220h");
+            plist_help(detected, "C:\\REBEEP\\RBSTUDIO.LOG");
+        }
+    }
+    lib_free(&lib);
+    plib_free(&pl);
+}
+
 static const char *const SAMPLE_SCREENS[] = {
     "detectlog", "splash", "splash-load", "menu", "patchlist", "patchlist-bank", "synth-4op", "synth-2op", "help1-4op", "help2-4op", "help1-2op",
-    "help2-2op", "save-4op", "save-2op", "savedlg-4op"
+    "help2-2op", "save-4op", "save-2op", "savedlg-4op", "profiles", "help-profiles"
 };
 
 int sample_known(const char *screen)
@@ -226,9 +270,11 @@ void sample_draw(const char *screen)
         splash_draw(SAMPLE_VERSION);
         splash_loading(SPLASH_SAMPLE_PERCENT);
     } else if (stricmp(screen, "menu") == 0) {
-        menu_draw(MENU_PATCHES);
+        menu_draw(MENU_PROFILES);
     } else if (stricmp(screen, "patchlist") == 0 || stricmp(screen, "patchlist-bank") == 0) {
         sample_list(stricmp(screen, "patchlist-bank") == 0);
+    } else if (stricmp(screen, "profiles") == 0 || stricmp(screen, "help-profiles") == 0) {
+        sample_profiles(stricmp(screen, "help-profiles") == 0);
     } else if (stricmp(screen, "synth-4op") == 0 || stricmp(screen, "synth-2op") == 0) {
         Editor e;
 

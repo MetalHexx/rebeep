@@ -284,6 +284,28 @@ const ProfEntry __far *plib_entry(const ProfLib *pl, int i)
     return (i >= 0 && i < pl->count) ? &pl->entries[i] : NULL;
 }
 
+int plib_mirror(const ProfLib *pl, Library *lib)
+{
+    Entry __far *rows;
+    int i;
+
+    lib_free(lib);
+    rows = (Entry __far *)_fmalloc(sizeof(Entry) * (pl->count > 0 ? pl->count : 1));
+    if (rows == NULL) return -1;
+    for (i = 0; i < pl->count; i++) {
+        Entry en;
+
+        memset(&en, 0, sizeof en);
+        _fstrcpy(en.folder, pl->entries[i].folder);
+        _fstrcpy(en.name, pl->entries[i].name);
+        rows[i] = en;
+    }
+    lib->entries = rows;
+    lib->count = pl->count;
+    lib->cap = pl->count > 0 ? pl->count : 1;
+    return 0;
+}
+
 int plib_find(const ProfLib *pl, const char *folder, const char *name)
 {
     int i;

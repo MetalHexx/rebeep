@@ -42,6 +42,12 @@ const ProfEntry __far *plib_entry(const ProfLib *pl, int i);
 /* The index of FOLDER\NAME in any case, or -1. FACTORY's are "FACTORY\NAME". */
 int plib_find(const ProfLib *pl, const char *folder, const char *name);
 
+/* Fills `lib` with an Entry per profile of `pl`, in the same order: folder and name copied, no 4-OP mark, octave 0. The
+   patch list's list maths (list_move, list_scroll, list_item_at, the view functions, lib_bank) then work on the profiles
+   unchanged. A Library is zeroed before its first use; mirroring again releases the old entries, so it is rebuilt whenever
+   `pl` is read again. lib_free releases it. Returns 0, or -1 when memory runs out. */
+int plib_mirror(const ProfLib *pl, Library *lib);
+
 /* The profile's own folder: <progdir>FACTORY\PROFILES\NAME for FACTORY, else <profdir>\FOLDER\NAME, listed or not.
    Folder and name must be valid (upper case, name_valid, no DOS device name). Returns 0, or -1 for a bad name or when
    `len` is too small. */

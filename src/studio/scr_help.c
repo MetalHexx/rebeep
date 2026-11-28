@@ -99,18 +99,16 @@ void help_detected(char *out, unsigned len, int chip, const char *card)
     out[len - 1] = '\0';
 }
 
-/* Page 1: the key table, in two columns, and the Detected and Log line. */
-static void keys_page(const char *detected, const char *log_path)
+/* A key table in two columns, from FIRST_ROW. */
+static void rows_draw(const HelpRow *rows, int count)
 {
     int text = role(R_WINDOWTEXT);
     int next[2];
-    char clip[DETECTED_W + 1];
-    char tail[LOG_W + 1];
     int i;
 
     next[0] = next[1] = FIRST_ROW;
-    for (i = 0; i < HELP_ROW_COUNT; i++) {
-        const HelpRow *r = &HELP_ROWS[i];
+    for (i = 0; i < count; i++) {
+        const HelpRow *r = &rows[i];
         int x = r->col ? RIGHT_X : KEYS_X;
         int y = next[r->col ? 1 : 0]++;
 
@@ -121,8 +119,16 @@ static void keys_page(const char *detected, const char *log_path)
             scr_put(x + TEXT_DX, y, r->text, text, SCR_KEEP);
         }
     }
-    scr_fill(WIN_X0 + 1, RULE_ROW, WIN_X1 - WIN_X0 - 1, 1, H_LINE, role(R_WINDOWFRAME), SCR_KEEP);
+}
 
+/* The rule above the Detected and Log line, and the line. */
+static void detected_line(const char *detected, const char *log_path)
+{
+    int text = role(R_WINDOWTEXT);
+    char clip[DETECTED_W + 1];
+    char tail[LOG_W + 1];
+
+    scr_fill(WIN_X0 + 1, RULE_ROW, WIN_X1 - WIN_X0 - 1, 1, H_LINE, role(R_WINDOWFRAME), SCR_KEEP);
     sprintf(clip, "%.*s", DETECTED_W, detected);
     scr_put(KEYS_X, DETECTED_ROW, "Detected", text, SCR_KEEP);
     scr_put(13, DETECTED_ROW, clip, text, SCR_KEEP);
@@ -159,8 +165,21 @@ void help_draw(int page, const char *detected, const char *log_path)
     window_draw(WIN_X0, WIN_Y0, WIN_X1, WIN_Y1, page == 1 ? "Help \xFA" " Keys" : "Help \xFA" " What the controls mean",
                 page == 1 ? "1 of 2" : "2 of 2");
     scr_put(30, WIN_Y1, " \x11 \x10 page   F1 or Esc closes ", role(R_WINDOWACCENT), role(R_WINDOW));
-    if (page == 1) keys_page(detected, log_path);
-    else meaning_page();
+    if (page == 1) {
+        rows_draw(HELP_ROWS, HELP_ROW_COUNT);
+        detected_line(detected, log_path);
+    } else {
+        meaning_page();
+    }
+}
+
+void help_rows_draw(const char *title, const HelpRow *rows, int count, const char *detected, const char *log_path)
+{
+    dim_under();
+    window_draw(WIN_X0, WIN_Y0, WIN_X1, WIN_Y1, title, NULL);
+    scr_put(31, WIN_Y1, " F1 or Esc closes ", role(R_WINDOWACCENT), role(R_WINDOW));
+    rows_draw(rows, count);
+    detected_line(detected, log_path);
 }
 
 int help_hit(int x, int y)

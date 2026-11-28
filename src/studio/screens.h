@@ -6,7 +6,9 @@
 #define RBSTUDIO_SCREENS_H
 
 #include "editor.h"
+#include "keys.h"
 #include "library.h"
+#include "proflib.h"
 
 /* What the detection log reports. */
 typedef struct {
@@ -64,6 +66,25 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg);
 int list_scroll(const Library *lib, int view, int sel, int top);
 int list_item_at(const Library *lib, int view, int top, int x, int y);
 int list_arrow_at(const Library *lib, int view, int x, int y);
+
+/* The patch list's pieces, shared with the Profiles list (which draws its own chrome and rows over a mirror of its
+   profiles). list_view_size is how many entries `view` lists. list_switcher draws the view switcher at the left of the top
+   border and `count_text` ("9 patches") at its right. list_body walks the view's body from line `top`, drawing the folder
+   heading rules itself and calling `row` for each entry: its row `y`, index `i` in the library, the entry, whether it is
+   `sel`, and `arg`. list_note draws `msg` (NULL or "" for none) in the list's last line. */
+typedef void (*ListRowFn)(int y, int i, const Entry *en, int selected, const void *arg);
+int list_view_size(const Library *lib, int view);
+void list_switcher(const Library *lib, int view, const char *count_text);
+void list_body(const Library *lib, int view, int sel, int top, ListRowFn row, const void *arg);
+void list_note(const char *msg);
+
+/* The Profiles list, drawn like the patch list over `mirror`, plib_mirror's Library of `pl` (the same views, `sel`, `top`
+   and list maths; titles come from `pl` at the same index). `msg` is shown in the list's last line (NULL or "" for none).
+   It reads nothing but `pl`, `mirror` and its arguments. */
+void plist_draw(const ProfLib *pl, const Library *mirror, int view, int sel, int top, const char *msg);
+
+/* The Profiles list's help over the screen as it is: the HELP_PROFILES table, one page. */
+void plist_help(const char *detected, const char *log_path);
 
 /* The views there are (All and a bank each: 1 for an empty library), and the view `dir` (1 or -1) steps from `view`,
    wrapping. */
@@ -126,6 +147,10 @@ void window_draw(int x0, int y0, int x1, int y1, const char *title, const char *
 void help_draw(int page, const char *detected, const char *log_path);
 int help_hit(int x, int y);
 void help_detected(char *out, unsigned len, int chip, const char *card);
+
+/* A one-page help over the screen as it is: `title` on the frame, the key table `rows` (HELP_PROFILES, say) in two columns,
+   the Detected and Log line as help_draw gives them, and "F1 or Esc closes" with no page count. */
+void help_rows_draw(const char *title, const HelpRow *rows, int count, const char *detected, const char *log_path);
 
 /* The unsaved-changes prompt over the screen as it is: "NAME" is not saved, and the three buttons (Save, Discard, Cancel)
    with the focus on `e->btn`. save_hit gives the button (0 to 2) under the cell (x, y), 3 for the rest of the window, or

@@ -291,10 +291,12 @@ static void heading_row(int y, const char *folder)
     scr_put(5 + len, y, " ", C_FRAME, 0);
 }
 
-static void entry_row(int y, const Entry *en, int selected)
+static void entry_row(int y, int i, const Entry *en, int selected, const void *arg)
 {
     char shift[8];
 
+    (void)i;
+    (void)arg;
     scr_fill(LEFT, y, INNER_W, 1, ' ', selected ? 0 : C_TEXT, selected ? C_BAR : 0);
     scr_put(NAME_X, y, en->name, selected ? 0 : C_NAME, SCR_KEEP);
     scr_put(FOUR_X, y, en->has4 ? "\x04" : "\xFA", selected ? 0 : C_BAR, SCR_KEEP);
@@ -345,16 +347,27 @@ static void chrome(void)
     scr_put(60, 24, "Menu", 0, C_TEXT);
 }
 
-/* The switcher in the top border: "<- name ->  N of M" at the left, the view's patch count at the right. */
-static void switcher(const Library *lib, int v, int views, int first, int count)
+int list_view_size(const Library *lib, int view)
 {
+    int first;
+    int count;
+
+    view_range(lib, view, &first, &count);
+    return count;
+}
+
+void list_switcher(const Library *lib, int view, const char *count_text)
+{
+    int first;
+    int count;
+    int v = view_range(lib, view, &first, &count);
     char name[9];
     char text[24];
     int at = SWITCH_X + 2;
-    int len;
+    int len = (int)strlen(count_text);
 
     view_name(lib, v, first, name);
-    sprintf(text, "%d of %d", v + 1, views);
+    sprintf(text, "%d of %d", v + 1, list_views(lib));
     scr_fill(SWITCH_X - 1, BORDER_Y, 8 + (int)(strlen(name) + strlen(text)), 1, ' ', C_FRAME, 0);
     scr_put(SWITCH_X, BORDER_Y, "\x11", C_BAR, 0);
     scr_put(at, BORDER_Y, name, C_NAME, 0);
@@ -362,13 +375,11 @@ static void switcher(const Library *lib, int v, int views, int first, int count)
     scr_put(at + 1, BORDER_Y, "\x10", C_BAR, 0);
     scr_put(at + 4, BORDER_Y, text, C_TEXT, 0);
 
-    sprintf(text, count == 1 ? "%d patch" : "%d patches", count);
-    len = (int)strlen(text);
     scr_fill(75 - len, BORDER_Y, len + 2, 1, ' ', C_FRAME, 0);
-    scr_put(76 - len, BORDER_Y, text, C_TEXT, 0);
+    scr_put(76 - len, BORDER_Y, count_text, C_TEXT, 0);
 }
 
-void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
+void list_body(const Library *lib, int view, int sel, int top, ListRowFn row_fn, const void *arg)
 {
     int first;
     int count;
@@ -378,21 +389,14 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
     int off;
     int f;
     int c;
-    int views;
 
-    chrome();
-    if (n == 0) {
-        scr_put(NAME_X, BODY_Y + 1, "No patches found.", C_TEXT, 0);
-    }
     if (v > 0) {
         f = first;
         c = count;
         off = top + 1;
-        views = list_views(lib);
     } else {
-        views = 1 + all_start(lib, top, &f, &c, &off);
+        all_start(lib, top, &f, &c, &off);
     }
-    switcher(lib, v, views, first, count);
     while (row < LIST_ROWS && c > 0) {
         for (; off <= c && row < LIST_ROWS; off++, row++) {
             if (off == 0) {
@@ -402,7 +406,7 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
             } else {
                 Entry en = *lib_entry(lib, f + off - 1);
 
-                entry_row(BODY_Y + row, &en, f + off - 1 == sel);
+                row_fn(BODY_Y + row, f + off - 1, &en, f + off - 1 == sel, arg);
             }
         }
         if (v > 0 || f + c >= n) break;
@@ -410,13 +414,30 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
         c = lib_bank_end(lib, f) - f;
         off = 0;
     }
+}
 
-    if (msg != NULL && msg[0] != '\0') {
-        char note[76];
+void list_note(const char *msg)
+{
+    char note[76];
 
-        strncpy(note, msg, sizeof note - 1);
-        note[sizeof note - 1] = '\0';
-        scr_put(3, NOTE_Y, note, C_HEAD, 0);
+    if (msg == NULL || msg[0] == '\0') return;
+    strncpy(note, msg, sizeof note - 1);
+    note[sizeof note - 1] = '\0';
+    scr_put(3, NOTE_Y, note, C_HEAD, 0);
+}
+
+void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
+{
+    char count[24];
+    int n = list_view_size(lib, view);
+
+    chrome();
+    if (lib_count(lib) == 0) {
+        scr_put(NAME_X, BODY_Y + 1, "No patches found.", C_TEXT, 0);
     }
+    sprintf(count, n == 1 ? "%d patch" : "%d patches", n);
+    list_switcher(lib, view, count);
+    list_body(lib, view, sel, top, entry_row, NULL);
+    list_note(msg);
     if (role_mono()) scr_remap_mono();
 }
