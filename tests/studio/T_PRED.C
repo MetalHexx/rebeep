@@ -646,7 +646,7 @@ int main(void)
     open_at("FACTORY", "GPC");
     focus_on(PF_FOLDER);
     press(SC_LEFT);
-    t_check(pe.folder_pick == 3 && pe.pr.folder[0] == ' ' && pe.changed == PFC_FOLDER, "Left is the new folder");
+    t_check(pe.folder_pick == 3 && pe.pr.folder[0] == '\0' && pe.changed == PFC_FOLDER, "Left is the new folder");
     open_at("FACTORY", "GPC");
     focus_on(PF_NAME);
     press(SC_BACK);
@@ -684,7 +684,7 @@ int main(void)
     for (i = 0; i < 5; i++) press(SC_RIGHT);
     t_check(strcmp(pe.pr.folder, "FACTORY") == 0 && pe.folder_pick == PICK_FACTORY, "FACTORY, USER, EMPTY, GAMES, a new one, and round to FACTORY");
     type("zz");
-    t_check(strcmp(pe.pr.folder, "FACTORY") == 0 && pe.newfolder[0] == ' ', "typing on FACTORY does nothing");
+    t_check(strcmp(pe.pr.folder, "FACTORY") == 0 && pe.newfolder[0] == '\0', "typing on FACTORY does nothing");
     t_checkl(save(), 0, "Ctrl+S");
     t_check(strcmp(pe.msg, "Nothing to save") == 0, "has nothing to save");
     focus_on(PF_NAME);

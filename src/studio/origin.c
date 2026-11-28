@@ -33,6 +33,8 @@ int origin_add(Library *lib, const ProfLib *pl, const char *origin)
     }
     if (prof_load(&profile, dir, FACTORY_FOLDER, origin, err, sizeof err) < 0) {
         log_line("Origin FACTORY\\%s skipped: %s", origin, err);
+    } else if (profile.nsounds < 1) {
+        log_line("Origin FACTORY\\%s skipped: it has no sounds", origin);
     } else {
         for (i = 0; i < profile.nsounds; i++) {
             const Sound __far *sd = &profile.sound[i];

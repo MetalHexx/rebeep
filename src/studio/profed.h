@@ -55,10 +55,11 @@ int profed_open(ProfEd *pe, const ProfLib *pl, int i, char *err, unsigned errlen
 
 /* One kbd event (INT 09h make or break) through the table: Ctrl, Alt and Shift as the stream said. While the help or a
    prompt is open it takes the keys alone. Up and Down move Folder, Name, Title, the sounds; Left and Right on Folder
-   step its choices (ReBeep's own profile also offers FACTORY, ahead of USER, while Name, Title and every sound are as the file has them); a typed character or Backspace edits Name, Title or a new Folder (typing wins: Space types a space on
-   Title and does nothing on Name or Folder); Enter on a sound is PA_CHOOSE, Space PA_PLAY (once per press: a typematic
-   repeat of a held Space is PA_NONE), Ctrl+E PA_EDIT, Ctrl+S PA_SAVE, Esc PA_BACK, F1 PA_HELP. The piano is the screen loop's, and plays only while !profed_typing(pe) and no Ctrl or
-   Alt is held (pe->mods). Returns a PA_*. */
+   step its choices (ReBeep's own profile also offers FACTORY, ahead of USER, while Name, Title and every sound are as
+   the file has them); a typed character or Backspace edits Name, Title or a new Folder (typing wins: Space types a
+   space on Title and does nothing on Name or Folder); Enter on a sound is PA_CHOOSE, Space PA_PLAY (once per press: a
+   typematic repeat of a held Space is PA_NONE), Ctrl+E PA_EDIT, Ctrl+S PA_SAVE, Esc PA_BACK, F1 PA_HELP. The piano is
+   the screen loop's, and plays only while !profed_typing(pe) and no Ctrl or Alt is held (pe->mods). Returns a PA_*. */
 int profed_event(ProfEd *pe, unsigned event);
 
 /* A click, from the screen's hit test. With a prompt open only its buttons and the outside count (the outside is Cancel).
