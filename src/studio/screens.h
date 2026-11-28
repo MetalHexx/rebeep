@@ -58,12 +58,20 @@ void soon_draw(int item);
    views, selection and `top` are indexes into the one library; `top` is the first line shown, and the body holds
    LIST_ROWS lines (heading rules and entries).
    list_draw draws the list with entry `sel` selected, the view's name, place and patch count in the top border, and
-   `msg` under the frame's last row (NULL or "" for none).
+   `msg` under the frame's last row (NULL or "" for none). `look` (NULL: the Patch Editor's) gives the path bar's whole
+   text, the heading drawn on row 1 (NULL for none) and, with `choose`, the key bar's `Enter Take` and `Esc Back` in
+   place of `Enter Edit` and `Esc Menu`: the list that chooses a sound's patch.
+   list_window sets how many lines the body holds, for everything here that measures it (list_draw, list_scroll,
+   list_move's pages, list_item_at, list_body): LIST_ROWS, or LIST_ROWS_CHOOSE for the list that chooses a sound's patch,
+   which shows one line more. The caller that sets the latter sets LIST_ROWS back when it is done.
    list_scroll gives the `top` that keeps `sel` in view (its bank's heading too, in All, when it is the bank's first);
    list_item_at gives the entry whose row holds cell (x, y), or -1; list_arrow_at gives -1 for a click on the border's
    left arrow, 1 for the right arrow and 0 for any other cell. */
 #define LIST_ROWS 12
-void list_draw(const Library *lib, int view, int sel, int top, const char *msg);
+#define LIST_ROWS_CHOOSE 13
+typedef struct { const char *path; const char *heading; int choose; } ListLook;
+void list_draw(const Library *lib, int view, int sel, int top, const char *msg, const ListLook *look);
+void list_window(int rows);
 int list_scroll(const Library *lib, int view, int sel, int top);
 int list_item_at(const Library *lib, int view, int top, int x, int y);
 int list_arrow_at(const Library *lib, int view, int x, int y);

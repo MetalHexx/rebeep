@@ -199,11 +199,11 @@ int main(void)
     t_checkl(key_lookup(K_MENU, 0x49, MOD_CTRL), 0, "Ctrl+PgUp is not the list's");
 
     t_case("the switcher in the top border");
-    list_draw(&lib, 0, 0, 0, NULL);
+    list_draw(&lib, 0, 0, 0, NULL, NULL);
     t_check(row_is(4, 2, "\x11 All \x10  1 of 4"), "All and its place among the views");
     t_check(row_is(66, 2, "30 patches"), "the library's count at the right");
     t_check(row_is(5, FIRST_ROW, "FACTORY"), "All starts with the first bank's heading rule");
-    list_draw(&lib, 2, 4, 0, NULL);
+    list_draw(&lib, 2, 4, 0, NULL, NULL);
     t_check(row_is(4, 2, "\x11 USER \x10  3 of 4"), "a bank's name and place");
     t_check(row_is(66, 2, "10 patches"), "and its patch count");
     t_check(row_is(7, FIRST_ROW, "E"), "a bank view starts with its first patch");
@@ -223,11 +223,37 @@ int main(void)
     strcpy(rows[1].name, "BRASSLNG");
     lib.entries = rows;
     lib.count = 2;
-    list_draw(&lib, 0, 1, 0, NULL);
+    list_draw(&lib, 0, 1, 0, NULL, NULL);
     t_check(row_is(7, FIRST_ROW + 3, "BRASSLNG"), "the whole name");
     t_check(row_is(3, 17, "                  "), "nothing under the list");
-    list_draw(&lib, 0, 1, 0, "Cannot open it");
+    list_draw(&lib, 0, 1, 0, "Cannot open it", NULL);
     t_check(row_is(3, 17, "Cannot open it"), "a message is shown under the list");
+
+    t_case("the list that chooses a sound's patch");
+    build(3, 4, 2);
+    {
+        ListLook look = {"PATH BAR", "Choose the patch for Engine", 1};
+
+        list_draw(&lib, 0, 0, 0, NULL, &look);
+        t_check(row_is(1, 0, "PATH BAR"), "the path bar's text");
+        t_check(row_is(2, 1, "Choose the patch for Engine"), "the heading on row 1");
+        t_check(row_is(49, 24, "Take"), "Enter Take");
+        t_check(row_is(60, 24, "Back"), "Esc Back");
+        list_draw(&lib, 0, 0, 0, NULL, NULL);
+        t_check(row_is(49, 24, "Edit") && row_is(60, 24, "Menu"), "the Patch Editor's keys without a look");
+        t_check(cell_char(2, 1) == ' ', "no heading without a look");
+    }
+
+    t_case("the choosing list's body holds one line more");
+    build(3, 4, 2);   /* 12 lines */
+    list_window(LIST_ROWS_CHOOSE);
+    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), -1, "a line past the 12 lines is empty");
+    build(4, 4, 2);   /* 13 lines */
+    t_checkl(list_scroll(&lib, 0, lib.count - 1, 0), 0, "13 lines fit and never scroll");
+    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), lib.count - 1, "the 13th line is clickable");
+    list_window(LIST_ROWS);
+    t_check(list_scroll(&lib, 0, lib.count - 1, 0) > 0, "the Patch Editor's 12 lines scroll");
+    t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + LIST_ROWS), -1, "and end a line sooner");
 
     return t_done();
 }

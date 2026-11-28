@@ -27,6 +27,13 @@
 #define C_DIM 8
 #define C_TEXT 7
 
+static int body_rows = LIST_ROWS;   /* the lines the body shows: the Patch Editor's, or the choosing list's taller one */
+
+void list_window(int rows)
+{
+    body_rows = rows;
+}
+
 /* The entries `view` lists, [*first, *first + *count). A view the list does not have is All. Returns the view that
    applies: 0 for All, else the bank's number from 1. Walking to a bank costs a halving per bank before it. */
 static int view_range(const Library *lib, int view, int *first, int *count)
@@ -169,7 +176,7 @@ int list_move(const Library *lib, int view, int sel, int how)
         return first + count - 1;
     default:
         line = entry_line(lib, v, first, count, sel, &total);
-        return entry_at_line(lib, v, first, count, line + (how == LIST_PGDN ? LIST_ROWS : -LIST_ROWS));
+        return entry_at_line(lib, v, first, count, line + (how == LIST_PGDN ? body_rows : -body_rows));
     }
 }
 
@@ -189,8 +196,8 @@ int list_scroll(const Library *lib, int view, int sel, int top)
     head = line;
     if (v == 0 && (sel == 0 || !lib_same_bank(lib, sel - 1, sel))) head = line - 1;
     if (head < top) top = head;
-    if (line >= top + LIST_ROWS) top = line - LIST_ROWS + 1;
-    if (top > total - LIST_ROWS) top = total - LIST_ROWS;
+    if (line >= top + body_rows) top = line - body_rows + 1;
+    if (top > total - body_rows) top = total - body_rows;
     if (top < 0) top = 0;
     return top;
 }
@@ -204,7 +211,7 @@ int list_item_at(const Library *lib, int view, int top, int x, int y)
     int f = 0;
     int at = 0;
 
-    if (x < LEFT || x >= LEFT + INNER_W || y < BODY_Y || y >= BODY_Y + LIST_ROWS) return -1;
+    if (x < LEFT || x >= LEFT + INNER_W || y < BODY_Y || y >= BODY_Y + body_rows) return -1;
     if (view_range(lib, view, &first, &count) > 0) return want < count ? first + want : -1;
     while (f < n) {
         int end = lib_bank_end(lib, f);
@@ -304,12 +311,16 @@ static void entry_row(int y, int i, const Entry *en, int selected, const void *a
     scr_put(OCT_X + 2 - (int)strlen(shift), y, shift, selected ? 0 : C_TEXT, SCR_KEEP);
 }
 
-/* The path bar, the frame, the headings, the legend and the key line. */
-static void chrome(void)
+/* The path bar, the frame, the headings, the legend and the key line, as `look` says (NULL: the Patch Editor's). */
+static void chrome(const ListLook *look)
 {
+    int choose = look != NULL && look->choose;
+
     scr_fill(0, 0, VIDEO_COLS, VIDEO_ROWS, ' ', C_TEXT, 0);
     scr_fill(0, 0, VIDEO_COLS, 1, ' ', C_NAME, 2);
-    scr_put(1, 0, "ReBeep  " "\xAF" "  Patch Editor  " "\xAF" "  Choose a patch", C_NAME, 2);
+    if (look != NULL && look->path != NULL) scr_put(1, 0, look->path, C_NAME, 2);
+    else scr_put(1, 0, "ReBeep  " "\xAF" "  Patch Editor  " "\xAF" "  Choose a patch", C_NAME, 2);
+    if (look != NULL && look->heading != NULL) scr_put(LEFT, 1, look->heading, C_HEAD, 0);
     scr_box(1, 2, 78, 17, SCR_SINGLE, C_FRAME, 0);
     scr_put(NAME_X, 3, "Name", C_HEAD, 0);
     scr_put(20, 3, "4-op", C_HEAD, 0);
@@ -341,10 +352,10 @@ static void chrome(void)
     scr_put(36, 24, "Bank", 0, C_TEXT);
     scr_put(42, 24, "Enter", C_NAME, 2);
     scr_fill(48, 24, 6, 1, ' ', 0, C_TEXT);
-    scr_put(49, 24, "Edit", 0, C_TEXT);
+    scr_put(49, 24, choose ? "Take" : "Edit", 0, C_TEXT);
     scr_put(55, 24, "Esc", C_NAME, 2);
     scr_fill(59, 24, 21, 1, ' ', 0, C_TEXT);
-    scr_put(60, 24, "Menu", 0, C_TEXT);
+    scr_put(60, 24, choose ? "Back" : "Menu", 0, C_TEXT);
 }
 
 int list_view_size(const Library *lib, int view)
@@ -397,8 +408,8 @@ void list_body(const Library *lib, int view, int sel, int top, ListRowFn row_fn,
     } else {
         all_start(lib, top, &f, &c, &off);
     }
-    while (row < LIST_ROWS && c > 0) {
-        for (; off <= c && row < LIST_ROWS; off++, row++) {
+    while (row < body_rows && c > 0) {
+        for (; off <= c && row < body_rows; off++, row++) {
             if (off == 0) {
                 Entry en = *lib_entry(lib, f);
 
@@ -426,12 +437,12 @@ void list_note(const char *msg)
     scr_put(3, NOTE_Y, note, C_HEAD, 0);
 }
 
-void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
+void list_draw(const Library *lib, int view, int sel, int top, const char *msg, const ListLook *look)
 {
     char count[24];
     int n = list_view_size(lib, view);
 
-    chrome();
+    chrome(look);
     if (lib_count(lib) == 0) {
         scr_put(NAME_X, BODY_Y + 1, "No patches found.", C_TEXT, 0);
     }

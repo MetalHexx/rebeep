@@ -357,31 +357,49 @@ static int list_move_of(int id)
     }
 }
 
-/* Steps the list to the next (1) or previous (-1) view: the patch stays selected when the view lists it, else the view's
+/* Steps `*view` to the next (1) or previous (-1) view: the patch stays selected when the view lists it, else the view's
    first does, and the list starts from its top. */
-static void switch_view(int *sel, int *top, int dir)
+static void switch_view(int *view, int *sel, int *top, int dir)
 {
-    list_view = list_view_step(&patch_lib, list_view, dir);
-    *sel = list_view_pick(&patch_lib, list_view, *sel);
+    *view = list_view_step(&patch_lib, *view, dir);
+    *sel = list_view_pick(&patch_lib, *view, *sel);
     *top = 0;
 }
 
-/* Plays patch `sel` of the list at middle C. A patch that cannot be read plays nothing: the library already logged the
-   files it left out. */
-static void play_selected(int sel)
-{
-    static Patch p;
-    static char path[LIB_DIR_LEN + 32];
-    char err[40];
+static Patch listed;   /* the patch of the list entry last read */
 
-    if (opl_chip() == 0 || lib_path(&patch_lib, sel, path, sizeof path) != 0) return;
-    if (patch_read(path, &p, err, sizeof err) == 0) preview_start(&p, 0, bios_ticks());
+/* Reads patch `sel` of the list into `listed`. Returns 0, or -1 with the reason in `err`. */
+static int read_selected(int sel, char *err, unsigned errlen)
+{
+    static char path[LIB_DIR_LEN + 32];
+
+    if (lib_path(&patch_lib, sel, path, sizeof path) != 0) {
+        strncpy(err, "no such patch", errlen - 1);
+        err[errlen - 1] = '\0';
+        return -1;
+    }
+    return patch_read(path, &listed, err, errlen);
 }
 
-/* The Patch Editor: the list of patches, then the synth screen of the one chosen. Esc steps back a level. */
-static void run_patch_editor(void)
+/* Plays patch `sel` of the list at timer count `pitch` (0: middle C). A patch that cannot be read plays nothing: the
+   library already logged the files it left out. */
+static void play_selected(int sel, unsigned pitch)
 {
-    int sel = 0;
+    char err[40];
+
+    if (opl_chip() == 0) return;
+    if (read_selected(sel, err, sizeof err) == 0) preview_start(&listed, pitch, bios_ticks());
+}
+
+/* What a patch list does on Enter or a double click on entry *sel of *view: returns 1 when the list is left. It may move
+   *sel and *view, and says why it did not act in list_msg. */
+typedef int (*ListOpenFn)(int *view, int *sel, void *arg);
+
+/* The patch list over patch_lib, drawn with `look`: the keys and the mouse move through it, each patch heard at timer
+   count `pitch` (0: middle C) as the selection moves, `open` acts on Enter or a double click, Esc leaves. Starts on
+   *sel in *view, and leaves them where the list ended. Redraws only after a change. */
+static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned pitch, ListOpenFn open_fn, void *arg)
+{
     int top = 0;
     int back = 0;
     int redraw = 1;
@@ -391,20 +409,8 @@ static void run_patch_editor(void)
     unsigned long last_click = 0;
     int mx;
     int my;
-    int found;
 
-    if (!detect.patches_ok) {
-        log_line("Patch Editor: the patch list could not be read");
-        return;
-    }
-    if (editor_init() != 0) {
-        log_line("Patch Editor: out of memory for the undo history");
-        return;
-    }
-    found = last_patch[0] != '\0' ? lib_find(&patch_lib, last_patch) : -1;
-    if (found >= 0) sel = found;
-    sel = list_view_pick(&patch_lib, list_view, sel);
-    list_msg[0] = '\0';
+    *sel = list_view_pick(&patch_lib, *view, *sel);
     key_pressed();
     was_down = mouse_read(&mx, &my) & 1;
 
@@ -423,10 +429,10 @@ static void run_patch_editor(void)
             case KID_PGDN:
             case KID_HOME:
             case KID_END: {
-                int to = list_move(&patch_lib, list_view, sel, list_move_of(id));
+                int to = list_move(&patch_lib, *view, *sel, list_move_of(id));
 
-                if (to != sel) {
-                    sel = to;
+                if (to != *sel) {
+                    *sel = to;
                     redraw = 1;
                     moved = 1;
                     preview_stop();
@@ -435,7 +441,7 @@ static void run_patch_editor(void)
             }
             case KID_LEFT:
             case KID_RIGHT:
-                switch_view(&sel, &top, id == KID_RIGHT ? 1 : -1);
+                switch_view(view, sel, &top, id == KID_RIGHT ? 1 : -1);
                 redraw = 1;
                 moved = 1;
                 preview_stop();
@@ -453,11 +459,11 @@ static void run_patch_editor(void)
 
         down = mouse_read(&mx, &my) & 1;
         if (down && !was_down && !open && !back) {
-            int arrow = list_arrow_at(&patch_lib, list_view, mx, my);
-            int hit = list_item_at(&patch_lib, list_view, top, mx, my);
+            int arrow = list_arrow_at(&patch_lib, *view, mx, my);
+            int hit = list_item_at(&patch_lib, *view, top, mx, my);
 
             if (arrow != 0) {
-                switch_view(&sel, &top, arrow);
+                switch_view(view, sel, &top, arrow);
                 redraw = 1;
                 moved = 1;
                 preview_stop();
@@ -468,8 +474,8 @@ static void run_patch_editor(void)
                 open = hit == last_hit && now - last_click <= DOUBLE_CLICK_TICKS;
                 last_hit = open ? -1 : hit;
                 last_click = now;
-                if (hit != sel) {
-                    sel = hit;
+                if (hit != *sel) {
+                    *sel = hit;
                     redraw = 1;
                     moved = 1;
                     preview_stop();
@@ -483,33 +489,61 @@ static void run_patch_editor(void)
             preview_stop();
         }
         if (open && lib_count(&patch_lib) > 0) {
-            Entry en = *lib_entry(&patch_lib, sel);
-
-            if (editor_load(&editor, &patch_lib, sel, list_msg, sizeof list_msg) == 0) {
-                sprintf(last_patch, "%s\\%s", en.folder, en.name);
-                list_msg[0] = '\0';
-                run_synth(&editor, &patch_lib);
-                sel = editor.pos - 1;
-                list_view = list_view_back(&patch_lib, list_view, sel);
-                was_down = mouse_read(&mx, &my) & 1;
-            } else {
-                log_line("Cannot open %s\\%s: %s", en.folder, en.name, list_msg);
-            }
+            back = open_fn(view, sel, arg);
+            was_down = mouse_read(&mx, &my) & 1;
             redraw = 1;
         }
         if (redraw && !back) {
-            top = list_scroll(&patch_lib, list_view, sel, top);
-            list_draw(&patch_lib, list_view, sel, top, list_msg);
+            top = list_scroll(&patch_lib, *view, *sel, top);
+            list_draw(&patch_lib, *view, *sel, top, list_msg, look);
             scr_flush();
             redraw = 0;
         }
         if (moved && !back) {
             moved = 0;
-            play_selected(sel);
+            play_selected(*sel, pitch);
         }
         preview_poll(bios_ticks());
     }
     preview_stop();
+}
+
+/* The patch list's Enter in the Patch Editor: opens the synth screen of entry *sel; the list goes on after it. */
+static int open_in_editor(int *view, int *sel, void *arg)
+{
+    Entry en = *lib_entry(&patch_lib, *sel);
+
+    (void)arg;
+    if (editor_load(&editor, &patch_lib, *sel, list_msg, sizeof list_msg) == 0) {
+        sprintf(last_patch, "%s\\%s", en.folder, en.name);
+        list_msg[0] = '\0';
+        run_synth(&editor, &patch_lib);
+        *sel = editor.pos - 1;
+        *view = list_view_back(&patch_lib, *view, *sel);
+    } else {
+        log_line("Cannot open %s\\%s: %s", en.folder, en.name, list_msg);
+    }
+    return 0;
+}
+
+/* The Patch Editor: the list of patches, then the synth screen of the one chosen. Esc steps back a level. */
+static void run_patch_editor(void)
+{
+    int sel = 0;
+    int found;
+
+    if (!detect.patches_ok) {
+        log_line("Patch Editor: the patch list could not be read");
+        return;
+    }
+    if (editor_init() != 0) {
+        log_line("Patch Editor: out of memory for the undo history");
+        return;
+    }
+    found = last_patch[0] != '\0' ? lib_find(&patch_lib, last_patch) : -1;
+    if (found >= 0) sel = found;
+    list_msg[0] = '\0';
+    run_patch_list(&list_view, &sel, NULL, 0, open_in_editor, NULL);
     editor_done();
 }
 
@@ -531,11 +565,60 @@ static void switch_folder(int *view, int *sel, int *top, int dir)
 
 static Patch sound_voice;   /* the Profile screen's sound being heard: its far voice, copied near */
 
-/* The patch list that chooses sound `n`'s patch: the next task fills it in. For now nothing is taken. */
+typedef struct { ProfEd *pe; int n; } Choosing;
+
+/* Enter on a patch of the choosing list: reads entry *sel into sound `n` of the Profile screen's profile and leaves the
+   list. A patch that cannot be read stays on the list with the reason under it. */
+static int choose_take(int *view, int *sel, void *arg)
+{
+    const Choosing *c = (const Choosing *)arg;
+    char err[40];
+
+    (void)view;
+    if (read_selected(*sel, err, sizeof err) != 0) {
+        log_line("Cannot read patch %d: %s", *sel, err);
+        sprintf(list_msg, "Cannot read that patch: %.40s", err);
+        return 0;
+    }
+    profed_take(c->pe, c->n, &listed);
+    return 1;
+}
+
+/* The patch list that chooses sound `n`'s patch from the whole library, in All, opening on the patch the list last
+   opened; each patch plays at the sound's game pitch as the selection moves. Enter takes the patch into the sound, Esc
+   changes nothing. */
 static void run_choose(ProfEd *pe, int n)
 {
-    (void)pe;
-    (void)n;
+    char path[80];
+    char heading[48];
+    char name[SOUND_NAME_LEN + 1];
+    ListLook look;
+    Choosing choosing;
+    int view = 0;
+    int sel = 0;
+    int found;
+
+    if (!detect.patches_ok) {
+        strcpy(pe->msg, "There is no patch list");
+        pe->msgRole = R_WARNING;
+        return;
+    }
+    _fstrcpy(name, pe->pr.sound[n].name);
+    if (pe->factory) sprintf(path, "ReBeep  " "\xAF" "  Game Profiles  " "\xAF" "  %s  " "\xAF" "  %s", pe->from_name, name);
+    else sprintf(path, "ReBeep  " "\xAF" "  Game Profiles  " "\xAF" "  %s\\%s  " "\xAF" "  %s", pe->from_folder, pe->from_name, name);
+    sprintf(heading, "Choose the patch for %s", name);
+    look.path = path;
+    look.heading = heading;
+    look.choose = 1;
+    choosing.pe = pe;
+    choosing.n = n;
+    found = last_patch[0] != '\0' ? lib_find(&patch_lib, last_patch) : -1;
+    if (found >= 0) sel = found;
+    list_msg[0] = '\0';
+    list_window(LIST_ROWS_CHOOSE);
+    run_patch_list(&view, &sel, &look, pe->pr.sound[n].pitch, choose_take, &choosing);
+    list_window(LIST_ROWS);
+    list_msg[0] = ' ';
 }
 
 /* Sound `n` at its game pitch (Space). */
@@ -1032,7 +1115,7 @@ static int bench_list_build(void)
 static void bench_list_draw(void)
 {
     bench_top = list_scroll(&bench_lib, 0, BENCH_LIST - 1, 0);
-    list_draw(&bench_lib, 0, BENCH_LIST - 1, bench_top, NULL);
+    list_draw(&bench_lib, 0, BENCH_LIST - 1, bench_top, NULL, NULL);
     scr_flush();
 }
 

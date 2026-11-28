@@ -151,7 +151,30 @@ static void sample_list(int bank)
     lib.cap = lib.count;
     sel = lib_find(&lib, bank ? "KQ4\\TKQ4-000" : "USER\\BELL");
     if (bank) view = list_view_back(&lib, 1, sel);
-    list_draw(&lib, view, sel, list_scroll(&lib, view, sel, 0), NULL);
+    list_draw(&lib, view, sel, list_scroll(&lib, view, sel, 0), NULL, NULL);
+    lib_free(&lib);
+}
+
+/* The patch list a sound's patch is chosen from: the mockup's 10-patch library (the rows above and USER\SCREECH, 4-op no,
+   a shift of +1), FACTORY\BRASS selected in the All view, under the path and heading of USER\GPC2's Engine. */
+static void sample_choose(void)
+{
+    static const ListLook look = {"ReBeep  " "\xAF" "  Game Profiles  " "\xAF" "  USER\\GPC2  " "\xAF" "  Engine",
+                                  "Choose the patch for Engine", 1};
+    Library lib;
+    int sel;
+
+    memset(&lib, 0, sizeof lib);
+    lib.entries = sample_entries(0, &lib.count);
+    if (lib.entries == NULL) return;
+    lib.cap = LIST_SAMPLE_TOTAL;
+    _fmemmove(&lib.entries[7], &lib.entries[6], sizeof(Entry) * (LIST_SAMPLE_ROWS - 6));
+    put_entry(&lib.entries[6], "USER", "SCREECH", 0, 5);
+    lib.count++;
+    sel = lib_find(&lib, "FACTORY\\BRASS");
+    list_window(LIST_ROWS_CHOOSE);
+    list_draw(&lib, 0, sel, list_scroll(&lib, 0, sel, 0), NULL, &look);
+    list_window(LIST_ROWS);
     lib_free(&lib);
 }
 
@@ -296,7 +319,8 @@ static void sample_profile(const char *screen)
 static const char *const SAMPLE_SCREENS[] = {
     "detectlog", "splash", "splash-load", "menu", "patchlist", "patchlist-bank", "synth-4op", "synth-2op", "help1-4op", "help2-4op", "help1-2op",
     "help2-2op", "save-4op", "save-2op", "savedlg-4op", "profiles", "help-profiles", "profile", "profile-changed",
-    "profile-own", "profile-replace", "profile-copymove", "profile-leave", "help-profile"
+    "profile-own", "profile-replace", "profile-copymove", "profile-leave", "help-profile",
+    "profile-choose"
 };
 
 int sample_known(const char *screen)
@@ -368,6 +392,8 @@ void sample_draw(const char *screen)
         menu_draw(MENU_PROFILES);
     } else if (stricmp(screen, "patchlist") == 0 || stricmp(screen, "patchlist-bank") == 0) {
         sample_list(stricmp(screen, "patchlist-bank") == 0);
+    } else if (stricmp(screen, "profile-choose") == 0) {
+        sample_choose();
     } else if (stricmp(screen, "profiles") == 0 || stricmp(screen, "help-profiles") == 0) {
         sample_profiles(stricmp(screen, "help-profiles") == 0);
     } else if (strnicmp(screen, "profile", 7) == 0 || stricmp(screen, "help-profile") == 0) {
