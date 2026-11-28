@@ -37,7 +37,7 @@ Click a picture to see it full size.
 <td align="center"><a href="../images/studio/save-prompt.png"><img src="../images/studio/save-prompt.png" width="240" alt="The unsaved changes prompt over the synth screen, with Save, Discard and Cancel."></a><br><b>Save prompt</b></td>
 </tr>
 <tr>
-<td align="center" colspan="3"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and three lines saying what Enter will do, including a warning that the patch overrides a factory one."></a><br><b>Save dialog</b></td>
+<td align="center" colspan="3"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and the lines saying what Enter will do and the line to type to load the patch."></a><br><b>Save dialog</b></td>
 </tr>
 </table>
 
@@ -72,7 +72,7 @@ RBSTUDIO
 | Checks | The studio looks for the FM chip, a mouse, its folder, its settings file and your patches, and prints each result. A `!` marks something missing that is not a problem, such as no settings file |
 | Splash | The title, with a short jingle played on the chip. The studio reads every patch while it shows, with a `Loading patches` percentage, then asks for any key |
 | Main menu | Move with Up and Down, choose with Enter, leave with Esc. **Patch Editor** is built. **Game Profiles** and **Settings** say `coming soon` |
-| Patch list | Every patch the studio can see, grouped by bank. Choose one with Up, Down and Enter, or double-click it. Left and Right, or the arrows on the top border, switch between all the banks and each one. PgUp, PgDn, Home and End page through a long list. Esc goes back to the menu, and the next visit opens on the view you left |
+| Patch list | Every patch the studio can see, grouped by bank. Each patch plays at middle C as you move to it. Choose one with Up, Down and Enter, or double-click it. Left and Right, or the arrows on the top border, switch between all the banks and each one. PgUp, PgDn, Home and End page through a long list. Esc goes back to the menu, and the next visit opens on the view you left |
 | Synth | The editor: the bank and patch on the top row, its settings by operator, a drawing of its envelope and wave (smooth on an EGA or VGA card, in coarser steps on others), and a piano keyboard on the bottom row |
 
 An operator is one of the oscillators that make up an FM voice. A two-operator voice has two, a
@@ -92,8 +92,7 @@ F1 shows these on screen, over the synth screen. Esc closes it.
 | Z to M | Play the white notes of the lower row, from C3 at Octave 4. S D G H J above them are the sharps |
 | Q to P | Play the white notes of the upper row, from C4. The digit row above holds the sharps |
 | Ctrl+Up, Ctrl+Down | The patch's octave, up or down. The piano follows it, and so does the patch in a game |
-| Ctrl+S | [Save](#saving-and-overrides): save the patch, or a copy of it |
-| Ctrl+R | Reset to factory: load the factory values and leave the patch unsaved |
+| Ctrl+S | [Save](#saving): save the patch, or a copy of it |
 | F12 | Random: a new sound for the voice on screen, played on your last piano key while you hold F12 |
 | F11 | Mutate: change a few values of the voice on screen a little, played the same way |
 | Ctrl+Z, Ctrl+Y | Undo, redo. Holding a key on a bar counts as one undo step |
@@ -113,7 +112,7 @@ and `_`, with Backspace to delete.
 2. Play notes on the keyboard while you change values. Every change is heard at once.
 3. A star next to the patch's name means unsaved changes. Ctrl+Z undoes them, and the star goes when
    undo or redo gets back to the patch as you opened or last saved it.
-4. Press Ctrl+S to [save](#saving-and-overrides).
+4. Press Ctrl+S to [save](#saving).
 
 **The top row** shows where the patch is. **Bank** and **Patch** name its bank and the patch, with its
 place in the bank (`2 of 4`). Click their arrows, or press PgUp and PgDn for the previous or next
@@ -163,7 +162,7 @@ follow DOS rules: up to 8 letters, digits, `-` and `_`, and not only digits. `FA
 cannot be new bank names. A file that cannot be read is left out of the list, and the reason is
 written to the [log](troubleshooting.md#the-studio-log).
 
-## Saving and overrides
+## Saving
 
 Ctrl+S opens the **Save dialog** over the synth screen. It saves the patch, or a copy of it, into a
 bank. The studio never writes to `FACTORY`.
@@ -181,19 +180,11 @@ saves nothing. The lines under the fields say what Enter will do before you pres
 | `New patch:` | A new file. `New bank:` comes first when the bank is new |
 | `Updates:` | The patch you opened, in its own bank |
 | `Replaces:` | Another file of that name in the bank: Enter overwrites it. A `!` marks the line |
-| `Overrides:` | The name is a factory patch's: see below. A `!` marks a new override |
-| `Matches:`, `Removes:` | The patch equals the factory one of its name, so saving it in `USER` removes your file and brings the factory patch back |
-| `Nothing to save` | As above, with no file of yours to remove |
-| `In games:` | What to type to hear it: `/P:NAME`, or `/P:BANK\NAME` outside `USER` |
+| `To load:` | The line to type to hear it in a game: `REBEEP /P:BANK\NAME` |
 
 A refused name or bank, or a full list, shows a `!` line instead, and Enter does nothing until you
 fix it. The studio refuses a bad name, a new bank named like one you have, and a new patch when the
 list already holds 2,048.
-
-A `USER` patch with the name of a factory patch is an **override** in the studio's list. ReBeep's
-`/P:BELL` is always the factory Bell: yours is `/P:USER\BELL`. To go back to the factory Bell, open yours and press
-Ctrl+R to load the factory values, which leaves the patch unsaved. Then press Ctrl+S: the dialog says
-`Removes:`, and Enter deletes your file. You can also delete `USER\BELL.RBP` yourself.
 
 Leaving an unsaved patch, with Esc, PgUp, PgDn, Ctrl+PgUp or Ctrl+PgDn, opens a prompt with three
 buttons. Pick one with the arrow keys and Enter, or press the letter:

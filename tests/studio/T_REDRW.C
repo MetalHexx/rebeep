@@ -554,7 +554,7 @@ static void clicks(int variant, int thorough)
     step("a drag over the Feedback bar and the patch's octave up with notes held");
 }
 
-/* Changes in the Editor that a save, the rescan after it, a reset or the prompt make, set straight into the fields. */
+/* Changes in the Editor that a save, the rescan after it or the prompt make, set straight into the fields. */
 static void direct(int variant, int thorough)
 {
     Voice *v;

@@ -629,6 +629,22 @@ int main(void)
     for (i = 0; i < 10; i++) ctrl_key(KEY_DOWN);
     t_check(e.p.octave == 0 && strcmp(e.msg, "Octave 0") == 0, "and at 0");
 
+    t_case("Ctrl+R does nothing: no action, no change to the patch, the message or the sound");
+    fresh_chip(3);
+    open_base(3, 0);
+    e.fk = P_AR;
+    editor_change(&e, 1, 0);
+    {
+        Patch before = e.p;
+        char msg[sizeof e.msg];
+
+        memcpy(msg, e.msg, sizeof msg);
+        keyons = 0;
+        t_checkl(ctrl_key(0x13), EA_NONE, "Ctrl+R asks nothing of the main loop");
+        t_check(memcmp(&e.p, &before, sizeof before) == 0 && e.dirty == 1, "the patch is as it was, still unsaved");
+        t_check(memcmp(msg, e.msg, sizeof msg) == 0 && keyons == 0 && e.nheld == 0, "no message, and R does not sound");
+    }
+
     t_case("a held Ctrl+Up is one undo step, and the prompt guards leaving");
     open_base(3, 0);
     editor_event(&e, SC_CTRL);
