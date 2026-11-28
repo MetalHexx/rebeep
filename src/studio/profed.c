@@ -60,7 +60,7 @@ static void say(ProfEd *pe, int bang, const char *label, const char *value)
 
     l->mark = bang ? '!' : ' ';
     sprintf(l->label, "%.15s", label);
-    sprintf(l->value, "%.39s", value);
+    sprintf(l->value, "%.*s", SAY_VALUE_MAX, value);
 }
 
 /* "NAME" for ReBeep's own, "FOLDER\NAME" for any other: how /G: and the prompts name a profile. */
@@ -282,6 +282,7 @@ int profed_open(ProfEd *pe, const ProfLib *pl, int i, char *err, unsigned errlen
     pe->msgRole = R_TEXT;
     pe->help = 0;
     pe->mods = key_mods();
+    pe->last_make = 0;
     pe->saved = 0;
     pe->relist = 0;
     find_pick(pe);
@@ -324,6 +325,7 @@ static int prompt_key(ProfEd *pe, unsigned event)
 int profed_event(ProfEd *pe, unsigned event)
 {
     unsigned bit = modifier_bit(event & KBD_CODE);
+    int repeat;
     int id;
 
     sync(pe);
@@ -332,7 +334,12 @@ int profed_event(ProfEd *pe, unsigned event)
         else pe->mods |= bit;
         return PA_NONE;
     }
-    if (event & KBD_BREAK) return PA_NONE;
+    if (event & KBD_BREAK) {
+        if ((event & ~KBD_BREAK) == pe->last_make) pe->last_make = 0;
+        return PA_NONE;
+    }
+    repeat = event == pe->last_make;
+    pe->last_make = event;
     if (pe->prompt != PP_NONE) return prompt_key(pe, event);
     if (pe->help) {
         id = key_lookup(K_HELP, event, pe->mods);
@@ -356,7 +363,7 @@ int profed_event(ProfEd *pe, unsigned event)
         if (pe->focus == PF_FOLDER) folder_step(pe, id == KID_RIGHT ? 1 : -1);
         break;
     case KID_ENTER: return pe->focus >= PF_SOUNDS ? PA_CHOOSE : PA_NONE;
-    case KID_PLAY: return pe->focus >= PF_SOUNDS ? PA_PLAY : PA_NONE;
+    case KID_PLAY: return pe->focus >= PF_SOUNDS && !repeat ? PA_PLAY : PA_NONE;
     case KID_EDIT: return pe->focus >= PF_SOUNDS ? PA_EDIT : PA_NONE;
     case KID_SAVE: return PA_SAVE;
     case KID_ESC: return PA_BACK;
@@ -395,7 +402,7 @@ static void open_prompt(ProfEd *pe, int which, int btn)
 {
     char from[20];
     char to[20];
-    char text[44];
+    char text[SAY_VALUE_MAX + 1];
 
     pe->prompt = which;
     pe->btn = btn;

@@ -616,7 +616,6 @@ static void run_choose(ProfEd *pe, int n)
     if (found >= 0) sel = found;
     list_msg[0] = '\0';
     run_patch_list(&view, &sel, &look, pe->pr.sound[n].pitch, choose_take, &choosing);
-    list_msg[0] = ' ';
 }
 
 /* Sound `n` at its game pitch (Space). */

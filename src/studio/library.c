@@ -122,26 +122,33 @@ static int append_upper(char *out, size_t size, const char *s)
     return 1;
 }
 
+int lib_resolve_dir(const char *key, const char *value, const char *progdir, const char *fallback, char *out, size_t size)
+{
+    int bad = value != NULL && value[0] != '\0' && !path_valid(value);
+    int given = value != NULL && value[0] != '\0' && !bad;
+    size_t n;
+
+    if (bad) log_line("%s=%.64s ignored: not a plain DOS path; using the default folder", key, value);
+    out[0] = '\0';
+    if (given) {
+        int absolute = value[1] == ':' || value[0] == '\\';
+
+        if (!absolute) append_upper(out, size, progdir);
+        append_upper(out, size, value);
+    } else {
+        append_upper(out, size, progdir);
+        append_upper(out, size, fallback);
+    }
+    n = strlen(out);
+    if (n > 0 && out[n - 1] == '\\') out[n - 1] = '\0';
+    return given;
+}
+
 /* Settles the patches folder into lib->patchdir and logs what it did. */
 static void resolve_patchdir(Library *lib, const char *value)
 {
-    int bad = value != NULL && value[0] != '\0' && !path_valid(value);
-    int explicit_dir = value != NULL && value[0] != '\0' && !bad;
-    size_t n;
+    int explicit_dir = lib_resolve_dir("PATCHES", value, lib->progdir, "PATCHES", lib->patchdir, sizeof lib->patchdir);
 
-    if (bad) log_line("PATCHES=%.64s ignored: not a plain DOS path; using the default folder", value);
-    lib->patchdir[0] = '\0';
-    if (explicit_dir) {
-        int absolute = value[1] == ':' || value[0] == '\\';
-
-        if (!absolute) append_upper(lib->patchdir, sizeof lib->patchdir, lib->progdir);
-        append_upper(lib->patchdir, sizeof lib->patchdir, value);
-    } else {
-        append_upper(lib->patchdir, sizeof lib->patchdir, lib->progdir);
-        append_upper(lib->patchdir, sizeof lib->patchdir, "PATCHES");
-    }
-    n = strlen(lib->patchdir);
-    if (n > 0 && lib->patchdir[n - 1] == '\\') lib->patchdir[n - 1] = '\0';
     if (explicit_dir && !dos_is_dir(lib->patchdir)) {
         lib->patches_missing = 1;
         log_line("PATCHES folder %s does not exist", lib->patchdir);

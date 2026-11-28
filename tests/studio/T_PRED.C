@@ -2,8 +2,8 @@
    with a taken name, a profile at the 4,096-byte limit, and other folders). Moving between fields and sounds, typing on
    Folder, Name and Title (never the piano), Folder's choices, taking a patch, the marks and the count, every save (in
    place, copy, move, ReBeep's own as a copy, the replace warning in both flows, a new folder, the list read again), each
-   refusal, a failed write that keeps the old files, leaving with Save, Discard and Cancel, the prompts' lines and keys,
-   the help, and every Profiles and Profile binding documented by its help table. The factory files are checked
+   refusal, a failed write that keeps the old files, leaving with Save, Discard and Cancel, the prompts' lines and keys
+   (names at their limit too, drawn inside the window), a held Space, the help, and every Profiles and Profile binding documented by its help table. The factory files are checked
    byte for byte after the writing cases. */
 #include <dos.h>
 #include <malloc.h>
@@ -21,6 +21,8 @@
 #include "../../src/studio/profile.h"
 #include "../../src/studio/proflib.h"
 #include "../../src/studio/roles.h"
+#include "../../src/studio/screens.h"
+#include "../../src/studio/video.h"
 
 #define TREE "PEDTREE"
 #define PROG "\\PEDTREE\\PROG\\"
@@ -346,6 +348,36 @@ static int has(const char *needle)
     return strstr(pe.msg, needle) != NULL;
 }
 
+static int glyph_at(int x, int y)
+{
+    return (int)(scr_cell(x, y) & 0xFF);
+}
+
+/* The column where the text `s` starts on row `y` of the screen, or -1. */
+static int find_on_row(int y, const char *s)
+{
+    int n = (int)strlen(s);
+    int x;
+    int k;
+
+    for (x = 0; x + n <= VIDEO_COLS; x++) {
+        for (k = 0; k < n && glyph_at(x + k, y) == (unsigned char)s[k]; k++) {
+        }
+        if (k == n) return x;
+    }
+    return -1;
+}
+
+/* The column of the last single-line vertical bar on row `y` (a window's right frame), or -1. */
+static int last_bar(int y)
+{
+    int x;
+
+    for (x = VIDEO_COLS - 1; x >= 0 && glyph_at(x, y) != 0xB3; x--) {
+    }
+    return x;
+}
+
 /* A refused Ctrl+S: nothing opens, nothing is written, the reason is in the warning colour. */
 static int refused(const char *word)
 {
@@ -478,6 +510,22 @@ int main(void)
     t_check((pe.mods & MOD_CTRL) != 0, "Ctrl held is in mods, for the loop's piano check");
     profed_event(&pe, SC_CTRL | KBD_BREAK);
     t_check(pe.mods == 0, "and released");
+
+    t_case("holding Space plays the sound once; held keys on a field still repeat");
+    focus_on(PF_SOUNDS);
+    t_checkl(profed_event(&pe, SC_SPACE), PA_PLAY, "the make plays");
+    t_checkl(profed_event(&pe, SC_SPACE), PA_NONE, "a typematic repeat does not");
+    t_checkl(profed_event(&pe, SC_SPACE), PA_NONE, "nor the next one");
+    profed_event(&pe, SC_SPACE | KBD_BREAK);
+    t_checkl(profed_event(&pe, SC_SPACE), PA_PLAY, "Space pressed again after the release plays");
+    profed_event(&pe, SC_SPACE | KBD_BREAK);
+    focus_on(PF_TITLE);
+    r = (int)strlen(pe.pr.title);
+    profed_event(&pe, SC_BACK);
+    profed_event(&pe, SC_BACK);
+    profed_event(&pe, SC_BACK);
+    profed_event(&pe, SC_BACK | KBD_BREAK);
+    t_checkl((int)strlen(pe.pr.title), r - 3, "a held Backspace goes on deleting");
 
     t_case("the keys on a field: typing wins, the piano and Space stay quiet");
     open_at("USER", "GPC2");
@@ -715,6 +763,34 @@ int main(void)
     t_check(pe.folder_pick == 2 && strcmp(pe.pr.folder, "EMPTY") == 0 && pe.changed == PFC_FOLDER, "Right is the folder after ALPHA, as the list now has it");
     press(SC_LEFT);
     t_check(pe.folder_pick == 1 && strcmp(pe.pr.folder, "ALPHA") == 0 && pe.changed == 0, "and Left is ALPHA again, no mark");
+
+    t_case("Copy or move?: names at the limit are said whole, and drawn inside the window's frame");
+    fresh();
+    profile(PROFS "\\HEXXHEXX", "GPCGPC00", "Long names", 0, 6);
+    open_at("HEXXHEXX", "GPCGPC00");
+    focus_on(PF_NAME);
+    press(SC_BACK);
+    type("1");
+    t_checkl(save(), 0, "Copy or move? opens");
+    t_check(says(0, ' ', "Copy:", "HEXXHEXX\\GPCGPC01, and keep HEXXHEXX\\GPCGPC00") &&
+            says(1, ' ', "Move:", "HEXXHEXX\\GPCGPC00 becomes HEXXHEXX\\GPCGPC01") &&
+            says(2, ' ', "To load:", "REBEEP /G:HEXXHEXX\\GPCGPC01"), "its lines, whole");
+    video_fill(0, 0, VIDEO_COLS, VIDEO_ROWS, ' ', 0x07);
+    prompt_draw(&pe);
+    r = last_bar(8);
+    t_check(r > 0 && r + 1 < VIDEO_COLS && last_bar(9) == r && last_bar(10) == r && last_bar(11) == r, "the frame is whole beside each line");
+    for (i = 0; i < pe.nsay; i++) {
+        int at = find_on_row(9 + i, pe.say[i].value);
+
+        t_check(at >= 0 && at + (int)strlen(pe.say[i].value) < r, "a line is drawn whole, inside the frame");
+    }
+    t_checkl(prompt_hit(&pe, r, 9), 3, "the window's right frame is the window");
+    t_checkl(prompt_hit(&pe, r + 1, 9), -1, "and the cell after it is outside");
+    i = find_on_row(14, "ove");
+    t_check(i >= 0 && prompt_hit(&pe, i, 14) == 1, "Move's button is where it is drawn");
+    t_checkl(go(SC_M), PA_SAVED, "M is Move");
+    t_check(dos_is_file(PROFS "\\HEXXHEXX\\GPCGPC01\\GPCGPC01.RBG") && !dos_is_dir(PROFS "\\HEXXHEXX\\GPCGPC00"), "moved");
+    t_checkl(load_disk("HEXXHEXX", "GPCGPC01"), 0, err);
 
     t_case("Copy or move?: the letters, Cancel and Esc write nothing");
     fresh();

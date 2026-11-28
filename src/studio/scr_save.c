@@ -121,10 +121,25 @@ int save_hit(int x, int y)
     return buttons_hit(&SAVE_BOX, BTN_TEXT, BTN_MAX, x, y);
 }
 
-/* The leave prompt has the unsaved-changes window above; the other Profile prompts a wider one that holds say lines. */
-static const Box *prompt_box(const ProfEd *pe)
+/* The leave prompt has the unsaved-changes window above; the other Profile prompts a wider one that holds say lines. A
+   line that would leave no cell before the frame (names at their limit) grows that window on both sides, so no name is
+   cut and the frame is never drawn over. */
+static Box prompt_box(const ProfEd *pe)
 {
-    return pe->prompt == PP_LEAVE ? &SAVE_BOX : &SAY_BOX;
+    Box b = pe->prompt == PP_LEAVE ? SAVE_BOX : SAY_BOX;
+    int room = b.x1 - b.x0 - SAY_VALUE_DX - 1;
+    int grow = 0;
+    int i;
+
+    if (pe->prompt == PP_LEAVE) return b;
+    for (i = 0; i < pe->nsay; i++) {
+        int need = ((int)strlen(pe->say[i].value) - room + 1) / 2;
+
+        if (need > grow) grow = need;
+    }
+    b.x0 -= grow;
+    b.x1 += grow;
+    return b;
 }
 
 static int prompt_texts(const ProfEd *pe, const char *text[BTN_MAX])
@@ -138,35 +153,36 @@ static int prompt_texts(const ProfEd *pe, const char *text[BTN_MAX])
 
 void prompt_draw(const ProfEd *pe)
 {
-    const Box *b = prompt_box(pe);
+    Box b = prompt_box(pe);
     const char *text[BTN_MAX];
     int n = prompt_texts(pe, text);
     int i;
 
     dim_under();
-    window_draw(b->x0, b->y0, b->x1, b->y1, profed_prompt_title(pe), NULL);
+    window_draw(b.x0, b.y0, b.x1, b.y1, profed_prompt_title(pe), NULL);
     for (i = 0; i < pe->nsay; i++) {
         const SayLine *l = &pe->say[i];
-        int y = b->y0 + 2 + i;
+        int y = b.y0 + 2 + i;
         int colour = role(l->mark == '!' ? R_WARNING : R_WINDOWTEXT);
 
         if (l->label[0] == '\0') {
-            scr_put(b->x0 + 1 + centered((int)strlen(l->value), b->x1 - b->x0 - 1), y, l->value, colour, SCR_KEEP);
+            scr_put(b.x0 + 1 + centered((int)strlen(l->value), b.x1 - b.x0 - 1), y, l->value, colour, SCR_KEEP);
             continue;
         }
-        if (l->mark == '!') scr_put(b->x0 + SAY_MARK_DX, y, "!", colour, SCR_KEEP);
-        scr_put(b->x0 + SAY_LABEL_DX, y, l->label, colour, SCR_KEEP);
-        scr_put(b->x0 + SAY_VALUE_DX, y, l->value, colour, SCR_KEEP);
+        if (l->mark == '!') scr_put(b.x0 + SAY_MARK_DX, y, "!", colour, SCR_KEEP);
+        scr_put(b.x0 + SAY_LABEL_DX, y, l->label, colour, SCR_KEEP);
+        scr_put(b.x0 + SAY_VALUE_DX, y, l->value, colour, SCR_KEEP);
     }
-    buttons_draw(b, text, n, pe->btn);
+    buttons_draw(&b, text, n, pe->btn);
 }
 
 int prompt_hit(const ProfEd *pe, int x, int y)
 {
+    Box b = prompt_box(pe);
     const char *text[BTN_MAX];
     int n = prompt_texts(pe, text);
 
-    return buttons_hit(prompt_box(pe), text, n, x, y);
+    return buttons_hit(&b, text, n, x, y);
 }
 
 

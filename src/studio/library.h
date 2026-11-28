@@ -84,4 +84,10 @@ int folder_valid(const char *folder);
    ? or .., at most 64 characters. */
 int path_valid(const char *path);
 
+/* Settles a folder setting as ReBeep's `dir_resolve` does, into `out` (`size` bytes): `value` (the raw PATCHES= or PROFILES=
+   text) is upper-cased and, when relative, put under `progdir` (with its trailing backslash); none, or one that is not a
+   path_valid path (logged under `key`), gives `progdir` plus `fallback`. No trailing backslash is left. Returns 1 when
+   `value` was used. */
+int lib_resolve_dir(const char *key, const char *value, const char *progdir, const char *fallback, char *out, size_t size);
+
 #endif

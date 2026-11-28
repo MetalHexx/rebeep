@@ -27,6 +27,7 @@ typedef struct ProfEd {
     char msg[48]; int msgRole;          /* a refusal's reason, or what a save did */
     int help;                           /* the help is open */
     unsigned mods;                      /* MOD_* held, as the event stream last said */
+    unsigned last_make;                 /* the last make event with no break since: a repeat of it is typematic */
     int saved;                          /* a save has succeeded since profed_open: the list must be read again */
     int relist;                         /* a save just made: Folder's pick is found again in the list read after it */
 } ProfEd;
@@ -52,8 +53,8 @@ int profed_open(ProfEd *pe, const ProfLib *pl, int i, char *err, unsigned errlen
 /* One kbd event (INT 09h make or break) through the table: Ctrl, Alt and Shift as the stream said. While the help or a
    prompt is open it takes the keys alone. Up and Down move Folder, Name, Title, the sounds; Left and Right on Folder
    step its choices; a typed character or Backspace edits Name, Title or a new Folder (typing wins: Space types a space on
-   Title and does nothing on Name or Folder); Enter on a sound is PA_CHOOSE, Space PA_PLAY, Ctrl+E PA_EDIT, Ctrl+S
-   PA_SAVE, Esc PA_BACK, F1 PA_HELP. The piano is the screen loop's, and plays only while !profed_typing(pe) and no Ctrl or
+   Title and does nothing on Name or Folder); Enter on a sound is PA_CHOOSE, Space PA_PLAY (once per press: a typematic
+   repeat of a held Space is PA_NONE), Ctrl+E PA_EDIT, Ctrl+S PA_SAVE, Esc PA_BACK, F1 PA_HELP. The piano is the screen loop's, and plays only while !profed_typing(pe) and no Ctrl or
    Alt is held (pe->mods). Returns a PA_*. */
 int profed_event(ProfEd *pe, unsigned event);
 

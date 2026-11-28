@@ -84,41 +84,6 @@ static int join(char *out, const char *dir, const char *name, const char *ext)
     return (n < 0 || n >= PATH_BUF) ? -1 : 0;
 }
 
-/* Appends `s` upper-cased to `out`; returns 0 when it does not fit. */
-static int append_upper(char *out, size_t size, const char *s)
-{
-    size_t at = strlen(out);
-
-    for (; *s != '\0'; s++) {
-        if (at + 1 >= size) return 0;
-        out[at++] = (*s >= 'a' && *s <= 'z') ? (char)(*s - 'a' + 'A') : *s;
-    }
-    out[at] = '\0';
-    return 1;
-}
-
-/* Settles the profiles folder into pl->profdir, as the patches folder is settled from PATCHES=. */
-static void resolve_profdir(ProfLib *pl, const char *value)
-{
-    int bad = value != NULL && value[0] != '\0' && !path_valid(value);
-    int given = value != NULL && value[0] != '\0' && !bad;
-    size_t n;
-
-    if (bad) log_line("PROFILES=%.64s ignored: not a plain DOS path; using the default folder", value);
-    pl->profdir[0] = '\0';
-    if (given) {
-        int absolute = value[1] == ':' || value[0] == '\\';
-
-        if (!absolute) append_upper(pl->profdir, sizeof pl->profdir, pl->progdir);
-        append_upper(pl->profdir, sizeof pl->profdir, value);
-    } else {
-        append_upper(pl->profdir, sizeof pl->profdir, pl->progdir);
-        append_upper(pl->profdir, sizeof pl->profdir, "PROFILES");
-    }
-    n = strlen(pl->profdir);
-    if (n > 0 && pl->profdir[n - 1] == '\\') pl->profdir[n - 1] = '\0';
-}
-
 int plib_dir(const ProfLib *pl, const char *folder, const char *name, char *path, unsigned len)
 {
     int n;
@@ -241,7 +206,7 @@ int plib_open(ProfLib *pl, const char *progdir, const char *profiles_cfg)
     plib_free(pl);
     memset(pl, 0, sizeof *pl);
     if (strlen(progdir) < sizeof pl->progdir) strcpy(pl->progdir, progdir);
-    resolve_profdir(pl, profiles_cfg);
+    lib_resolve_dir("PROFILES", profiles_cfg, pl->progdir, "PROFILES", pl->profdir, sizeof pl->profdir);
     pl->entries = (ProfEntry __far *)_fmalloc(sizeof(ProfEntry) * PLIB_MAX);
     pl->folders = _fmalloc(PLIB_MAX_FOLDERS * sizeof pl->folders[0]);
     if (pl->entries == NULL || pl->folders == NULL || prof_init(&scratch) < 0) {

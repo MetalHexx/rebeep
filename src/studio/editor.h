@@ -14,10 +14,11 @@ enum { F_VARIANT = P_COUNT, F_OCTAVE, F_CONN, F_FB };
 #define KB_LOW 3     /* the piano's lowest octave: it always plays from here, and the patch's own octave shifts what is heard */
 #define NAME_MAX_LEN 8
 #define SAY_LINES 3
+#define SAY_VALUE_MAX 45   /* the longest value: a Copy line with two FOLDER\NAME specs, 17 + 11 + 17 */
 
 /* One line under the Save dialog's fields, `[mark, label, value]`: `mark` is '!' or ' '; a '!' line is drawn whole in
    the warning colour. */
-typedef struct { char mark; char label[16]; char value[40]; } SayLine;
+typedef struct { char mark; char label[16]; char value[SAY_VALUE_MAX + 1]; } SayLine;
 
 /* The Save dialog: the name and the bank to save into, and what Enter would do. The lines are worked out by the editor
    after each dialog key (it needs the library), so the drawing reads them from here. */
