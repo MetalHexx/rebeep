@@ -1,12 +1,15 @@
 /* The editor's logic without drawing: value ranges and wrap, the Waveform limit by chip, the 4-OP variant made from a
    2-OP voice, undo coalescing, Random and Mutate with the note they play, the piano and its releases, the patch's octave
    on Ctrl+Up and Ctrl+Down, the keys through the key table, a bar's mouse values, and PgUp/PgDn and Ctrl+PgUp/PgDn
-   across banks. */
+   across banks. On a profile's sound: the top row's fields, the baseline and dirty rules, PgUp and PgDn with Save,
+   Discard and Cancel, Ctrl+S writing only the sound's file, Esc back to the Profile screen, the bank keys doing nothing. */
+#include <dos.h>
 #include <stdio.h>
 #include <string.h>
 
 #include "testlib.h"
 #include "../../src/studio/dice.h"
+#include "../../src/studio/dos.h"
 #include "../../src/studio/editor.h"
 #include "../../src/studio/kbd.h"
 #include "../../src/studio/keys.h"
@@ -14,14 +17,29 @@
 #include "../../src/studio/log.h"
 #include "../../src/studio/opl.h"
 #include "../../src/studio/patch.h"
+#include "../../src/studio/profed.h"
+#include "../../src/studio/proflib.h"
 #include "../../src/studio/roles.h"
 #include "../../src/studio/screens.h"
 
 #define PROG "\\EDTREE\\PROG\\"
+#define USER_GPC2 "EDTREE\\PROG\\PROFILES\\USER\\GPC2"
+#define FACTORY_GPC "EDTREE\\PROG\\FACTORY\\PROFILES\\GPC"
+#define SCAN_ESC 0x01
+#define SCAN_S 0x1F
 
 static Editor e;
 static Patch base;
 static Library lib;
+static ProfLib plb;
+static ProfEd pe;
+static Patch disk;
+static Patch taken;
+static char perr[80];
+static char text_a[PATCH_FILE_MAX + 1];
+static char text_b[PATCH_FILE_MAX + 1];
+static int nfiles;
+static long na, nb;
 static unsigned char shadow[512];
 static int keyons;   /* writes that set a key-on bit */
 static int keyoffs;  /* writes to a key register that clear it */
@@ -385,6 +403,94 @@ static void dice_cases(void)
         if (e.p.v2.op[1].v[P_WAVE] > wave_max) wave_max = e.p.v2.op[1].v[P_WAVE];
     }
     t_check(wave_max > 3 && wave_max <= 7, "an OPL3 goes past 3");
+}
+
+static void count_name(const char *name, void *arg)
+{
+    (void)name;
+    (void)arg;
+    nfiles++;
+}
+
+static int count_in(const char *spec)
+{
+    nfiles = 0;
+    dos_each(spec, 0, count_name, NULL);
+    return nfiles;
+}
+
+/* A voice with Attack Rate `ar` as the file `file`. */
+static void put_voice(const char *file, int ar)
+{
+    memset(&taken, 0, sizeof taken);
+    taken.octave = 4;
+    taken.v2.op[0].v[P_AR] = (unsigned char)ar;
+    taken.v2.op[1].v[P_OL] = 63;
+    patch_write(file, &taken);
+}
+
+static void put_rbg(const char *file)
+{
+    static const char body[] =
+        "[PROFILE]\r\nFORMAT=1\r\nNAME=Grand Prix\r\nDEFAULT=ENGINE\r\n"
+        "[RULE]\r\nSTEP=NOTE\r\nPATCH=SQUEAL\r\n[RULE]\r\nSTEP=NOTE\r\nPATCH=SIREN\r\n"
+        "[SOUND]\r\nPATCH=ENGINE\r\nNAME=Engine\r\n[SOUND]\r\nPATCH=SQUEAL\r\nNAME=Squeal\r\n[SOUND]\r\nPATCH=SIREN\r\nNAME=Siren\r\n";
+    FILE *f = fopen(file, "wb");
+
+    if (f != NULL) {
+        fputs(body, f);
+        fclose(f);
+    }
+}
+
+/* The player's profile USER\GPC2 (three sounds, Attack Rates 10, 11 and 12) and ReBeep's GPC as the files hold them, opened
+   with the first sound selected. */
+static void fresh_profile(void)
+{
+    dos_make_dir(USER_GPC2);
+    dos_make_dir(FACTORY_GPC);
+    put_rbg(USER_GPC2 "\\GPC2.RBG");
+    put_voice(USER_GPC2 "\\ENGINE.RBP", 10);
+    put_voice(USER_GPC2 "\\SQUEAL.RBP", 11);
+    put_voice(USER_GPC2 "\\SIREN.RBP", 12);
+    put_rbg(FACTORY_GPC "\\GPC.RBG");
+    put_voice(FACTORY_GPC "\\ENGINE.RBP", 10);
+    put_voice(FACTORY_GPC "\\SQUEAL.RBP", 11);
+    put_voice(FACTORY_GPC "\\SIREN.RBP", 12);
+    plib_open(&plb, PROG, NULL);
+    profed_open(&pe, &plb, plib_find(&plb, "USER", "GPC2"), perr, sizeof perr);
+}
+
+/* Is the file `file` the patch `p`? */
+static int file_is(const char *file, const Patch *p)
+{
+    return patch_read(file, &disk, perr, sizeof perr) == 0 && patch_equal(&disk, p);
+}
+
+/* Is the profile's own copy of sound `n` the patch `p`? */
+static int held_is(int n, const Patch *p)
+{
+    _fmemcpy(&disk, &pe.pr.sound[n].voice, sizeof disk);
+    return patch_equal(&disk, p);
+}
+
+/* A key down and up through editor_event and editor_act, with Ctrl held when `ctrl` is set: what editor_act returned. */
+static int press_key(unsigned ctrl, unsigned scan)
+{
+    int r;
+
+    if (ctrl) editor_event(&e, SC_CTRL);
+    r = editor_act(&e, NULL, editor_event(&e, scan), perr, sizeof perr);
+    editor_event(&e, scan | KBD_BREAK);
+    if (ctrl) editor_event(&e, SC_CTRL | KBD_BREAK);
+    return r;
+}
+
+/* Changes the sound's Decay Rate one step: an unsaved edit. */
+static void tweak(void)
+{
+    e.fk = P_DR;
+    editor_change(&e, 1, 0);
 }
 
 int main(void)
@@ -850,6 +956,208 @@ int main(void)
     editor_act(&e, &lib, EA_PICK + 1, err, sizeof err);
     t_check(strcmp(e.p.name, "CCC") == 0 && e.dirty == 0, "Discard goes on to the next bank");
     t_checkl(editor_leave(&e, &lib, EL_LIST, err, sizeof err), 1, "leaving for the list");
+
+    t_case("a profile's sound opens in profile mode: the top row's fields and the baseline");
+    fresh_chip(3);
+    fresh_profile();
+    t_checkl(editor_open_sound(&e, &pe, 1, 3), 0, "Squeal opens");
+    t_check(e.prof == &pe && e.snd == 1 && strcmp(e.spec, "USER\\GPC2") == 0 && strcmp(e.sound_name, "Squeal") == 0,
+            "the profile and the sound are on the top row's own fields");
+    t_check(e.bpos == 2 && e.btotal == 3 && strcmp(e.folder, "USER") == 0 && strcmp(e.file, "SQUEAL") == 0, "2 of 3, in USER");
+    t_check(e.dirty == 0 && e.n == 2 && e.chip == 3 && file_is(USER_GPC2 "\\SQUEAL.RBP", &e.p), "clean, the voice as the file holds it");
+    t_checkl(pe.focus, PF_SOUNDS + 1, "the Profile screen's focus follows the sound");
+    t_check(e.prompt == 0 && e.dialog == 0 && e.help == 0, "no prompt, dialog or help");
+    t_checkl(editor_open_sound(&e, &pe, 3, 3), -1, "a sound the profile does not have");
+    t_check(e.snd == 1, "leaves the editor as it was");
+    t_checkl(profed_open(&pe, &plb, plib_find(&plb, "FACTORY", "GPC"), perr, sizeof perr), 0, "ReBeep's own GPC opens on the screen");
+    t_checkl(editor_open_sound(&e, &pe, 0, 3), -1, "but never in the editor: its sounds are copied first");
+
+    t_case("a sound that arrives changed opens dirty with its change in place, and undo goes back to the file");
+    fresh_profile();
+    memset(&taken, 0, sizeof taken);
+    taken.octave = 4;
+    taken.v2.op[0].v[P_AR] = 3;
+    profed_take(&pe, 0, &taken);
+    t_checkl(editor_open_sound(&e, &pe, 0, 3), 0, "Engine opens");
+    t_check(e.dirty == 1 && patch_equal(&e.p, &taken), "dirty, the change in place");
+    t_check(patch_read(USER_GPC2 "\\ENGINE.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_AR] == 10, "the file is as it was");
+    editor_undo(&e);
+    t_check(e.dirty == 0 && e.p.v2.op[0].v[P_AR] == 10, "undo is the file's voice, clean");
+    editor_redo(&e);
+    t_check(e.dirty == 1 && e.p.v2.op[0].v[P_AR] == 3, "redo is the change again, dirty");
+    tweak();
+    editor_undo(&e);
+    editor_undo(&e);
+    t_check(e.dirty == 0 && e.p.v2.op[0].v[P_AR] == 10, "undo back to the baseline clears dirty");
+
+    t_case("Ctrl+S writes the sound's own file in the profile's folder and nothing else");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 1, 3);
+    t_checkl(count_in(FACTORY_GPC "\\*.*"), 4, "ReBeep's GPC has its four files");
+    na = dos_read_file(USER_GPC2 "\\GPC2.RBG", text_a, sizeof text_a);
+    tweak();
+    e.fk = P_AR;
+    editor_change(&e, 1, 0);
+    t_checkl(e.dirty, 1, "edited");
+    t_check(file_is(USER_GPC2 "\\SQUEAL.RBP", &e.p) == 0, "the file is not written by an edit");
+    t_checkl(press_key(1, SCAN_S), 0, "Ctrl+S goes on editing");
+    t_check(e.dialog == 0 && e.prompt == 0, "with no dialog");
+    t_check(e.dirty == 0 && strcmp(e.msg, "Saved Squeal") == 0 && e.msgRole == R_TEXT, "clean, and says what it saved");
+    t_check(file_is(USER_GPC2 "\\SQUEAL.RBP", &e.p) && disk.v2.op[0].v[P_AR] == 12, "the sound's file holds it");
+    t_check(held_is(1, &e.p) && pe.pr.sound[1].changed == 0 && pe.saved == 0 && profed_unsaved(&pe) == 0,
+            "the profile's copy is the saved one, clean");
+    t_check(patch_read(USER_GPC2 "\\ENGINE.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_AR] == 10 &&
+                patch_read(USER_GPC2 "\\SIREN.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_AR] == 12,
+            "the other sounds' files are as they were");
+    nb = dos_read_file(USER_GPC2 "\\GPC2.RBG", text_b, sizeof text_b);
+    t_check(na > 0 && na == nb && memcmp(text_a, text_b, (size_t)na) == 0, "so is the profile's own file, byte for byte");
+    t_checkl(count_in(USER_GPC2 "\\*.*"), 4, "no file is left or added in the profile's folder");
+    t_checkl(count_in(FACTORY_GPC "\\*.*"), 4, "nothing is added to FACTORY");
+    t_check(patch_read(FACTORY_GPC "\\ENGINE.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_AR] == 10, "and its sounds are as they were");
+    tweak();
+    t_checkl(e.dirty, 1, "a later edit is dirty again");
+    editor_undo(&e);
+    t_check(e.dirty == 0, "and undo to what was saved is clean");
+
+    t_case("a failed write keeps the file, says why and stays unsaved");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 0, 3);
+    tweak();
+    {
+        FILE *f = fopen(USER_GPC2 "\\ENGINE.$$$", "wb");
+
+        if (f != NULL) fclose(f);
+        _dos_setfileattr(USER_GPC2 "\\ENGINE.$$$", _A_RDONLY);
+    }
+    press_key(1, SCAN_S);
+    t_check(e.dirty == 1 && e.msgRole == R_WARNING && e.msg[0] != '\0', "dirty, with the reason in the warning colour");
+    t_check(patch_read(USER_GPC2 "\\ENGINE.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_AR] == 10, "the file is as it was");
+    t_check(pe.pr.sound[0].changed == 0 && held_is(0, &e.p) == 0, "the profile has not been given the sound");
+    _dos_setfileattr(USER_GPC2 "\\ENGINE.$$$", _A_NORMAL);
+    remove(USER_GPC2 "\\ENGINE.$$$");
+
+    t_case("PgUp and PgDn step through the profile's sounds, wrapping, and the top row follows");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 0, 3);
+    press_key(0, KEY_PGUP);
+    t_check(e.snd == 2 && strcmp(e.sound_name, "Siren") == 0 && e.bpos == 3 && e.btotal == 3 && pe.focus == PF_SOUNDS + 2,
+            "PgUp from the first wraps to the last");
+    t_check(file_is(USER_GPC2 "\\SIREN.RBP", &e.p) && e.dirty == 0, "its file's voice, clean");
+    press_key(0, KEY_PGDN);
+    t_check(e.snd == 0 && strcmp(e.sound_name, "Engine") == 0 && e.bpos == 1, "PgDn from the last wraps to the first");
+    press_key(0, KEY_PGDN);
+    t_check(e.snd == 1 && strcmp(e.sound_name, "Squeal") == 0 && e.bpos == 2 && strcmp(e.spec, "USER\\GPC2") == 0, "and on");
+    t_check(e.prof == &pe, "still in profile mode");
+    editor_key_down(&e, 5);
+    keyoffs = 0;
+    press_key(0, KEY_PGDN);
+    t_check(e.nheld == 0 && keyoffs >= 1, "a held note is released on the move");
+
+    t_case("PgDn on a dirty sound asks: Cancel stays, Discard goes on and reloads, Save writes and goes on");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 0, 3);
+    tweak();
+    t_checkl(press_key(0, KEY_PGDN), 0, "PgDn asks first");
+    t_check(e.prompt == 1 && e.pend == EL_NEXT + 1 && e.snd == 0, "the prompt guards the move");
+    t_checkl(editor_act(&e, NULL, EA_PICK + 2, perr, sizeof perr), 0, "Cancel");
+    t_check(e.prompt == 0 && e.pend == 0 && e.snd == 0 && e.dirty == 1, "stays, dirty");
+    t_check(pe.pr.sound[0].changed == 0 && held_is(0, &e.p) == 0, "the profile has not been given the sound");
+    press_key(0, KEY_PGDN);
+    t_checkl(editor_act(&e, NULL, EA_PICK + 1, perr, sizeof perr), 0, "Discard goes on to the next sound");
+    t_check(e.snd == 1 && e.dirty == 0 && e.prompt == 0, "Squeal, clean");
+    t_check(patch_read(USER_GPC2 "\\ENGINE.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_DR] == 0 && held_is(0, &disk) &&
+                pe.pr.sound[0].changed == 0, "Engine's file is untouched and the profile's copy is the file's, clean");
+    tweak();
+    press_key(0, KEY_PGUP);
+    t_checkl(editor_act(&e, NULL, EA_PICK + 0, perr, sizeof perr), 0, "Save goes on to the previous sound");
+    t_check(e.snd == 0 && e.dirty == 0, "Engine");
+    t_check(patch_read(USER_GPC2 "\\SQUEAL.RBP", &disk, perr, sizeof perr) == 0 && disk.v2.op[0].v[P_DR] == 1 && held_is(1, &disk) &&
+                pe.pr.sound[1].changed == 0, "Squeal's file holds the edit and the profile's copy is it, clean");
+    t_check(e.dialog == 0, "no Save dialog came up");
+    tweak();
+    press_key(0, KEY_PGDN);
+    {
+        FILE *f = fopen(USER_GPC2 "\\ENGINE.$$$", "wb");
+
+        if (f != NULL) fclose(f);
+        _dos_setfileattr(USER_GPC2 "\\ENGINE.$$$", _A_RDONLY);
+    }
+    t_checkl(editor_act(&e, NULL, EA_PICK + 0, perr, sizeof perr), 0, "Save that fails does not go on");
+    t_check(e.snd == 0 && e.dirty == 1 && e.prompt == 0 && e.pend == 0 && e.msgRole == R_WARNING, "stays, dirty, with the reason");
+    _dos_setfileattr(USER_GPC2 "\\ENGINE.$$$", _A_NORMAL);
+    remove(USER_GPC2 "\\ENGINE.$$$");
+
+    t_case("Esc goes back to the Profile screen with the sound selected, and the profile shows each sound as left");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 0, 3);
+    press_key(0, KEY_PGDN);
+    press_key(0, KEY_PGDN);
+    t_checkl(press_key(0, SCAN_ESC), 1, "Esc leaves");
+    t_check(pe.focus == PF_SOUNDS + 2 && profed_unsaved(&pe) == 0, "Siren is selected, nothing is unsaved");
+    editor_open_sound(&e, &pe, 1, 3);
+    tweak();
+    t_checkl(press_key(0, SCAN_ESC), 0, "Esc on a dirty sound asks");
+    t_check(e.prompt == 1 && e.pend == EL_LIST + 1, "the prompt guards the way back");
+    t_checkl(editor_act(&e, NULL, EA_PICK + 2, perr, sizeof perr), 0, "Cancel stays");
+    press_key(0, SCAN_ESC);
+    t_checkl(editor_act(&e, NULL, EA_PICK + 1, perr, sizeof perr), 1, "Discard leaves");
+    t_check(pe.focus == PF_SOUNDS + 1 && pe.pr.sound[1].changed == 0 && e.p.v2.op[0].v[P_DR] == 0 &&
+                file_is(USER_GPC2 "\\SQUEAL.RBP", &e.p) && held_is(1, &e.p), "the file's voice, clean");
+    editor_open_sound(&e, &pe, 1, 3);
+    tweak();
+    press_key(0, SCAN_ESC);
+    t_checkl(editor_act(&e, NULL, EA_PICK + 0, perr, sizeof perr), 1, "Save leaves");
+    t_check(pe.focus == PF_SOUNDS + 1 && pe.pr.sound[1].changed == 0 && held_is(1, &e.p) && file_is(USER_GPC2 "\\SQUEAL.RBP", &e.p),
+            "the edit is saved and the profile has it, clean");
+    t_check(profed_unsaved(&pe) == 0 && pe.saved == 0, "the profile has nothing to save");
+    taken = e.p;
+    taken.v2.op[0].v[P_AR] = 2;
+    profed_take(&pe, 1, &taken);
+    editor_open_sound(&e, &pe, 1, 3);
+    t_checkl(e.dirty, 1, "a sound changed on the Profile screen arrives dirty");
+    press_key(0, SCAN_ESC);
+    t_checkl(editor_act(&e, NULL, EA_PICK + 1, perr, sizeof perr), 1, "Discard leaves");
+    t_check(pe.pr.sound[1].changed == 0 && e.p.v2.op[0].v[P_AR] == 11 && held_is(1, &e.p),
+            "and its change is gone: the profile's copy is the file's");
+
+    t_case("the bank keys and the bank arrows do nothing on a profile's sound");
+    fresh_profile();
+    editor_open_sound(&e, &pe, 1, 3);
+    t_checkl(ctrl_key(KEY_PGDN), EA_NONE, "Ctrl+PgDn asks for nothing");
+    t_checkl(ctrl_key(KEY_PGUP), EA_NONE, "nor does Ctrl+PgUp");
+    tweak();
+    t_checkl(editor_act(&e, NULL, EA_BNEXT, perr, sizeof perr), 0, "a bank step does nothing, even on a dirty sound");
+    t_check(e.prompt == 0 && e.snd == 1 && e.dirty == 1, "no prompt, no move");
+    synth_hit(&e, 6, 0, &hit);
+    t_checkl(hit.kind, SH_NONE, "no bank arrow at the left of the row");
+    synth_hit(&e, 17, 0, &hit);
+    t_checkl(hit.kind, SH_NONE, "none at col 17");
+    synth_hit(&e, 27, 0, &hit);
+    t_checkl(hit.kind, SH_NONE, "the patch editor's patch arrow is gone");
+    synth_hit(&e, 38, 0, &hit);
+    t_checkl(hit.kind, SH_NONE, "and its other");
+    synth_hit(&e, 26, 0, &hit);
+    t_checkl(editor_press(&e, &hit, 26), EA_PREV, "the left arrow beside the sound's name steps back");
+    synth_hit(&e, 43, 0, &hit);
+    t_checkl(editor_press(&e, &hit, 43), EA_NEXT, "the right arrow steps on");
+    hit.kind = SH_BPREV;
+    t_checkl(editor_press(&e, &hit, 0), EA_NONE, "a bank click does nothing");
+    hit.kind = SH_BNEXT;
+    t_checkl(editor_press(&e, &hit, 0), EA_NONE, "either way");
+    synth_hit(&e, 30, 0, &hit);
+    t_checkl(hit.kind, SH_NONE, "the sound's name is not a control");
+    synth_hit(&e, 58, 0, &hit);
+    t_checkl(hit.kind, SH_VARIANT, "Variant is where it was");
+    synth_hit(&e, 72, 0, &hit);
+    t_checkl(hit.kind, SH_OCTAVE, "and Octave");
+
+    t_case("the editor still works the usual way after a profile's sound");
+    editor_load(&e, &lib, 0, err, sizeof err);
+    t_check(e.prof == NULL && strcmp(e.p.name, "AAA") == 0 && e.bpos == 1 && e.btotal == 2, "a patch opens in the usual mode");
+    t_checkl(ctrl_key(KEY_PGDN), EA_BNEXT, "Ctrl+PgDn is the next bank again");
+    synth_hit(&e, 6, 0, &hit);
+    t_checkl(hit.kind, SH_BPREV, "and the Bank arrow is back");
+
     lib_free(&lib);
     log_close();
 

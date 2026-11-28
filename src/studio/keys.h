@@ -78,6 +78,11 @@ typedef struct {
 extern const HelpRow HELP_ROWS[];
 extern const int HELP_ROW_COUNT;
 
+/* The right column of that page (col 1) when the editor is on a profile's sound, in place of HELP_ROWS' own col 1 rows:
+   heading SOUND, and no bank row, for the bank keys do nothing there. */
+extern const HelpRow HELP_SOUND[];
+extern const int HELP_SOUND_COUNT;
+
 /* The one page of key help each list-style screen shows, in the same shape: the Profiles list (K_PROFILES) and the
    Profile screen (K_PROFILE). Every binding of a context is documented by a KEYS row of its own table. */
 extern const HelpRow HELP_PROFILES[];

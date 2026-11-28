@@ -10,7 +10,7 @@
 
 enum { PF_FOLDER, PF_NAME, PF_TITLE, PF_SOUNDS };         /* focus; PF_SOUNDS + n is sound n */
 enum { PFC_FOLDER = 1, PFC_NAME = 2, PFC_TITLE = 4 };      /* changed fields */
-enum { PP_NONE, PP_LEAVE, PP_COPYMOVE, PP_REPLACE };       /* the prompt open (P04 adds two) */
+enum { PP_NONE, PP_LEAVE, PP_COPYMOVE, PP_REPLACE, PP_FIRSTCOPY, PP_FIRSTSAVE };   /* the prompt open */
 
 typedef struct ProfEd {
     Profile pr;                         /* as edited; pr.folder and pr.name are the fields as they stand */
@@ -30,12 +30,14 @@ typedef struct ProfEd {
     unsigned last_make;                 /* the last make event with no break since: a repeat of it is typematic */
     int saved;                          /* a save has succeeded since profed_open: the list must be read again */
     int relist;                         /* a save just made: Folder's pick is found again in the list read after it */
+    int edit;                           /* the sound to open in the patch editor, plus 1; 0 for none. Set by Ctrl+E and kept while
+                                           a save the gate asked for is under way: once no prompt is open, the loop opens it */
 } ProfEd;
 
 /* What profed_event and profed_press hand to the screen loop, which performs them with profed_act: PA_BACK leaves (asking
    first with unsaved changes), PA_CHOOSE is Enter on a sound (the loop shows the patch list), PA_PLAY is Space on one,
    PA_EDIT is Ctrl+E on one (the patch editor), PA_SAVE is Ctrl+S, PA_HELP is F1. PA_PICK plus 0 to 2 is a button of the
-   open prompt chosen. profed_act only acts on PA_BACK, PA_SAVE, PA_HELP and PA_PICK; the loop does the rest. PA_SAVED is
+   open prompt chosen. profed_act only acts on PA_BACK, PA_SAVE, PA_EDIT, PA_HELP and PA_PICK; the loop does the rest. PA_SAVED is
    not an action: it is what profed_act returns after a save that succeeded and stays. */
 enum { PA_NONE, PA_BACK, PA_CHOOSE, PA_PLAY, PA_EDIT, PA_SAVE, PA_HELP, PA_SAVED, PA_PICK };
 
@@ -65,7 +67,7 @@ int profed_press(ProfEd *pe, const ProfHit *hit);
 /* 1 while a field has the focus, so the piano and Space stay quiet. */
 int profed_typing(const ProfEd *pe);
 
-/* Performs a PA_BACK, PA_SAVE, PA_HELP or PA_PICK. Saving follows the rules: the player's own profile with only Title or
+/* Performs a PA_BACK, PA_SAVE, PA_EDIT, PA_HELP or PA_PICK. Saving follows the rules: the player's own profile with only Title or
    sounds changed is written in place; Folder or Name changed opens Copy or move? (Copy writes the edits into the new
    place, Move then removes the old); ReBeep's own is copied to the fields' Folder and Name; a taken FOLDER\NAME opens
    the replace prompt first. A refusal (Name or a new Folder not valid, a new Folder that is FACTORY or USER, a Title not
@@ -73,8 +75,24 @@ int profed_typing(const ProfEd *pe);
    files and says why. After a save the screen shows the saved profile: from_* is the target, factory is 0, no mark is
    left. The caller then reads `pl` again in place (plib_open on the same ProfLib), and Folder's choice is found again
    in it at the next call. Returns 1 to leave (Esc without changes, a prompt's Discard, a save a leave was waiting for),
-   PA_SAVED after a save that stays, else 0. `err` gets a failed copy's own reason, "" otherwise. */
+   PA_SAVED after a save that stays, else 0. `err` gets a failed copy's own reason, "" otherwise.
+
+   PA_EDIT (the sound with the focus) is the gate to the patch editor, which changes only the player's own profiles. It sets
+   `edit` and returns PA_EDIT when the editor may open now: the player's profile with nothing unsaved but the sound itself
+   (that change goes into the editor with it). Otherwise it opens a prompt and returns 0: ReBeep's own profile gets
+   PP_FIRSTCOPY (Save applies the first-change rule, Folder becomes USER, and saves the copy as Ctrl+S does, replace
+   warning included), the player's with another sound or a field changed gets PP_FIRSTSAVE (Save runs the save flow,
+   Copy or move included). A save the gate asked for that succeeds returns PA_SAVED and leaves `edit` set: the loop reads
+   the profiles again, then opens the editor. Cancel and a refused or failed save clear `edit`. */
 int profed_act(ProfEd *pe, const ProfLib *pl, int act, char *err, unsigned errlen);
+
+/* The path of sound `n`'s patch file, <profile dir>\<PATCH>.RBP, into `path`: the profile's own folder (from_folder,
+   from_name), never a bank. Returns 0, or -1 for an `n` out of range or when `len` is too small. */
+int profed_sound_path(const ProfEd *pe, int n, char *path, unsigned len);
+
+/* Hands the editor's sound back: sound `n` is `p` (both variants, has4 and octave, the voice's own file name kept) and is
+   marked changed when `changed` is set, clean otherwise. Ignored for an `n` out of range. */
+void profed_set_sound(ProfEd *pe, int n, const Patch *p, int changed);
 
 /* Takes the patch `p` into sound `n`: both variants, has4 and octave, keeping the voice's own file name; marks the sound
    changed. Ignored for an `n` out of range. */

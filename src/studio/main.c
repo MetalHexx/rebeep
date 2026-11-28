@@ -227,8 +227,9 @@ static void remember_patch(const Library *lib, int pos)
     sprintf(last_patch, "%s\\%s", en.folder, en.name);
 }
 
-/* What the editor asked of the main loop. Returns 1 when the synth screen is left for the list. `*full` is set when
-   the action can switch patch or open or close the prompt or the Save dialog, so the whole screen is drawn again. */
+/* What the editor asked of the main loop. Returns 1 when the synth screen is left for the list (or, in profile mode, the
+   Profile screen). `*full` is set when the action can switch patch or open or close the prompt or the Save dialog, so the
+   whole screen is drawn again. */
 static int synth_action(Editor *ed, Library *lib, int act, int *full)
 {
     char err[80];
@@ -238,9 +239,9 @@ static int synth_action(Editor *ed, Library *lib, int act, int *full)
     if (act >= EA_PREV) *full = 1;
     back = editor_act(ed, lib, act, err, sizeof err);
     if (err[0] != '\0') {
-        log_line("Cannot open that patch: %s", err);
-        editor_msg(ed, "Cannot open that patch", R_WARNING);
-    } else {
+        log_line("Cannot open that %s: %s", ed->prof != NULL ? "sound" : "patch", err);
+        editor_msg(ed, ed->prof != NULL ? "Cannot open that sound" : "Cannot open that patch", R_WARNING);
+    } else if (ed->prof == NULL) {
         remember_patch(lib, ed->pos);
     }
     return back;
@@ -255,7 +256,7 @@ static void synth_show(const Editor *ed, unsigned parts)
     synth_redraw(ed, parts);
     if (ed->help != 0) {
         help_detected(what, sizeof what, detect.chip, detect.card);
-        help_draw(ed->help, what, detect.log_path);
+        help_draw(ed->help, ed->prof != NULL, what, detect.log_path);
     }
     if (ed->prompt) save_draw(ed);
     if (ed->dialog) dialog_draw(ed);
@@ -292,7 +293,8 @@ static int overlay_press(Editor *ed, int mx, int my)
 
 /* The synth screen of the patch in `ed`: the keys and the mouse edit and play it, PgUp and PgDn switch patch (with Ctrl,
    bank), Ctrl+S saves, Esc goes back to the list. Every queued key and mouse change is taken first, then only the parts
-   of the screen that show something different are drawn. */
+   of the screen that show something different are drawn. On a profile's sound (`ed->prof`) PgUp and PgDn switch sound,
+   Ctrl+S saves it into the profile, Esc goes back to the Profile screen, and `lib` is not used. */
 static void run_synth(Editor *ed, Library *lib)
 {
     int back = 0;
@@ -647,6 +649,39 @@ static void profile_key_up(int key, unsigned long *held)
     *held &= ~(1UL << key);
 }
 
+/* The patch editor is to open now: Ctrl+E asked for it and no prompt stands between (a gate's save has finished). */
+static int edit_ready(void)
+{
+    return prof_ed.edit != 0 && prof_ed.prompt == PP_NONE;
+}
+
+/* The patch editor on the sound Ctrl+E named, the preview and the piano's notes silenced first. The Profile screen then
+   shows every sound as the editor left it, and takes the keyboard's state again: its break events went to the editor. */
+static void profile_edit(unsigned long *held)
+{
+    int n = prof_ed.edit - 1;
+
+    prof_ed.edit = 0;
+    preview_stop();
+    if (*held != 0) opl_all_off();
+    *held = 0;
+    if (editor_init() != 0) {
+        log_line("Patch Editor: out of memory for the undo history");
+        strcpy(prof_ed.msg, "Out of memory");
+        prof_ed.msgRole = R_WARNING;
+        return;
+    }
+    if (editor_open_sound(&editor, &prof_ed, n, opl_chip()) == 0) {
+        run_synth(&editor, NULL);
+    } else {
+        strcpy(prof_ed.msg, "Cannot open that sound");
+        prof_ed.msgRole = R_WARNING;
+    }
+    editor_done();
+    prof_ed.mods = key_mods();
+    prof_ed.last_make = 0;
+}
+
 /* The screen loop's share of action `act` (profed_event's or profed_press's): Space plays, the rest that profed_act knows
    goes to it. After a save the profiles are read again at once. Returns 1 when the screen is left. */
 static int profile_step(int act)
@@ -659,7 +694,7 @@ static int profile_step(int act)
         if (n >= 0 && n < prof_ed.pr.nsounds) profile_play(&prof_ed, n);
         return 0;
     }
-    if (act == PA_NONE || act == PA_CHOOSE || act == PA_EDIT) return 0;
+    if (act == PA_NONE || act == PA_CHOOSE) return 0;
     left = profed_act(&prof_ed, &prof_lib, act, err, sizeof err) == 1;
     if (err[0] != '\0') log_line("Profile: %s", err);
     if (prof_ed.relist && profiles_read() != 0) log_line("Game Profiles: out of memory for the profile list");
@@ -667,7 +702,8 @@ static int profile_step(int act)
 }
 
 /* The Profile screen of entry *sel of the list: the keys and the mouse edit its fields and sounds, Space and the piano play
-   the sound selected, Ctrl+S saves, Esc goes back (asking first with changes not saved). Returns 0, or -1 with the reason
+   the sound selected, Ctrl+S saves, Ctrl+E opens the patch editor on it (once the profile is saved where the gate asks it to
+   be), Esc goes back (asking first with changes not saved). Returns 0, or -1 with the reason
    in `err` when the profile will not open; the screen is then never entered. After a save the profiles are read again at
    once and *sel follows the saved profile, which may have a new folder or name. Redraws only after a key or a click. */
 static int run_profile(int *sel, char *err, unsigned errlen)
@@ -693,7 +729,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
         int chose = -1;
         int down;
 
-        while (kbd_next(&event) && !back && chose < 0) {
+        while (!edit_ready() && kbd_next(&event) && !back && chose < 0) {
             int piano = key_piano(event);
             int focus = prof_ed.focus;
             int act = profed_event(&prof_ed, event);
@@ -713,7 +749,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
         }
 
         down = mouse_read(&mx, &my) & 1;
-        if (down && !was_down && !back && chose < 0) {
+        if (down && !was_down && !back && chose < 0 && !edit_ready()) {
             redraw = 1;
             if (prof_ed.help) {
                 if (!help_hit(mx, my)) prof_ed.help = 0;
@@ -742,6 +778,11 @@ static int run_profile(int *sel, char *err, unsigned errlen)
         if (chose >= 0 && !back) {
             preview_stop();
             run_choose(&prof_ed, chose);
+            was_down = mouse_read(&mx, &my) & 1;
+            redraw = 1;
+        }
+        if (edit_ready() && !back) {
+            profile_edit(&held);
             was_down = mouse_read(&mx, &my) & 1;
             redraw = 1;
         }

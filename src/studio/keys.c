@@ -161,6 +161,21 @@ const HelpRow HELP_ROWS[] = {
 
 const int HELP_ROW_COUNT = sizeof HELP_ROWS / sizeof HELP_ROWS[0];
 
+const HelpRow HELP_SOUND[] = {
+    {1, HR_HEADING, "SOUND", "", 0},
+    {1, HR_KEYS, "Ctrl+S", "save the sound", IDS_SAVE},
+    {1, HR_KEYS, "Ctrl+Up Down", "octave up / down", IDS_OCT},
+    {1, HR_KEYS, "F12", "random sound", IDS_RANDOM},
+    {1, HR_KEYS, "F11", "mutate sound", IDS_MUTATE},
+    {1, HR_KEYS, "Ctrl+Z", "undo", IDS_UNDO},
+    {1, HR_KEYS, "Ctrl+Y", "redo", IDS_REDO},
+    {1, HR_KEYS, "PgUp PgDn", "previous / next sound", IDS_PAGES},
+    {1, HR_KEYS, "Esc", "back to the profile", IDS_ESC},
+    {1, HR_KEYS, "F1", "this help", IDS_HELP}
+};
+
+const int HELP_SOUND_COUNT = sizeof HELP_SOUND / sizeof HELP_SOUND[0];
+
 const HelpRow HELP_PROFILES[] = {
     {0, HR_HEADING, "MOVING", "", 0},
     {0, HR_KEYS, "Up Down", "previous / next profile", IDS_UPDOWN},

@@ -241,15 +241,16 @@ static void say_line(ProfEd *pe, int bang, const char *label, const char *value)
     strcpy(l->value, value);
 }
 
-/* The Profile screen's states, built in a static ProfEd with no disk: ReBeep's own GPC ("profile"); with Folder moved to
-   USER and Engine changed ("profile-changed", and "profile-replace" over it); the player's USER\GPC2 with Engine
-   changed ("profile-own", "profile-leave" and "help-profile" over it); and GPC2 with its Name typed to LOUDENG
-   ("profile-copymove"). The prompts carry the lines profed works out for them. Draws nothing when memory runs out. */
+/* The Profile screen's states, built in a static ProfEd with no disk: ReBeep's own GPC ("profile", and "profile-firstcopy"
+   over it); with Folder moved to USER and Engine changed ("profile-changed", and "profile-replace" over it); the player's
+   USER\GPC2 with Engine changed ("profile-own", "profile-leave", "profile-firstsave" and "help-profile" over it); and GPC2
+   with its Name typed to LOUDENG ("profile-copymove"). The prompts carry the lines profed works out for them. Draws nothing
+   when memory runs out. */
 static void sample_profile(const char *screen)
 {
     ProfEd *pe = &sample_ed;
     int own = stricmp(screen, "profile") != 0 && stricmp(screen, "profile-changed") != 0 &&
-              stricmp(screen, "profile-replace") != 0;
+              stricmp(screen, "profile-replace") != 0 && stricmp(screen, "profile-firstcopy") != 0;
     int copymove = stricmp(screen, "profile-copymove") == 0;
     int i;
 
@@ -273,7 +274,7 @@ static void sample_profile(const char *screen)
         pe->changed = copymove ? PFC_NAME : 0;
         pe->pr.sound[SOUND_ENGINE].changed = (unsigned char)!copymove;
     } else {
-        int moved = stricmp(screen, "profile") != 0;
+        int moved = stricmp(screen, "profile") != 0 && stricmp(screen, "profile-firstcopy") != 0;
 
         strcpy(pe->from_folder, "FACTORY");
         strcpy(pe->from_name, "GPC");
@@ -299,6 +300,14 @@ static void sample_profile(const char *screen)
     } else if (stricmp(screen, "profile-leave") == 0) {
         pe->prompt = PP_LEAVE;
         say_line(pe, 0, "", "\"GPC2\" is not saved.");
+    } else if (stricmp(screen, "profile-firstcopy") == 0) {
+        pe->prompt = PP_FIRSTCOPY;
+        say_line(pe, 0, "", "The patch editor changes only your own profiles.");
+        say_line(pe, 0, "", "Save your copy, USER\\GPC, first?");
+    } else if (stricmp(screen, "profile-firstsave") == 0) {
+        pe->prompt = PP_FIRSTSAVE;
+        say_line(pe, 0, "", "\"Engine\" is not saved.");
+        say_line(pe, 0, "", "Save GPC2 first, then edit Squeal?");
     }
     pe->help = stricmp(screen, "help-profile") == 0;
     profile_draw(pe);
@@ -315,7 +324,7 @@ static const char *const SAMPLE_SCREENS[] = {
     "detectlog", "splash", "splash-load", "menu", "patchlist", "patchlist-bank", "synth-4op", "synth-2op", "help1-4op", "help2-4op", "help1-2op",
     "help2-2op", "save-4op", "save-2op", "savedlg-4op", "profiles", "help-profiles", "profile", "profile-changed",
     "profile-own", "profile-replace", "profile-copymove", "profile-leave", "help-profile",
-    "profile-choose"
+    "profile-choose", "profile-firstcopy", "profile-firstsave", "synth-profile", "help1-profile"
 };
 
 int sample_known(const char *screen)
@@ -347,6 +356,30 @@ static void sample_dialog(Editor *e)
     strcpy(d->say[1].value, "REBEEP /P:USER\\BRASS");
 }
 
+/* The editor on a profile's sound, USER\GPC2's Engine (3 of 6) with the sample's values and unsaved edits, as "synth-profile"
+   draws it, or (`help`) with page 1 of the help over it as "help1-profile". */
+static Editor sound_ed;
+
+static void sample_sound(int help)
+{
+    char detected[48];
+
+    sample_editor(&sound_ed, 4);
+    sound_ed.prof = &sample_ed;
+    sound_ed.snd = SOUND_ENGINE;
+    strcpy(sound_ed.spec, "USER\\GPC2");
+    strcpy(sound_ed.sound_name, "Engine");
+    strcpy(sound_ed.folder, "USER");
+    strcpy(sound_ed.file, "ENGINE");
+    sound_ed.pos = sound_ed.bpos = SOUND_ENGINE + 1;
+    sound_ed.total = sound_ed.btotal = SOUND_SAMPLE_ROWS;
+    synth_draw(&sound_ed);
+    if (help) {
+        help_detected(detected, sizeof detected, 3, "Sound Blaster 16 at 220h");
+        help_draw(1, 1, detected, "C:\\REBEEP\\RBSTUDIO.LOG");
+    }
+}
+
 /* A help, save or Save dialog screen name is "<what>[page]-<variant>": the page digit and the variant's operator count. */
 static void sample_overlay(const char *screen)
 {
@@ -365,7 +398,7 @@ static void sample_overlay(const char *screen)
         save_draw(&e);
     } else {
         help_detected(detected, sizeof detected, 3, "Sound Blaster 16 at 220h");
-        help_draw(screen[4] - '0', detected, "C:\\REBEEP\\RBSTUDIO.LOG");
+        help_draw(screen[4] - '0', 0, detected, "C:\\REBEEP\\RBSTUDIO.LOG");
     }
 }
 
@@ -393,6 +426,8 @@ void sample_draw(const char *screen)
         sample_profiles(stricmp(screen, "help-profiles") == 0);
     } else if (strnicmp(screen, "profile", 7) == 0 || stricmp(screen, "help-profile") == 0) {
         sample_profile(screen);
+    } else if (stricmp(screen, "synth-profile") == 0 || stricmp(screen, "help1-profile") == 0) {
+        sample_sound(stricmp(screen, "help1-profile") == 0);
     } else if (stricmp(screen, "synth-4op") == 0 || stricmp(screen, "synth-2op") == 0) {
         Editor e;
 

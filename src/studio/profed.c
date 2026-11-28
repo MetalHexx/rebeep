@@ -27,7 +27,9 @@ static const PromptDef PROMPTS[] = {
     {"", 0, {"", "", ""}},
     {"Unsaved changes", 3, {"Save", "Discard", "Cancel"}},
     {"Copy or move?", 3, {"Copy", "Move", "Cancel"}},
-    {"Save your copy", 2, {"Save", "Cancel", ""}}
+    {"Save your copy", 2, {"Save", "Cancel", ""}},
+    {"Save your copy first", 2, {"Save", "Cancel", ""}},
+    {"Unsaved changes", 2, {"Save", "Cancel", ""}}
 };
 
 static char path_a[PATH_LEN];
@@ -285,8 +287,29 @@ int profed_open(ProfEd *pe, const ProfLib *pl, int i, char *err, unsigned errlen
     pe->last_make = 0;
     pe->saved = 0;
     pe->relist = 0;
+    pe->edit = 0;
     find_pick(pe);
     return 0;
+}
+
+int profed_sound_path(const ProfEd *pe, int n, char *path, unsigned len)
+{
+    char patch[9];
+    size_t at;
+
+    if (n < 0 || n >= pe->pr.nsounds || plib_dir(pe->pl, pe->from_folder, pe->from_name, path, len) < 0) return -1;
+    at = strlen(path);
+    if (at + sizeof patch + 5 > len) return -1;
+    _fstrcpy(patch, pe->pr.sound[n].patch);
+    sprintf(path + at, "\\%s.RBP", patch);
+    return 0;
+}
+
+void profed_set_sound(ProfEd *pe, int n, const Patch *p, int changed)
+{
+    if (n < 0 || n >= pe->pr.nsounds) return;
+    _fmemcpy(&pe->pr.sound[n].voice, p, sizeof *p);
+    pe->pr.sound[n].changed = (unsigned char)(changed != 0);
 }
 
 void profed_take(ProfEd *pe, int n, const Patch *p)
@@ -397,21 +420,56 @@ int profed_press(ProfEd *pe, const ProfHit *hit)
     return PA_NONE;
 }
 
+/* How many sounds other than `n` are changed; `*first` is the first of them. */
+static int other_changed(const ProfEd *pe, int n, int *first)
+{
+    int count = 0;
+    int i;
+
+    for (i = 0; i < pe->pr.nsounds; i++) {
+        if (i != n && pe->pr.sound[i].changed) {
+            if (count == 0) *first = i;
+            count++;
+        }
+    }
+    return count;
+}
+
 /* The prompt `which` opens with its lines worked out from the fields. */
 static void open_prompt(ProfEd *pe, int which, int btn)
 {
     char from[20];
     char to[20];
     char text[SAY_VALUE_MAX + 1];
+    char sound[SOUND_NAME_LEN + 1];
+    char who[SOUND_NAME_LEN + 1];
+    int n = pe->edit - 1;
+    int other = 0;
 
     pe->prompt = which;
     pe->btn = btn;
     pe->nsay = 0;
     spec_of(pe->from_folder, pe->from_name, from);
     spec_of(pe->pr.folder, pe->pr.name, to);
+    if (n >= 0 && n < pe->pr.nsounds) _fstrcpy(sound, pe->pr.sound[n].name);
+    else sound[0] = '\0';
     switch (which) {
     case PP_LEAVE:
         sprintf(text, "\"%s\" is not saved.", pe->from_name);
+        say(pe, 0, "", text);
+        break;
+    case PP_FIRSTCOPY:
+        say(pe, 0, "", "The patch editor changes only your own profiles.");
+        sprintf(text, "Save your copy, %s\\%s, first?", strcmp(pe->pr.folder, FACTORY_FOLDER) == 0 ? USER_FOLDER : pe->pr.folder,
+                pe->pr.name);
+        say(pe, 0, "", text);
+        break;
+    case PP_FIRSTSAVE:
+        if (pe->changed == 0 && other_changed(pe, n, &other) == 1) _fstrcpy(who, pe->pr.sound[other].name);
+        else strcpy(who, pe->from_name);
+        sprintf(text, "\"%s\" is not saved.", who);
+        say(pe, 0, "", text);
+        sprintf(text, "Save %s first, then edit %s?", pe->from_name, sound);
         say(pe, 0, "", text);
         break;
     case PP_COPYMOVE:
@@ -604,26 +662,60 @@ static int pick(ProfEd *pe, const ProfLib *pl, int n, char *err, unsigned errlen
         pe->move = n == 1;
         close_prompt(pe);
         return save_target(pe, pl, err, errlen);
+    case PP_FIRSTCOPY:
+        close_prompt(pe);
+        edited(pe);
+        return save_begin(pe, pl, PA_EDIT + 1, err, errlen);
+    case PP_FIRSTSAVE:
+        close_prompt(pe);
+        return save_begin(pe, pl, PA_EDIT + 1, err, errlen);
     default:
         return save_write(pe, pl, err, errlen);
     }
 }
 
+/* Ctrl+E on the sound with the focus: the editor opens now, or the prompt that gets the profile saved first. */
+static int edit_begin(ProfEd *pe)
+{
+    int n = pe->focus - PF_SOUNDS;
+    int first = 0;
+
+    if (n < 0 || n >= pe->pr.nsounds) return 0;
+    pe->edit = n + 1;
+    if (pe->factory) {
+        open_prompt(pe, PP_FIRSTCOPY, 0);
+        return 0;
+    }
+    if (pe->changed != 0 || other_changed(pe, n, &first) > 0) {
+        open_prompt(pe, PP_FIRSTSAVE, 0);
+        return 0;
+    }
+    return PA_EDIT;
+}
+
 int profed_act(ProfEd *pe, const ProfLib *pl, int act, char *err, unsigned errlen)
 {
+    int r = 0;
+
     err[0] = '\0';
     pe->pl = pl;
     sync(pe);
-    if (act >= PA_PICK) return pick(pe, pl, act - PA_PICK, err, errlen);
-    if (pe->prompt != PP_NONE) return 0;
-    switch (act) {
-    case PA_BACK:
-        if (profed_unsaved(pe) == 0) return 1;
-        open_prompt(pe, PP_LEAVE, 0);
-        break;
-    case PA_SAVE: return save_begin(pe, pl, PA_SAVE + 1, err, errlen);
-    case PA_HELP: pe->help = 1; break;
-    default: break;
+    if (act >= PA_PICK) {
+        r = pick(pe, pl, act - PA_PICK, err, errlen);
+    } else if (pe->prompt != PP_NONE) {
+        return 0;
+    } else {
+        switch (act) {
+        case PA_BACK:
+            if (profed_unsaved(pe) == 0) return 1;
+            open_prompt(pe, PP_LEAVE, 0);
+            break;
+        case PA_SAVE: r = save_begin(pe, pl, PA_SAVE + 1, err, errlen); break;
+        case PA_EDIT: return edit_begin(pe);
+        case PA_HELP: pe->help = 1; break;
+        default: break;
+        }
     }
-    return 0;
+    if (pe->edit != 0 && pe->prompt == PP_NONE && r != PA_SAVED) pe->edit = 0;
+    return r;
 }

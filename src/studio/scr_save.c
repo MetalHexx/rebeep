@@ -28,6 +28,7 @@ typedef struct { int x0, y0, x1, y1; } Box;
 
 static const Box SAVE_BOX = {BOX_X0, BOX_Y0, BOX_X1, BOX_Y1};
 static const Box SAY_BOX = {13, 7, 66, 16};
+static const Box FIRST_BOX = {14, 8, 65, 15};
 
 static int centered(int len, int width)
 {
@@ -107,11 +108,12 @@ static int buttons_hit(const Box *b, const char *const *text, int n, int x, int 
 
 void save_draw(const Editor *e)
 {
-    char line[24];
+    char line[32];
 
     dim_under();
     window_draw(BOX_X0, BOX_Y0, BOX_X1, BOX_Y1, "Unsaved changes", NULL);
-    sprintf(line, "\"%.8s\" is not saved.", e->p.name);
+    if (e->prof != NULL) sprintf(line, "\"%.14s\" is not saved.", e->sound_name);
+    else sprintf(line, "\"%.8s\" is not saved.", e->p.name);
     scr_put(BOX_X0 + 1 + centered((int)strlen(line), BOX_X1 - BOX_X0 - 1), NAME_ROW, line, role(R_WINDOWTEXT), SCR_KEEP);
     buttons_draw(&SAVE_BOX, BTN_TEXT, BTN_MAX, e->btn);
 }
@@ -121,13 +123,14 @@ int save_hit(int x, int y)
     return buttons_hit(&SAVE_BOX, BTN_TEXT, BTN_MAX, x, y);
 }
 
-/* The leave prompt has the unsaved-changes window above; the other Profile prompts a wider one that holds say lines. A
-   line that would leave no cell before the frame (names at their limit) grows that window on both sides, so no name is
-   cut and the frame is never drawn over. */
+/* The leave prompt has the unsaved-changes window above; the two that guard the patch editor (centred lines only) a window
+   of their own; the other Profile prompts a wider one that holds say lines. A line that would leave no cell before
+   the frame (names at their limit) grows that window on both sides, so no name is cut and the frame is never drawn over. */
 static Box prompt_box(const ProfEd *pe)
 {
-    Box b = pe->prompt == PP_LEAVE ? SAVE_BOX : SAY_BOX;
-    int room = b.x1 - b.x0 - SAY_VALUE_DX - 1;
+    int first = pe->prompt == PP_FIRSTCOPY || pe->prompt == PP_FIRSTSAVE;
+    Box b = pe->prompt == PP_LEAVE ? SAVE_BOX : first ? FIRST_BOX : SAY_BOX;
+    int room = first ? b.x1 - b.x0 - 3 : b.x1 - b.x0 - SAY_VALUE_DX - 1;
     int grow = 0;
     int i;
 

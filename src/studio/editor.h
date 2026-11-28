@@ -7,6 +7,8 @@
 #include "library.h"
 #include "patch.h"
 
+struct ProfEd;   /* profed.h */
+
 /* The focused row `fk`: a parameter row is its P_* value (0 to P_COUNT - 1), the other rows follow. */
 enum { F_VARIANT = P_COUNT, F_OCTAVE, F_CONN, F_FB };
 
@@ -14,7 +16,7 @@ enum { F_VARIANT = P_COUNT, F_OCTAVE, F_CONN, F_FB };
 #define KB_LOW 3     /* the piano's lowest octave: it always plays from here, and the patch's own octave shifts what is heard */
 #define NAME_MAX_LEN 8
 #define SAY_LINES 3
-#define SAY_VALUE_MAX 45   /* the longest value: a Copy line with two FOLDER\NAME specs, 17 + 11 + 17 */
+#define SAY_VALUE_MAX 48   /* the longest value: "The patch editor changes only your own profiles." (48); a Copy line with two FOLDER\NAME specs is 45 */
 
 /* One line under the Save dialog's fields, `[mark, label, value]`: `mark` is '!' or ' '; a '!' line is drawn whole in
    the warning colour. */
@@ -53,6 +55,10 @@ typedef struct {
     SaveDlg dlg;
     int audition;                 /* the piano key plus 1 that Random or Mutate holds until its key comes up, 0 for none; not drawn */
     int diceKeys;                 /* F12 (1) and F11 (2) down, as the event stream said: the note ends when both are up */
+    struct ProfEd *prof;          /* non-NULL: editing sound `snd` of this profile; NULL: the usual patch editor */
+    int snd;                      /* the sound open, 0-based; bpos and btotal show snd + 1 of the profile's sounds */
+    char spec[18];                /* the top row's own copy of the profile as To load names it, "USER\GPC2" */
+    char sound_name[15];          /* the top row's own copy of the sound's NAME= */
 } Editor;
 
 /* What the main loop hands to editor_act after an event or a click. EA_SAVE opens the Save dialog. The EA_DLG_* are the
@@ -88,6 +94,15 @@ void editor_open(Editor *e, const Patch *p, int chip, int pos, int total);
 
 /* Reads entry `i` of the library and opens it, folder and file name included. Returns 0, or -1 with the reason in `err`. */
 int editor_load(Editor *e, const Library *lib, int i, char *err, unsigned errlen);
+
+/* Opens sound `n` (0-based) of the profile `pe` on the chip `chip`, in profile mode: `prof`, `snd`, `spec` and `sound_name`
+   are set, `folder` is the profile's FOLDER and `file` the sound's patch name, and `bpos` of `btotal` is n + 1 of the
+   profile's sounds. The clean baseline is the sound's voice as <profile dir>\<PATCH>.RBP holds it; a sound that arrives
+   changed opens with its change in place, dirty, as the first undo step, so undo back to the baseline clears dirty. The profile's focus moves to
+   the sound. Returns 0, or -1 (ReBeep's own profile, which is never edited in place, or a file that cannot be read; the
+   reason logged) with the editor as it was. The profile mode
+   needs `pe` to outlive the editor; the library an editor_act is given is not used there (NULL will do). */
+int editor_open_sound(Editor *e, struct ProfEd *pe, int n, int chip);
 
 /* Reprograms the voice shown into the chip (held notes keep sounding). Nothing happens without a chip. */
 void editor_apply(const Editor *e);
@@ -131,11 +146,11 @@ void editor_redo(Editor *e);
    keys. Ctrl+Up and Ctrl+Down change the patch's octave by one within 0 to 7: an edit like the Octave row's, one undo
    step for a held key, and the message `Octave N`. While the help, the unsaved-changes prompt or the Save dialog is open
    it takes the keys alone (the help flips and closes, the prompt moves its focus, the dialog types, steps and changes
-   field). Returns an EA_* for editor_act. */
+   field). In profile mode Ctrl+PgUp and Ctrl+PgDn do nothing. Returns an EA_* for editor_act. */
 int editor_event(Editor *e, unsigned event);
 
 /* A click on the synth screen: focus, set or play what is under it (the Help control opens the help; the four arrows of
-   the top row return EA_PREV, EA_NEXT, EA_BPREV and EA_BNEXT). A second click on a focused Variant, Connection, Octave,
+   the top row return EA_PREV, EA_NEXT, EA_BPREV and EA_BNEXT; in profile mode the top row has only the sound arrows). A second click on a focused Variant, Connection, Octave,
    Waveform or switch changes it. Returns an EA_*. A SH_BAR press is followed by editor_bar while the button stays down. A
    SH_PIANO press is released with editor_key_up. */
 int editor_press(Editor *e, const SynthHit *h, int x);
@@ -167,14 +182,23 @@ int editor_dice(Editor *e, int mutate);
    ends, on the 4-OP variant when the chip is an OPL3), or to the first patch of the previous or next bank that has
    one (wrapping). A dirty patch does not go: the prompt opens for `where` and 0 is returned (editor_act continues from
    its buttons). Returns 1 when the caller goes to the list, 0 when it stays in the editor (a failed load leaves the
-   current patch with `err` set). */
+   current patch with `err` set).
+
+   In profile mode the list is the Profile screen, PgUp and PgDn step through the profile's sounds (wrapping), and the
+   bank steps do nothing. The sound the editor leaves is handed back to the profile as it stands (marked changed only when
+   it was dirty and left anyway), and the profile's focus is on the sound open. `lib` is not used there. */
 int editor_leave(Editor *e, const Library *lib, int where, char *err, unsigned errlen);
 
 /* Performs an EA_* that editor_event or editor_press returned, and works out the Save dialog's lines after each of its
    keys. The prompt's Save opens the dialog, and the guarded leave goes on only after a successful save; Esc, a cancel or
    a failed save drops it and the editor stays, dirty, with the message showing. Discard reloads the saved patch and
    goes on; Cancel stays. `err` is empty unless a patch to switch to could not be read. Returns 1 when the caller goes
-   to the list. */
+   to the list.
+
+   In profile mode EA_SAVE writes the sound to <profile dir>\<PATCH>.RBP at once, with no dialog (nothing else is written),
+   hands it to the profile as saved and says `Saved <sound>`; a failed write keeps the file and says why, and the sound
+   stays unsaved. The prompt's Save does that, then goes on with the leave. Discard reads the sound again from its file
+   and the profile's copy becomes the file's. */
 int editor_act(Editor *e, Library *lib, int act, char *err, unsigned errlen);
 
 #endif

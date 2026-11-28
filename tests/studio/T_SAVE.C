@@ -2,7 +2,8 @@
    file of that name, a factory name in USER, a USER patch equal to its factory one, an existing or a new bank, the
    refusals), the starting bank, the bank steps, the mouse, a new bank's folder made even under a long path, a failed
    write that keeps the old file, the list full, the unsaved-changes prompt guarding a leave, the help's
-   keys, and every non-piano binding documented by a help row. The tree is built on the DOSBox-X C: at run time. */
+   keys, and every non-piano binding documented by a help row (the profile's SOUND column too, which has no bank row). The
+   tree is built on the DOSBox-X C: at run time. */
 #include <direct.h>
 #include <dos.h>
 #include <malloc.h>
@@ -222,18 +223,30 @@ static int entry_is(int pos, const char *folder, const char *name)
     return en != NULL && _fstrcmp(en->folder, folder) == 0 && _fstrcmp(en->name, name) == 0;
 }
 
-static int documented(int id)
+/* Does a row of `rows` (only those of column `col` when it is 0 or 1) document the binding `id`? */
+static int in_rows(const HelpRow *rows, int count, int col, int id)
 {
     int i;
     int j;
 
-    for (i = 0; i < HELP_ROW_COUNT; i++) {
-        if (HELP_ROWS[i].ids == NULL) continue;
-        for (j = 0; HELP_ROWS[i].ids[j] != 0; j++) {
-            if (HELP_ROWS[i].ids[j] == id) return 1;
+    for (i = 0; i < count; i++) {
+        if (rows[i].ids == NULL || (col >= 0 && rows[i].col != col)) continue;
+        for (j = 0; rows[i].ids[j] != 0; j++) {
+            if (rows[i].ids[j] == id) return 1;
         }
     }
     return 0;
+}
+
+static int documented(int id)
+{
+    return in_rows(HELP_ROWS, HELP_ROW_COUNT, -1, id);
+}
+
+/* On a profile's sound the help page is the left column of HELP_ROWS and HELP_SOUND. */
+static int documented_on_sound(int id)
+{
+    return in_rows(HELP_ROWS, HELP_ROW_COUNT, 0, id) || in_rows(HELP_SOUND, HELP_SOUND_COUNT, -1, id);
 }
 
 /* The refusals under the fields, which the dialog is left open for. */
@@ -783,6 +796,20 @@ int main(void)
         }
     }
     t_check(documented(KID_BANK_PREV) && documented(KID_BANK_NEXT), "Ctrl+PgUp and Ctrl+PgDn are under Ctrl+PgUp Dn");
+
+    t_case("on a profile's sound every binding but the bank keys is documented by a help row, in both columns");
+    for (i = 0; i < key_count; i++) {
+        if (key_table[i].ctx == K_SYNTH || key_table[i].ctx == K_GLOBAL) {
+            char what[40];
+
+            if (key_table[i].id == KID_BANK_PREV || key_table[i].id == KID_BANK_NEXT) continue;
+            sprintf(what, "binding %d (scan %02X)", key_table[i].id, key_table[i].scan);
+            t_check(documented_on_sound(key_table[i].id), what);
+        }
+    }
+    t_check(!documented_on_sound(KID_BANK_PREV) && !documented_on_sound(KID_BANK_NEXT), "no row for the bank keys, they do nothing there");
+    t_check(HELP_SOUND[0].kind == HR_HEADING && strcmp(HELP_SOUND[0].keys, "SOUND") == 0, "the right column is headed SOUND");
+    for (i = 0; i < HELP_SOUND_COUNT; i++) t_check(HELP_SOUND[i].col == 1, "every row of it is in the right column");
 
     lib_free(&lib);
     log_close();

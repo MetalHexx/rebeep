@@ -152,12 +152,13 @@ int pill_draw(int x, int y, const char *label, int col);
 void dim_under(void);
 void window_draw(int x0, int y0, int x1, int y1, const char *title, const char *right);
 
-/* The help over the screen as it is: page 1 (the keys, from HELP_ROWS) or 2 (what the controls mean). `detected` is the
+/* The help over the screen as it is: page 1 (the keys, from HELP_ROWS; with `sound`, the editor on a profile's sound, its
+   right column is HELP_SOUND) or 2 (what the controls mean). `detected` is the
    Detected line (clipped to 34 cells) and `log_path` the log's full path (shortened from the left to 22 characters).
    help_hit says whether the cell (x, y) is inside the window. help_detected composes the Detected line from the chip
    (0, 2 or 3) and the card text opl_card gave: "OPL3 on a Sound Blaster 16 at 220h", "OPL3 at 388h" with no card, or
    "none" with no chip. */
-void help_draw(int page, const char *detected, const char *log_path);
+void help_draw(int page, int sound, const char *detected, const char *log_path);
 int help_hit(int x, int y);
 void help_detected(char *out, unsigned len, int chip, const char *card);
 

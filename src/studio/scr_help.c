@@ -99,8 +99,8 @@ void help_detected(char *out, unsigned len, int chip, const char *card)
     out[len - 1] = '\0';
 }
 
-/* A key table in two columns, from FIRST_ROW. */
-static void rows_draw(const HelpRow *rows, int count)
+/* A key table in two columns, from FIRST_ROW: only the rows of column `only` when it is 0 or 1. */
+static void rows_draw(const HelpRow *rows, int count, int only)
 {
     int text = role(R_WINDOWTEXT);
     int next[2];
@@ -110,7 +110,10 @@ static void rows_draw(const HelpRow *rows, int count)
     for (i = 0; i < count; i++) {
         const HelpRow *r = &rows[i];
         int x = r->col ? RIGHT_X : KEYS_X;
-        int y = next[r->col ? 1 : 0]++;
+        int y;
+
+        if (only >= 0 && r->col != only) continue;
+        y = next[r->col ? 1 : 0]++;
 
         if (r->kind == HR_HEADING) {
             scr_put(x, y, r->keys, role(R_WINDOWACCENT), SCR_KEEP);
@@ -159,14 +162,19 @@ static void meaning_page(void)
     scr_put(KEYS_X, DETECTED_ROW, "Sustain Level and Output Level: bigger means louder.", text, SCR_KEEP);
 }
 
-void help_draw(int page, const char *detected, const char *log_path)
+void help_draw(int page, int sound, const char *detected, const char *log_path)
 {
     dim_under();
     window_draw(WIN_X0, WIN_Y0, WIN_X1, WIN_Y1, page == 1 ? "Help \xFA" " Keys" : "Help \xFA" " What the controls mean",
                 page == 1 ? "1 of 2" : "2 of 2");
     scr_put(30, WIN_Y1, " \x11 \x10 page   F1 or Esc closes ", role(R_WINDOWACCENT), role(R_WINDOW));
     if (page == 1) {
-        rows_draw(HELP_ROWS, HELP_ROW_COUNT);
+        if (sound) {
+            rows_draw(HELP_ROWS, HELP_ROW_COUNT, 0);
+            rows_draw(HELP_SOUND, HELP_SOUND_COUNT, -1);
+        } else {
+            rows_draw(HELP_ROWS, HELP_ROW_COUNT, -1);
+        }
         detected_line(detected, log_path);
     } else {
         meaning_page();
@@ -178,7 +186,7 @@ void help_rows_draw(const char *title, const HelpRow *rows, int count, const cha
     dim_under();
     window_draw(WIN_X0, WIN_Y0, WIN_X1, WIN_Y1, title, NULL);
     scr_put(31, WIN_Y1, " F1 or Esc closes ", role(R_WINDOWACCENT), role(R_WINDOW));
-    rows_draw(rows, count);
+    rows_draw(rows, count, -1);
     detected_line(detected, log_path);
 }
 

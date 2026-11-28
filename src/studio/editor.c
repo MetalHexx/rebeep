@@ -10,6 +10,7 @@
 #include "keys.h"
 #include "log.h"
 #include "opl.h"
+#include "profed.h"
 #include "roles.h"
 #include "undo.h"
 
@@ -20,6 +21,7 @@
 #define DEFAULT_KEY 12   /* the piano's C4 at the patch's octave 4 */
 #define OCTAVE_MAX 7
 #define RBP_EXT ".RBP"
+#define SOUND_PATH_LEN (LIB_DIR_LEN + 40)   /* a profile's folder, the sound's file name and its extension */
 #define PROMPT_BTNS 3   /* the unsaved-changes prompt's buttons: Save, Discard, Cancel */
 
 static Undo history;
@@ -497,8 +499,8 @@ int editor_event(Editor *e, unsigned event)
     case KID_BTAB: editor_op(e, (e->cur + e->n - 1) % e->n); break;
     case KID_PGUP: return EA_PREV;
     case KID_PGDN: return EA_NEXT;
-    case KID_BANK_PREV: return EA_BPREV;
-    case KID_BANK_NEXT: return EA_BNEXT;
+    case KID_BANK_PREV: return e->prof != NULL ? EA_NONE : EA_BPREV;
+    case KID_BANK_NEXT: return e->prof != NULL ? EA_NONE : EA_BNEXT;
     case KID_HELP: editor_help(e, 1); break;
     case KID_SAVE: return EA_SAVE;
     case KID_UNDO: editor_undo(e); break;
@@ -532,8 +534,8 @@ int editor_press(Editor *e, const SynthHit *h, int x)
     switch (h->kind) {
     case SH_PREV: return EA_PREV;
     case SH_NEXT: return EA_NEXT;
-    case SH_BPREV: return EA_BPREV;
-    case SH_BNEXT: return EA_BNEXT;
+    case SH_BPREV: return e->prof != NULL ? EA_NONE : EA_BPREV;
+    case SH_BNEXT: return e->prof != NULL ? EA_NONE : EA_BNEXT;
     case SH_HELP: editor_help(e, 1); break;
     case SH_VARIANT:
         if (e->fk == F_VARIANT) editor_change(e, 1, 0);
@@ -578,7 +580,8 @@ void editor_help(Editor *e, int page)
     e->help = page;
 }
 
-/* The message for a write or removal that failed, with the reason DOS gave. */
+/* The message for a write or removal that failed, with the reason DOS gave. `folder` is NULL for a file named by `name`
+   alone. */
 static void say_failed(Editor *e, const char *what, const char *folder, const char *name)
 {
     char text[sizeof e->msg];
@@ -587,7 +590,8 @@ static void say_failed(Editor *e, const char *what, const char *folder, const ch
     case DOS_WHY_FULL: editor_msg(e, "Disk full", R_WARNING); break;
     case DOS_WHY_PROTECTED: editor_msg(e, "Read-only disk", R_WARNING); break;
     default:
-        sprintf(text, "Can't %s %s\\%s" RBP_EXT, what, folder, name);
+        if (folder != NULL) sprintf(text, "Can't %s %s\\%s" RBP_EXT, what, folder, name);
+        else sprintf(text, "Can't %s %s" RBP_EXT, what, name);
         editor_msg(e, text, R_WARNING);
         break;
     }
@@ -834,15 +838,105 @@ int editor_dice(Editor *e, int mutate)
     return changed;
 }
 
+/* Profile mode: opens sound `n` of `pe`. The baseline is the sound's file, read first so that a failure leaves the editor
+   as it was; with `fresh` the profile's copy becomes the file's, clean (Discard). The sound opens dirty when the profile
+   holds it changed. */
+static int sound_open(Editor *e, ProfEd *pe, int n, int chip, int fresh)
+{
+    static char path[SOUND_PATH_LEN];
+    static Patch disk;
+    static Patch shown;
+    char err[40];
+
+    if (pe->factory) {
+        log_line("Cannot open sound %d: ReBeep's own profiles are copied first", n + 1);
+        return -1;
+    }
+    if (profed_sound_path(pe, n, path, sizeof path) != 0) {
+        log_line("Cannot open sound %d: the path is too long", n + 1);
+        return -1;
+    }
+    if (patch_read(path, &disk, err, sizeof err) != 0) {
+        log_line("Cannot open sound %d: %s", n + 1, err);
+        return -1;
+    }
+    if (fresh) profed_set_sound(pe, n, &disk, 0);
+    _fmemcpy(&shown, &pe->pr.sound[n].voice, sizeof shown);
+    editor_open(e, &shown, chip, n + 1, pe->pr.nsounds);
+    saved = disk;
+    if (!same_patch(&saved, &e->p)) {
+        undo_edit(&history, &saved, undo_key(e, F_OCTAVE), 0);
+        undo_break(&history);
+    }
+    e->dirty = pe->pr.sound[n].changed != 0 || !same_patch(&saved, &e->p);
+    e->prof = pe;
+    e->snd = n;
+    sprintf(e->spec, "%s\\%s", pe->from_folder, pe->from_name);
+    _fstrcpy(e->sound_name, pe->pr.sound[n].name);
+    strcpy(e->folder, pe->from_folder);
+    _fstrcpy(e->file, pe->pr.sound[n].patch);
+    pe->focus = PF_SOUNDS + n;
+    return 0;
+}
+
+int editor_open_sound(Editor *e, ProfEd *pe, int n, int chip)
+{
+    if (n < 0 || n >= pe->pr.nsounds) return -1;
+    return sound_open(e, pe, n, chip, 0);
+}
+
+/* Profile mode: writes the open sound to its own file in the profile's folder and hands it to the profile as saved. Returns
+   0, or -1 with the old file kept, the sound unsaved and the reason in the message area. */
+static int sound_save(Editor *e)
+{
+    static char path[SOUND_PATH_LEN];
+    char text[sizeof e->msg];
+
+    if (profed_sound_path(e->prof, e->snd, path, sizeof path) != 0 || patch_write(path, &e->p) != 0) {
+        say_failed(e, "write", NULL, e->file);
+        return -1;
+    }
+    profed_set_sound(e->prof, e->snd, &e->p, 0);
+    saved = e->p;
+    undo_break(&history);
+    e->dirty = 0;
+    sprintf(text, "Saved %s", e->sound_name);
+    editor_msg(e, text, R_TEXT);
+    return 0;
+}
+
+/* Profile mode: hands the open sound back to the profile as it stands, then goes to the Profile screen (1) or to the
+   previous or next sound, wrapping, without asking. The bank steps do nothing. A sound whose file cannot be read stays
+   open, with `err` set. */
+static int go_sound(Editor *e, int where, char *err, unsigned errlen)
+{
+    int count = e->prof->pr.nsounds;
+    int to;
+
+    err[0] = '\0';
+    editor_release(e);
+    profed_set_sound(e->prof, e->snd, &e->p, e->dirty);
+    if (where == EL_LIST) return 1;
+    if (count <= 1 || (where != EL_PREV && where != EL_NEXT)) return 0;
+    to = (e->snd + (where == EL_NEXT ? 1 : count - 1)) % count;
+    if (sound_open(e, e->prof, to, e->chip, 0) != 0) {
+        strncpy(err, "The sound's file cannot be read", errlen - 1);
+        err[errlen - 1] = '\0';
+    }
+    return 0;
+}
+
 /* Goes to the list, or to the previous or next patch in list order (on into the next bank, wrapping at the ends), or to
    the first patch of the previous or next bank, without asking. */
 static int go(Editor *e, const Library *lib, int where, char *err, unsigned errlen)
 {
-    int total = lib_count(lib);
+    int total;
     int first;
     int count;
     int i;
 
+    if (e->prof != NULL) return go_sound(e, where, err, errlen);
+    total = lib_count(lib);
     err[0] = '\0';
     editor_release(e);
     if (where == EL_LIST) return 1;
@@ -861,6 +955,7 @@ static int go(Editor *e, const Library *lib, int where, char *err, unsigned errl
 int editor_leave(Editor *e, const Library *lib, int where, char *err, unsigned errlen)
 {
     err[0] = '\0';
+    if (e->prof != NULL && (where == EL_BPREV || where == EL_BNEXT)) return 0;
     if (e->dirty) {
         editor_release(e);
         e->prompt = 1;
@@ -878,7 +973,8 @@ static int proceed(Editor *e, const Library *lib, int where, char *err, unsigned
     return where >= 0 ? go(e, lib, where, err, errlen) : 0;
 }
 
-/* Button n of the unsaved-changes prompt: Save opens the dialog for the same leave. */
+/* Button n of the unsaved-changes prompt: Save opens the dialog for the same leave (in profile mode it writes the sound
+   and goes on at once). */
 static int pick(Editor *e, Library *lib, int n, char *err, unsigned errlen)
 {
     int where = e->pend - 1;
@@ -886,9 +982,20 @@ static int pick(Editor *e, Library *lib, int n, char *err, unsigned errlen)
     e->prompt = 0;
     switch (n) {
     case 0:
-        dialog_open(e, lib);
-        return 0;
+        if (e->prof == NULL) {
+            dialog_open(e, lib);
+            return 0;
+        }
+        if (sound_save(e) != 0) {
+            e->pend = 0;
+            return 0;
+        }
+        return proceed(e, lib, where, err, errlen);
     case 1:
+        if (e->prof != NULL) {
+            sound_open(e, e->prof, e->snd, e->chip, 1);
+            return proceed(e, lib, where, err, errlen);
+        }
         if (e->pos < 1 || editor_load(e, lib, e->pos - 1, err, errlen) != 0) e->dirty = 0;
         err[0] = '\0';
         return proceed(e, lib, where, err, errlen);
@@ -934,7 +1041,10 @@ int editor_act(Editor *e, Library *lib, int act, char *err, unsigned errlen)
     case EA_NEXT: return editor_leave(e, lib, EL_NEXT, err, errlen);
     case EA_BPREV: return editor_leave(e, lib, EL_BPREV, err, errlen);
     case EA_BNEXT: return editor_leave(e, lib, EL_BNEXT, err, errlen);
-    case EA_SAVE: dialog_open(e, lib); break;
+    case EA_SAVE:
+        if (e->prof != NULL) sound_save(e);
+        else dialog_open(e, lib);
+        break;
     default:
         if (act >= EA_PICK) return pick(e, lib, act - EA_PICK, err, errlen);
         if (act >= EA_DLG_EDIT) return dialog_act(e, lib, act, err, errlen);

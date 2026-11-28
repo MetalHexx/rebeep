@@ -3,8 +3,10 @@
    Folder, Name and Title (never the piano), Folder's choices, taking a patch, the marks and the count, every save (in
    place, copy, move, ReBeep's own as a copy, the replace warning in both flows, a new folder, the list read again), each
    refusal, a failed write that keeps the old files, leaving with Save, Discard and Cancel, the prompts' lines and keys
-   (names at their limit too, drawn inside the window), a held Space, the help, and every Profiles and Profile binding documented by its help table. The factory files are checked
-   byte for byte after the writing cases. */
+   (names at their limit too, drawn inside the window), the Ctrl+E gate (ReBeep's profile, the player's with another sound or a
+   field unsaved, the sound itself carried in, and a Cancel, refusal or failed save dropping the edit), a held Space, the help,
+   and every Profiles and Profile binding documented by its help table. The factory files are checked byte for byte after the
+   writing cases. */
 #include <dos.h>
 #include <malloc.h>
 #include <stdio.h>
@@ -273,11 +275,17 @@ static int perform(int act)
 {
     int r = 0;
 
-    if (act == PA_BACK || act == PA_SAVE || act == PA_HELP || act >= PA_PICK) {
+    if (act == PA_BACK || act == PA_SAVE || act == PA_EDIT || act == PA_HELP || act >= PA_PICK) {
         r = profed_act(&pe, &pl, act, err, sizeof err);
         if (pe.relist) reread();
     }
     return r;
+}
+
+/* Ctrl+E: what the gate answers (PA_EDIT: the editor opens now, 0: a prompt came up or nothing happened). */
+static int edit(void)
+{
+    return perform(press_with(SC_CTRL, SC_E));
 }
 
 /* A key through the event and the action it returned. */
@@ -340,6 +348,13 @@ static int load_disk(const char *folder, const char *name)
 static int voice_is(int n, const Patch *want)
 {
     _fmemcpy(&got, &chk.sound[n].voice, sizeof got);
+    return patch_equal(&got, want);
+}
+
+/* Sound `n` as the screen holds it, not as the disk does. */
+static int voice_held(int n, const Patch *want)
+{
+    _fmemcpy(&got, &pe.pr.sound[n].voice, sizeof got);
     return patch_equal(&got, want);
 }
 
@@ -1138,6 +1153,173 @@ int main(void)
     t_check(pe.prompt == PP_LEAVE && says(0, ' ', "", "\"GPC\" is not saved."), "its line");
     t_checkl(go(SC_ENTER), 1, "Save copies it and leaves");
     t_check(dos_is_file(USER_DIR "\\GPC\\GPC.RBG") && factory_ok(), "a copy, ReBeep's own untouched");
+
+    t_case("Ctrl+E on ReBeep's profile: save your copy first");
+    fresh();
+    open_at("FACTORY", "GPC");
+    focus_on(PF_SOUNDS + 1);
+    t_checkl(edit(), 0, "the editor does not open yet");
+    t_check(pe.prompt == PP_FIRSTCOPY && pe.btn == 0 && pe.edit == 2, "the prompt is open, Save focused, the sound is pending");
+    t_check(strcmp(profed_prompt_title(&pe), "Save your copy first") == 0 && profed_buttons(&pe) == 2 &&
+            strcmp(profed_button(&pe, 0), "Save") == 0 && strcmp(profed_button(&pe, 1), "Cancel") == 0, "its title and buttons");
+    t_check(pe.nsay == 2 && says(0, ' ', "", "The patch editor changes only your own profiles.") &&
+            says(1, ' ', "", "Save your copy, USER\\GPC, first?"), "its lines name the copy, USER\\GPC");
+    t_check(pe.factory == 1 && strcmp(pe.pr.folder, "FACTORY") == 0 && !dos_is_dir(USER_DIR "\\GPC"), "nothing is changed or written");
+    t_checkl(go(SC_ESC), 0, "Cancel stays");
+    t_check(pe.prompt == PP_NONE && pe.edit == 0 && pe.factory == 1 && pe.changed == 0 && !dos_is_dir(USER_DIR "\\GPC"),
+            "the edit is dropped, ReBeep's profile untouched");
+    edit();
+    t_checkl(go(SC_C), 0, "C is Cancel");
+    t_check(pe.prompt == PP_NONE && pe.edit == 0, "and drops it as well");
+    edit();
+    t_checkl(go(SC_ENTER), PA_SAVED, "Save makes the copy and reports the save");
+    t_check(pe.edit == 2 && pe.prompt == PP_NONE && pe.saved == 1, "the edit is pending, nothing between");
+    t_check(pe.factory == 0 && strcmp(pe.from_folder, "USER") == 0 && strcmp(pe.from_name, "GPC") == 0 && profed_unsaved(&pe) == 0,
+            "the screen is now the copy, USER\\GPC");
+    t_check(plib_find(&pl, "USER", "GPC") >= 0 && strcmp(files_in(USER_DIR "\\GPC"), "ENGINE.RBP GPC.RBG SQUEAL.RBP") == 0,
+            "the profiles read again list it, with every file");
+    t_check(factory_ok(), "ReBeep's GPC is byte for byte as it was");
+
+    t_case("Ctrl+E on ReBeep's profile: a taken copy, and the fields as they stand");
+    open_at("FACTORY", "GPC");
+    focus_on(PF_SOUNDS);
+    t_checkl(edit(), 0, "asks first");
+    t_checkl(go(SC_ENTER), 0, "Save finds USER\\GPC taken");
+    t_check(pe.prompt == PP_REPLACE && pe.edit == 1 && says(1, '!', "Replaces:", "USER\\GPC, your earlier copy"),
+            "the replace warning, the edit still pending");
+    t_checkl(go(SC_ESC), 0, "Cancel");
+    t_check(pe.prompt == PP_NONE && pe.edit == 0 && pe.factory == 1, "the edit is dropped");
+    edit();
+    go(SC_ENTER);
+    t_checkl(go(SC_ENTER), PA_SAVED, "Save replaces");
+    t_check(pe.edit == 1 && pe.prompt == PP_NONE, "and the edit goes ahead");
+    open_at("FACTORY", "GPC");
+    focus_on(PF_NAME);
+    clear_field();
+    type("gpcx");
+    focus_on(PF_SOUNDS);
+    edit();
+    t_check(pe.prompt == PP_FIRSTCOPY && says(1, ' ', "", "Save your copy, USER\\GPCX, first?"), "the copy is where the fields say");
+    t_checkl(go(SC_ENTER), PA_SAVED, "copied");
+    t_check(dos_is_file(USER_DIR "\\GPCX\\GPCX.RBG") && pe.edit == 1 && factory_ok(), "to USER\\GPCX, FACTORY never written");
+    fresh();
+    open_at("FACTORY", "GPC");
+    profed_take(&pe, 0, &chosen);
+    edit();
+    t_check(pe.prompt == PP_FIRSTCOPY, "a change on ReBeep's profile still asks for the copy");
+    go(SC_ENTER);
+    t_checkl(load_disk("USER", "GPC"), 0, err);
+    t_check(voice_is(0, &chosen) && pe.pr.sound[0].changed == 0, "the sound's change goes into the copy, saved");
+
+    t_case("Ctrl+E on the player's profile: nothing else unsaved opens the editor");
+    fresh();
+    open_at("USER", "GPC2");
+    t_checkl(edit(), PA_EDIT, "it opens now");
+    t_check(pe.edit == 1 && pe.prompt == PP_NONE && profed_unsaved(&pe) == 0, "on the first sound, with nothing asked");
+    pe.edit = 0;
+    profed_take(&pe, 0, &chosen);
+    t_checkl(edit(), PA_EDIT, "with only that sound changed it opens too");
+    t_check(pe.edit == 1 && pe.pr.sound[0].changed == 1 && voice_held(0, &chosen) && !pe.saved,
+            "its change is carried in, still unsaved, nothing written");
+    pe.edit = 0;
+    focus_on(PF_SOUNDS + 1);
+    t_checkl(edit(), 0, "another sound changed: it asks");
+    t_check(pe.prompt == PP_FIRSTSAVE && pe.btn == 0 && pe.edit == 2, "Save focused, Squeal pending");
+    t_check(strcmp(profed_prompt_title(&pe), "Unsaved changes") == 0 && profed_buttons(&pe) == 2 &&
+            strcmp(profed_button(&pe, 1), "Cancel") == 0, "its title and buttons: no Discard");
+    t_check(pe.nsay == 2 && says(0, ' ', "", "\"Engine\" is not saved.") && says(1, ' ', "", "Save GPC2 first, then edit Squeal?"),
+            "it names the one other sound, and the profile");
+    t_checkl(go(SC_ESC), 0, "Cancel");
+    t_check(pe.edit == 0 && pe.prompt == PP_NONE && pe.pr.sound[0].changed == 1 && !pe.saved, "drops the edit and writes nothing");
+    edit();
+    t_checkl(go(SC_ENTER), PA_SAVED, "Save saves the profile");
+    t_check(pe.edit == 2 && profed_unsaved(&pe) == 0, "the edit is pending, nothing is left unsaved");
+    t_checkl(load_disk("USER", "GPC2"), 0, err);
+    t_check(voice_is(0, &chosen), "the other sound is on disk");
+
+    t_case("Ctrl+E on the player's profile: a field, or several sounds, name the profile");
+    fresh();
+    open_at("USER", "GPC2");
+    focus_on(PF_TITLE);
+    type("!");
+    focus_on(PF_SOUNDS);
+    t_checkl(edit(), 0, "a changed field asks");
+    t_check(pe.prompt == PP_FIRSTSAVE && says(0, ' ', "", "\"GPC2\" is not saved.") &&
+            says(1, ' ', "", "Save GPC2 first, then edit Engine?"), "it names the profile");
+    go(SC_ESC);
+    profed_take(&pe, 1, &chosen);
+    edit();
+    t_check(pe.prompt == PP_FIRSTSAVE && says(0, ' ', "", "\"GPC2\" is not saved."), "a field and a sound: the profile");
+    t_checkl(go(SC_ENTER), PA_SAVED, "Save");
+    t_check(pe.edit == 1 && profed_unsaved(&pe) == 0, "the edit is pending");
+    open_at("USER", "GPC2");
+    focus_on(PF_NAME);
+    type("y");
+    focus_on(PF_SOUNDS);
+    edit();
+    t_checkl(go(SC_ENTER), 0, "a new Name goes on to Copy or move?");
+    t_check(pe.prompt == PP_COPYMOVE && pe.edit == 1, "the edit still pending");
+    t_checkl(go(SC_ESC), 0, "Cancel");
+    t_check(pe.edit == 0 && pe.prompt == PP_NONE && !dos_is_dir(USER_DIR "\\GPC2Y"), "drops the edit, nothing written");
+    edit();
+    go(SC_ENTER);
+    t_checkl(go(SC_ENTER), PA_SAVED, "Copy saves");
+    t_check(pe.edit == 1 && dos_is_file(USER_DIR "\\GPC2Y\\GPC2Y.RBG") && strcmp(pe.from_name, "GPC2Y") == 0,
+            "and the edit goes ahead on the copy");
+
+    t_case("Ctrl+E: a refused or failed save drops the edit");
+    fresh();
+    open_at("USER", "GPC2");
+    focus_on(PF_NAME);
+    clear_field();
+    focus_on(PF_SOUNDS);
+    edit();
+    t_checkl(go(SC_ENTER), 0, "a refused save");
+    t_check(pe.edit == 0 && pe.prompt == PP_NONE && pe.msgRole == R_WARNING && has("Name"), "drops it, with the reason");
+    open_at("USER", "GPC2");
+    focus_on(PF_TITLE);
+    type("!");
+    focus_on(PF_SOUNDS);
+    put_text(USER_DIR "\\GPC2\\GPC2.$$$", "in the way");
+    _dos_setfileattr(USER_DIR "\\GPC2\\GPC2.$$$", _A_RDONLY);
+    edit();
+    t_checkl(go(SC_ENTER), 0, "a failed write");
+    t_check(pe.edit == 0 && pe.prompt == PP_NONE && pe.msgRole == R_WARNING && profed_unsaved(&pe) == 1, "drops it, the change kept");
+    _dos_setfileattr(USER_DIR "\\GPC2\\GPC2.$$$", _A_NORMAL);
+
+    t_case("Ctrl+E: the prompts' lines at their limit are said whole and drawn inside the frame");
+    fresh();
+    profile(PROFS "\\HEXXHEXX", "GPCGPC00", "Long names", 0, 6);
+    open_at("HEXXHEXX", "GPCGPC00");
+    _fstrcpy(pe.pr.sound[0].name, "Fourteen chars");
+    focus_on(PF_TITLE);
+    type("!");
+    focus_on(PF_SOUNDS);
+    edit();
+    t_check(pe.prompt == PP_FIRSTSAVE && says(0, ' ', "", "\"GPCGPC00\" is not saved.") &&
+            says(1, ' ', "", "Save GPCGPC00 first, then edit Fourteen chars?"), "whole");
+    video_fill(0, 0, VIDEO_COLS, VIDEO_ROWS, ' ', 0x07);
+    prompt_draw(&pe);
+    r = last_bar(10);
+    t_check(r > 0 && r + 1 < VIDEO_COLS && last_bar(9) == r && last_bar(11) == r, "the frame is whole beside each line");
+    for (i = 0; i < pe.nsay; i++) {
+        int at = find_on_row(10 + i, pe.say[i].value);
+
+        t_check(at >= 0 && at + (int)strlen(pe.say[i].value) < r, "a line is drawn whole, inside the frame");
+    }
+    i = find_on_row(13, "ancel");
+    t_check(i >= 0 && prompt_hit(&pe, i, 13) == 1 && prompt_hit(&pe, r, 10) == 2 && prompt_hit(&pe, r + 1, 10) == -1,
+            "Cancel's button and the window's edge are where they are drawn");
+    go(SC_ESC);
+    open_at("FACTORY", "GPC");
+    focus_on(PF_SOUNDS);
+    edit();
+    video_fill(0, 0, VIDEO_COLS, VIDEO_ROWS, ' ', 0x07);
+    prompt_draw(&pe);
+    t_check(find_on_row(10, "The patch editor changes only your own profiles.") > 0 &&
+            find_on_row(11, "Save your copy, USER\\GPC, first?") > 0 && find_on_row(8, " Save your copy first ") > 0,
+            "ReBeep's: the lines and the title are drawn");
+    go(SC_ESC);
 
     t_case("the mouse: fields, arrows, sounds, and a prompt's buttons");
     fresh();
