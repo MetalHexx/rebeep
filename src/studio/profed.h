@@ -10,6 +10,7 @@
 
 enum { PF_FOLDER, PF_NAME, PF_TITLE, PF_SOUNDS };         /* focus; PF_SOUNDS + n is sound n */
 enum { PFC_FOLDER = 1, PFC_NAME = 2, PFC_TITLE = 4 };      /* changed fields */
+enum { PICK_FACTORY = -1 };                                /* folder_pick while Folder reads FACTORY */
 enum { PP_NONE, PP_LEAVE, PP_COPYMOVE, PP_REPLACE, PP_FIRSTCOPY, PP_FIRSTSAVE };   /* the prompt open */
 
 typedef struct ProfEd {
@@ -18,7 +19,7 @@ typedef struct ProfEd {
     char from_title[PROF_TITLE_LEN + 1];   /* its Title as read (or last saved), the mark's comparison */
     int factory;                        /* from_folder is FACTORY */
     int focus; unsigned changed;        /* PF_*, PFC_* */
-    int folder_pick;                    /* Folder's choice: 0 USER, then pl->folders (1 to nfolders), then a new folder */
+    int folder_pick;                    /* Folder's choice: PICK_FACTORY, 0 USER, then pl->folders (1 to nfolders), then a new folder */
     const ProfLib *pl;                  /* the list profed_open was given: plib_dir and Folder's choices */
     char newfolder[9];                  /* a new folder's name, typed on Folder */
     int prompt, btn, pend;              /* PP_*, its focused button, the action it guards plus 1 */
@@ -54,7 +55,7 @@ int profed_open(ProfEd *pe, const ProfLib *pl, int i, char *err, unsigned errlen
 
 /* One kbd event (INT 09h make or break) through the table: Ctrl, Alt and Shift as the stream said. While the help or a
    prompt is open it takes the keys alone. Up and Down move Folder, Name, Title, the sounds; Left and Right on Folder
-   step its choices; a typed character or Backspace edits Name, Title or a new Folder (typing wins: Space types a space on
+   step its choices (ReBeep's own profile also offers FACTORY, ahead of USER, while Name, Title and every sound are as the file has them); a typed character or Backspace edits Name, Title or a new Folder (typing wins: Space types a space on
    Title and does nothing on Name or Folder); Enter on a sound is PA_CHOOSE, Space PA_PLAY (once per press: a typematic
    repeat of a held Space is PA_NONE), Ctrl+E PA_EDIT, Ctrl+S PA_SAVE, Esc PA_BACK, F1 PA_HELP. The piano is the screen loop's, and plays only while !profed_typing(pe) and no Ctrl or
    Alt is held (pe->mods). Returns a PA_*. */
@@ -80,7 +81,7 @@ int profed_typing(const ProfEd *pe);
    PA_EDIT (the sound with the focus) is the gate to the patch editor, which changes only the player's own profiles. It sets
    `edit` and returns PA_EDIT when the editor may open now: the player's profile with nothing unsaved but the sound itself
    (that change goes into the editor with it). Otherwise it opens a prompt and returns 0: ReBeep's own profile gets
-   PP_FIRSTCOPY (Save applies the first-change rule, Folder becomes USER, and saves the copy as Ctrl+S does, replace
+   PP_FIRSTCOPY (Save moves Folder to USER if it reads FACTORY, and saves the copy as Ctrl+S does, replace
    warning included), the player's with another sound or a field changed gets PP_FIRSTSAVE (Save runs the save flow,
    Copy or move included). A save the gate asked for that succeeds returns PA_SAVED and leaves `edit` set: the loop reads
    the profiles again, then opens the editor. Cancel and a refused or failed save clear `edit`. */
@@ -97,7 +98,7 @@ void profed_set_sound(ProfEd *pe, int n, const Patch *p, int changed);
 /* Takes the patch `p` into sound `n`: both variants, has4 and octave, keeping the voice's own file name. The sound is
    marked changed only when the voice differs from that sound as saved (patch_equal against its file, re-read from
    profed_sound_path; one that cannot be read counts as different), and is clean when it does not. On ReBeep's own
-   profile only a take that changes something is its first change (Folder moves to USER); one that leaves everything as it
+   profile only a take that changes something is a change (Folder moves from FACTORY to USER); one that leaves everything as it
    was changes no mark and leaves Folder alone. Ignored for an `n` out of range. */
 void profed_take(ProfEd *pe, int n, const Patch *p);
 

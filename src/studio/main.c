@@ -631,6 +631,12 @@ static void profile_play(const ProfEd *pe, int n)
     preview_start(&sound_voice, pe->pr.sound[n].pitch, bios_ticks());
 }
 
+/* Is the focus on a sound? */
+static int on_sound(const ProfEd *pe)
+{
+    return pe->focus >= PF_SOUNDS && pe->focus - PF_SOUNDS < pe->pr.nsounds;
+}
+
 /* A piano key down on the Profile screen: sound `n`'s voice played from KB_LOW as the editor plays a patch's. `held` has a
    bit for each key down. */
 static void profile_key_down(const ProfEd *pe, int n, int key, unsigned long *held)
@@ -707,7 +713,8 @@ static int profile_step(int act)
 
 /* The Profile screen of entry *sel of the list: the keys and the mouse edit its fields and sounds, Space and the piano play
    the sound selected, Ctrl+S saves, Ctrl+E opens the patch editor on it (once the profile is saved where the gate asks it to
-   be), Esc goes back (asking first with changes not saved). Returns 0, or -1 with the reason
+   be), Esc goes back (asking first with changes not saved). Each sound plays at its game pitch as the screen opens and as a
+   key or a click moves the selection to it. Returns 0, or -1 with the reason
    in `err` when the profile will not open; the screen is then never entered. After a save the profiles are read again at
    once and *sel follows the saved profile, which may have a new folder or name. Redraws only after a key or a click. */
 static int run_profile(int *sel, char *err, unsigned errlen)
@@ -715,6 +722,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
     unsigned long held = 0;   /* the piano keys down */
     int back = 0;
     int redraw = 1;
+    int moved;   /* the selection moved to a sound that has not played yet */
     int was_down;
     int last_hit = -1;
     unsigned long last_click = 0;
@@ -727,6 +735,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
     key_pressed();
     prof_ed.mods = key_mods();
     was_down = mouse_read(&mx, &my) & 1;
+    moved = on_sound(&prof_ed);
 
     while (!back) {
         unsigned event;
@@ -748,6 +757,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
                 profile_key_down(&prof_ed, prof_ed.focus - PF_SOUNDS, piano, &held);
             }
             if (prof_ed.focus != focus || (act != PA_NONE && act != PA_PLAY)) preview_stop();
+            if (prof_ed.focus != focus) moved = on_sound(&prof_ed);
             if (act == PA_CHOOSE) chose = prof_ed.focus - PF_SOUNDS;
             else back = profile_step(act);
         }
@@ -774,11 +784,13 @@ static int run_profile(int *sel, char *err, unsigned errlen)
                     last_hit = -1;
                 }
                 if (prof_ed.focus != focus || act != PA_NONE) preview_stop();
+                if (prof_ed.focus != focus) moved = on_sound(&prof_ed);
                 back = profile_step(act);
             }
         }
         was_down = down;
 
+        if (chose >= 0 || back) moved = 0;
         if (chose >= 0 && !back) {
             preview_stop();
             run_choose(&prof_ed, chose);
@@ -786,6 +798,7 @@ static int run_profile(int *sel, char *err, unsigned errlen)
             redraw = 1;
         }
         if (edit_ready() && !back) {
+            moved = 0;
             profile_edit(&held);
             was_down = mouse_read(&mx, &my) & 1;
             redraw = 1;
@@ -795,6 +808,12 @@ static int run_profile(int *sel, char *err, unsigned errlen)
             if (prof_ed.help) profile_help(what, detect.log_path);
             scr_flush();
             redraw = 0;
+        }
+        if (moved && !back) {
+            moved = 0;
+            if (held != 0) opl_all_off();
+            held = 0;
+            if (on_sound(&prof_ed)) profile_play(&prof_ed, prof_ed.focus - PF_SOUNDS);
         }
         preview_poll(bios_ticks());
     }

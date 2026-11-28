@@ -96,14 +96,33 @@ static void marks(ProfEd *pe)
                   (strcmp(title, pe->from_title) != 0 ? PFC_TITLE : 0);
 }
 
-/* After any change: ReBeep's own profile is only ever saved as a copy, so its first change moves Folder to USER. */
+static int reads_factory(const ProfEd *pe)
+{
+    return pe->factory && strcmp(pe->pr.folder, FACTORY_FOLDER) == 0;
+}
+
+/* Is anything but Folder changed: Name, Title or a sound? */
+static int others_changed(const ProfEd *pe)
+{
+    int i;
+
+    if (pe->changed & (PFC_NAME | PFC_TITLE)) return 1;
+    for (i = 0; i < pe->pr.nsounds; i++) {
+        if (pe->pr.sound[i].changed) return 1;
+    }
+    return 0;
+}
+
+/* After any change: ReBeep's own profile is only ever saved as a copy, so a change to Name, Title or a sound moves Folder
+   off FACTORY to USER. */
 static void edited(ProfEd *pe)
 {
-    if (pe->factory && strcmp(pe->pr.folder, FACTORY_FOLDER) == 0) {
+    marks(pe);
+    if (reads_factory(pe) && others_changed(pe)) {
         strcpy(pe->pr.folder, USER_FOLDER);
         pe->folder_pick = 0;
+        marks(pe);
     }
-    marks(pe);
 }
 
 static int folder_count(const ProfEd *pe)
@@ -122,7 +141,11 @@ static void find_pick(ProfEd *pe)
     int k;
 
     pe->folder_pick = 0;
-    if (pe->factory || strcmp(pe->pr.folder, USER_FOLDER) == 0) return;
+    if (pe->factory && strcmp(pe->pr.folder, FACTORY_FOLDER) == 0) {
+        pe->folder_pick = PICK_FACTORY;
+        return;
+    }
+    if (strcmp(pe->pr.folder, USER_FOLDER) == 0) return;
     for (k = 0; k < folder_count(pe); k++) {
         if (_fstrcmp(pe->pl->folders[k], pe->pr.folder) == 0) {
             pe->folder_pick = k + 1;
@@ -152,10 +175,19 @@ static void pick_folder(ProfEd *pe, int pick)
     else _fstrcpy(pe->pr.folder, pe->pl->folders[pick - 1]);
 }
 
-/* Left or Right on Folder. ReBeep's own profile has no choice but to become a copy: its first step lands on USER. */
+/* Left or Right on Folder. ReBeep's own profile offers FACTORY ahead of USER while only Folder differs from the file. */
 static void folder_step(ProfEd *pe, int d)
 {
-    if (!(pe->factory && strcmp(pe->pr.folder, FACTORY_FOLDER) == 0)) pick_folder(pe, pe->folder_pick + d);
+    int lo = reads_factory(pe) || (pe->factory && !others_changed(pe)) ? PICK_FACTORY : 0;
+    int n = folder_count(pe) + 2 - lo;
+    int pick = lo + ((pe->folder_pick - lo + d) % n + n) % n;
+
+    if (pick == PICK_FACTORY) {
+        strcpy(pe->pr.folder, FACTORY_FOLDER);
+        pe->folder_pick = PICK_FACTORY;
+    } else {
+        pick_folder(pe, pick);
+    }
     edited(pe);
 }
 
@@ -682,7 +714,11 @@ static int pick(ProfEd *pe, const ProfLib *pl, int n, char *err, unsigned errlen
         return save_target(pe, pl, err, errlen);
     case PP_FIRSTCOPY:
         close_prompt(pe);
-        edited(pe);
+        if (reads_factory(pe)) {
+            strcpy(pe->pr.folder, USER_FOLDER);
+            pe->folder_pick = 0;
+        }
+        marks(pe);
         return save_begin(pe, pl, PA_EDIT + 1, err, errlen);
     case PP_FIRSTSAVE:
         close_prompt(pe);

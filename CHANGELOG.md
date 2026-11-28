@@ -9,6 +9,9 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 - **Game Profiles in ReBeep Studio:** open a profile from the main menu to hear its sounds, choose
   their patches, edit them, and save a copy of your own
   ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
+- **The Profile screen plays as you move:** each sound plays as the screen opens and as you move to
+  it, and ReBeep's own profile can be set back to `FACTORY` until something changes
+  ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
 - **The patch list plays as you move:** each patch sounds as you move to it
   ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
 - **A copy remembers the profile it came from:** choosing a patch for one of its sounds also lists

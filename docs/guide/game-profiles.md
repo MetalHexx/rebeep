@@ -27,13 +27,17 @@ It shows one profile.
 
 - **Folder, Name and Title** are fields at the top. Up and Down move between them and the sounds.
   Type a Name or Title in place; on Folder, Left and Right pick `USER`, a folder you have, or a new
-  one you type.
+  one you type. On a profile that comes with ReBeep, `FACTORY` is a choice too, while nothing but
+  Folder differs from the file: it leaves the profile unchanged, so Esc leaves without asking. Change
+  a Name, Title or sound and `FACTORY` goes; change it back and `FACTORY` returns, though Folder stays
+  where it is until you move it.
 - **`To load:`** under the path shows the line that loads the profile as it is saved, such as
   `REBEEP /G:USER\GPC2`. It changes after a save, not as you type. The prompt on Ctrl+S shows the
   line for the new Folder and Name before you press Enter.
 - **The sounds** are the profile's parts, each with when it plays: for `GPC`, the intro music, the
   menus, the engine, the start lights and the squeal.
-- **Space** plays the selected sound at the pitch the game plays it. The keyboard is a piano, as in
+- **Sounds play as you move.** The screen plays the selected sound at the pitch the game plays it as
+  it opens and each time Up, Down or a click moves to another sound. **Space** plays it again. The keyboard is a piano, as in
   the patch editor. While Name or Title takes your typing, the keys type.
 - A `*` marks what is changed and not saved yet: a field, a sound, and the count at the top right.
 

@@ -97,7 +97,7 @@ F1 shows these on screen, over the synth screen. Esc closes it.
 | Ctrl+Up, Ctrl+Down | The patch's octave, up or down. The piano follows it, and so does the patch in a game |
 | Ctrl+S | [Save](#saving): save the patch, or a copy of it |
 | Ctrl+E | On the [Profile screen](game-profiles.md#the-profile-screen), open this editor on the selected sound |
-| Space | On the Profile screen, hear the selected sound at the game's pitch |
+| Space | On the Profile screen, hear the selected sound at the game's pitch (it also plays as the selection moves to it) |
 | F12 | Random: a new sound for the voice on screen, played on your last piano key while you hold F12 |
 | F11 | Mutate: change a few values of the voice on screen a little, played the same way |
 | Ctrl+Z, Ctrl+Y | Undo, redo. Holding a key on a bar counts as one undo step |
