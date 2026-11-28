@@ -11,6 +11,9 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
   ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
 - **The patch list plays as you move:** each patch sounds as you move to it
   ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
+- **A copy remembers the profile it came from:** choosing a patch for one of its sounds also lists
+  that profile's own sounds, first, so you can put one back as it shipped without discarding the rest
+  of your edit ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#choose-a-patch)).
 - **`[SOUND]` in profiles:** a profile can name each of its sounds and say when it plays, which
   the studio shows ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#sound)).
 

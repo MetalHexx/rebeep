@@ -236,6 +236,8 @@ static int take_key(Profile *pr, int sec, Text ks, Text ke, Text vs, Text ve, in
                 return fail(err, errlen, line, "[PROFILE] NAME is not 1 to %d characters", PROF_TITLE_LEN);
             }
             copy_text(vs, ve, pr->title);
+        } else if (span_is(ks, ke, "ORIGIN")) {
+            if (pr->origin[0] == '\0' && !patch_name(vs, ve, pr->origin)) pr->origin[0] = '\0';
         } else if (span_is(ks, ke, "DEFAULT")) {
             return add_played(vs, ve, line, err, errlen);
         }
@@ -324,6 +326,7 @@ int prof_parse(const char __far *text, unsigned len, Profile *pr, char *err, uns
     if (len > PROF_FILE_MAX) return fail(err, errlen, 0, "file is over %d bytes", PROF_FILE_MAX);
     pr->nsounds = 0;
     pr->title[0] = '\0';
+    pr->origin[0] = '\0';
     ps.nplayed = 0;
     ps.in_sound = 0;
 

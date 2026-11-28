@@ -196,7 +196,9 @@ copy, which you load as /G:USER\GPC:
   MD C:\REBEEP\PROFILES\USER\GPC
   COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\USER\GPC
 
-Or make the copy in ReBeep Studio: see Game Profiles in section 5.
+Or make the copy in ReBeep Studio: see Game Profiles in section 5. Either
+way the copy keeps the ORIGIN=GPC line of its .RBG file, which lets the
+studio offer GPC's own sounds when you choose a patch: leave it in.
 
 A profile you write goes in its own folder in PROFILES\USER, such as
 PROFILES\USER\MYGAME, loaded as /G:USER\MYGAME. Its text file looks like

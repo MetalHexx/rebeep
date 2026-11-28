@@ -333,6 +333,32 @@ int main(void)
     t_checkl(parse("[PROFILE]\r\n[RULE]\r\nNAME=Rule\r\nSTEP=NOTE\r\nPATCH=A\r\n"), 0, "a rule's NAME is not the title");
     t_check(pr.title[0] == '\0', "so the title is empty");
 
+    t_case("[PROFILE] ORIGIN=");
+    t_checkl(prof_load(&other, GPC_DIR, "FACTORY", "GPC", err, sizeof err), 0, err);
+    t_check(strcmp(other.origin, "GPC") == 0, "the staged factory GPC names itself");
+    t_checkl(parse("[PROFILE]\r\nORIGIN=gpc\r\n"), 0, "a name in any case");
+    t_check(strcmp(pr.origin, "GPC") == 0, "is read upper case");
+    t_checkl(parse("[PROFILE]\r\n  origin  =  A_1-b  \r\n"), 0, "key case and spaces");
+    t_check(strcmp(pr.origin, "A_1-B") == 0, pr.origin);
+    t_checkl(parse("[PROFILE]\r\nORIGIN=ABCDEFGH\r\n"), 0, "eight characters");
+    t_check(strcmp(pr.origin, "ABCDEFGH") == 0, "are kept whole");
+    t_checkl(parse("[PROFILE]\r\nFORMAT=1\r\n"), 0, "no line");
+    t_check(pr.origin[0] == '\0', "is no origin: cleared on each parse");
+    for (i = 0; i < 8; i++) {
+        static const char *const bad[] = {"", "ABCDEFGHI", "12", "A B", "..\\X", "GPC\\X", "A.B", "G*"};
+
+        sprintf(buf, "[PROFILE]\r\nORIGIN=%s\r\nDEFAULT=A\r\n", bad[i]);
+        sprintf(line, "ORIGIN=%s is ignored, never a refusal", bad[i]);
+        t_check(parse(buf) == 0 && pr.origin[0] == '\0' && pr.nsounds == 1, line);
+    }
+    t_checkl(parse("[PROFILE]\r\nORIGIN=BAD NAME\r\nORIGIN=one\r\nORIGIN=two\r\n"), 0, "a bad line, then two good ones");
+    t_check(strcmp(pr.origin, "ONE") == 0, "the first valid line wins");
+    t_checkl(parse("[PROFILE]\r\nFORMAT=1\r\n[RULE]\r\nORIGIN=GPC\r\nSTEP=NOTE\r\nPATCH=A\r\n"), 0, "in a rule");
+    t_check(pr.origin[0] == '\0', "it is no origin: only [PROFILE] says where a profile came from");
+    t_check(roundtrip("[PROFILE]\r\nFORMAT=1\r\nORIGIN=GPC\r\nNAME=Copy\r\nDEFAULT=A\r\n"), "prof_format keeps the line");
+    strcpy(pr.title, "Retitled");
+    t_check(format() > 0 && strstr(got, "ORIGIN=GPC\r\n") != NULL, "and a new Title keeps it");
+
     t_case("the file limit");
     strcpy(buf, "[PROFILE]\r\nFORMAT=1\r\n; ");
     n = (long)strlen(buf);
@@ -440,6 +466,7 @@ int main(void)
     t_checkl(prof_load(&other, "PRFTREE\\GPC", "USER", "GPC", err, sizeof err), 0, err);
     t_check(strcmp(other.title, "My Grand Prix") == 0, other.title);
     t_check(patch_equal(voice_of(&other, 2, &voice_a), voice_of(&pr, 2, &voice_b)), "the edited voice reads back");
+    t_check(strcmp(other.origin, "GPC") == 0, "ORIGIN= is still there after a save");
     t_checkl(other.nsounds, 6, "the sounds are the same");
     t_check(_fstrcmp(other.sound[2].name, "Engine") == 0 && other.sound[2].pitch == 0xC22E, "with their names and pitches");
 
@@ -486,6 +513,9 @@ int main(void)
     pr.sound[0].changed = 1;
     t_checkl(prof_write(&pr, "PRFTREE\\GPC2"), 0, "write");
     t_check(dos_is_file("PRFTREE\\GPC2\\GPC2.RBG") && dos_is_file("PRFTREE\\GPC2\\INTRO.RBP"), "GPC2.RBG and the changed sound");
+    m = slurp("PRFTREE\\GPC2\\GPC2.RBG", got, sizeof got - 1);
+    got[m] = '\0';
+    t_check(strstr(got, "\r\nORIGIN=GPC\r\n") != NULL, "the copy keeps ORIGIN=");
     t_check(!dos_is_file("PRFTREE\\GPC2\\GPC.RBG") && !dos_is_file("PRFTREE\\GPC2\\MENU.RBP"), "nothing else");
 
     t_case("prof_write refuses before writing anything");

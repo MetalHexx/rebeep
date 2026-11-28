@@ -28,6 +28,7 @@ typedef struct {
 typedef struct {
     char folder[9], name[9];         /* where it was read from: "FACTORY" "GPC", "USER" "GPC2" */
     char title[PROF_TITLE_LEN + 1];  /* [PROFILE] NAME=, or "" when the file has none */
+    char origin[9];                  /* [PROFILE] ORIGIN=: the factory profile this one started from, upper case; "" for none */
     int nsounds;                     /* in screen order: the [SOUND]s in file order, then the rest */
     Sound __far *sound;              /* PROF_SOUNDS of them, _fmalloc'ed by prof_init: the voices are far */
     char __far *text;                /* the file as read, for the writer (PROF_FILE_MAX + 1) */
@@ -48,7 +49,9 @@ int prof_init(Profile *pr);
    upper case and without repeats, first seen first; more than PROF_SOUNDS, or a file over PROF_FILE_MAX, is refused.
    [SOUND] sections: PATCH= (required, a patch the profile plays, once), NAME= (1 to 14 characters; absent: the file
    name), DESCRIPTION= (at most 53), PITCH= (a count as ReBeep's profile reader takes one: decimal, or hex with a
-   trailing H, 1 to 65535; absent: 0). Each patch has at most one [SOUND]. */
+   trailing H, 1 to 65535; absent: 0). Each patch has at most one [SOUND].
+   [PROFILE] ORIGIN= (a name, in any case) is read into `origin`, cleared on every parse: the first value that passes
+   name_valid wins, any other is ignored, and none is ever a reason to refuse the profile. */
 int prof_parse(const char __far *text, unsigned len, Profile *pr, char *err, unsigned errlen);
 
 /* Reads <dir>\<name>.RBG into `pr` and parses it, then each sound's <dir>\<PATCH>.RBP into its voice. `dir` is the

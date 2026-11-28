@@ -11,6 +11,7 @@
 #include "../../src/studio/dos.h"
 #include "../../src/studio/library.h"
 #include "../../src/studio/log.h"
+#include "../../src/studio/origin.h"
 #include "../../src/studio/patch.h"
 #include "../../src/studio/profile.h"
 #include "../../src/studio/proflib.h"
@@ -22,12 +23,18 @@
 #define PROFILES ROOT "PROFILES"
 #define LOG_PATH "PRLTREE.LOG"
 #define BIG_LOG "PRBIG.LOG"
+#define ORIGIN_LOG "PRLORG.LOG"
 #define MADE_MAX 400
 
 static ProfLib pl;
 static ProfLib other;
 static ProfLib sample;
 static Library mirror;
+static Library patches;   /* the patch list the origin bank joins */
+static Library full;
+static Entry before[3];   /* the patch list's entries and their paths before the bank */
+static char before_path[3][100];
+static char label[LIB_LABEL_LEN];
 static Profile pr;
 static Patch patch;
 static char err[80];
@@ -135,6 +142,13 @@ static int at(const ProfLib *l, int i, const char *folder, const char *name, con
     return e != NULL && _fstrcmp(e->folder, folder) == 0 && _fstrcmp(e->name, name) == 0 && _fstrcmp(e->title, title) == 0;
 }
 
+static int entry_is(const Library *l, int i, const char *folder, const char *name)
+{
+    const Entry __far *e = lib_entry(l, i);
+
+    return e != NULL && _fstrcmp(e->folder, folder) == 0 && _fstrcmp(e->name, name) == 0;
+}
+
 /* Four profiles in three folders, as the Profiles list's sample shows them, with no disk: FACTORY, USER (two) and HEXX. */
 static void fill_sample(ProfLib *l)
 {
@@ -227,6 +241,8 @@ int main(void)
     int k;
     int first;
     int count;
+    int cap;
+    int ok;
 
     made = _fmalloc(MADE_MAX * sizeof made[0]);
 
@@ -496,6 +512,125 @@ int main(void)
         dos_remove_dir(dirbuf);
     }
     remove(BIG_LOG);
+
+    t_case("the origin bank: a factory profile's sounds first in the patch list, and gone again");
+    make_dir(FACTORY_PROFILES "\\DELTA");
+    put_text(FACTORY_PROFILES "\\DELTA\\DELTA.RBG",
+             "[PROFILE]\r\nFORMAT=1\r\nORIGIN=DELTA\r\nNAME=Delta\r\nDEFAULT=LEAD\r\n[RULE]\r\nSTEP=NOTE\r\nPATCH=BASS\r\n"
+             "[SOUND]\r\nPATCH=BASS\r\nNAME=Bass line\r\n[SOUND]\r\nPATCH=LEAD\r\nNAME=Lead\r\nPITCH=100\r\n");
+    memset(&patch, 0, sizeof patch);
+    patch.octave = 3;
+    patch.v2.op[1].v[P_OL] = 63;
+    patch_write(FACTORY_PROFILES "\\DELTA\\BASS.RBP", &patch);
+    patch.octave = 5;
+    patch.has4 = 1;
+    patch.v4.conn = 2;
+    patch_write(FACTORY_PROFILES "\\DELTA\\LEAD.RBP", &patch);
+    profile(FACTORY_PROFILES, "BROKEN", "Broken", "ENGINE", NULL, 0);
+    t_checkl(plib_open(&pl, PROG, NULL), 0, "the profiles list");
+    t_checkl(lib_open(&patches, PROG, NULL), 0, "an empty patch list");
+    memset(&patch, 0, sizeof patch);
+    strcpy(patch.name, "BELL");
+    lib_put(&patches, "FACTORY", &patch);
+    strcpy(patch.name, "BRASS");
+    lib_put(&patches, "FACTORY", &patch);
+    strcpy(patch.name, "BELL");
+    patch.has4 = 1;
+    patch.octave = 5;
+    lib_put(&patches, "USER", &patch);
+    t_check(lib_count(&patches) == 3 && patches.factory == 2 && patches.user == 1 && patches.banks == 0, "FACTORY BELL and BRASS, USER BELL");
+    for (i = 0; i < 3; i++) {
+        _fmemcpy(&before[i], lib_entry(&patches, i), sizeof before[i]);
+        lib_path(&patches, i, before_path[i], sizeof before_path[i]);
+    }
+    cap = patches.cap;
+    log_open(ORIGIN_LOG);
+
+    t_checkl(origin_add(&patches, &pl, "DELTA"), 0, "added");
+    t_check(lib_count(&patches) == 5 && lib_origin_count(&patches) == 2, "two entries first, three after");
+    t_check(patches.factory == 2 && patches.user == 1 && patches.banks == 0 && patches.files == 0, "the library's counts do not change");
+    t_check(entry_is(&patches, 0, "*ORIGIN*", "BASS") && entry_is(&patches, 1, "*ORIGIN*", "LEAD"), "in the profile's screen order, in a folder no real one can be");
+    t_check(!name_valid(LIB_ORIGIN_FOLDER) && !folder_valid(LIB_ORIGIN_FOLDER), "a name no folder can have");
+    t_check(lib_entry(&patches, 0)->has4 == 0 && lib_entry(&patches, 0)->octave == 3, "BASS: 2-op, octave 3, from its file");
+    t_check(lib_entry(&patches, 1)->has4 == 1 && lib_entry(&patches, 1)->octave == 5, "LEAD: 4-op, octave 5");
+    lib_origin_name(&patches, 0, label);
+    t_check(strcmp(label, "Bass line") == 0, label);
+    lib_origin_name(&patches, 1, label);
+    t_check(strcmp(label, "Lead") == 0, label);
+    lib_origin_name(&patches, 2, label);
+    t_check(label[0] == '\0', "no sound name past the bank");
+    lib_bank_label(&patches, 0, label);
+    t_check(strcmp(label, "DELTA (FACTORY)") == 0, label);
+    lib_bank_label(&patches, 2, label);
+    t_check(strcmp(label, "FACTORY") == 0, "another bank is named by its folder");
+    lib_bank(&patches, 1, &first, &count);
+    t_check(first == 0 && count == 2, "a bank of its own");
+    lib_bank(&patches, 4, &first, &count);
+    t_check(first == 4 && count == 1, "USER after it");
+    t_check(entry_is(&patches, 2, "FACTORY", "BELL") && entry_is(&patches, 3, "FACTORY", "BRASS") && entry_is(&patches, 4, "USER", "BELL"), "the rest in order");
+    t_checkl(lib_find(&patches, "FACTORY\\BELL"), 2, "lookup finds the moved entry");
+    t_checkl(lib_find(&patches, "BRASS"), 3, "a bare name is still FACTORY's");
+    t_check(lib_find(&patches, "BASS") < 0 && lib_find(&patches, "DELTA\\BASS") < 0, "a bare name and its profile's name are not the bank's");
+    t_checkl(lib_path(&patches, 0, path, sizeof path), 0, "BASS's path");
+    t_check(strcmp(path, "\\PRLTREE\\PROG\\FACTORY\\PROFILES\\DELTA\\BASS.RBP") == 0, path);
+    t_checkl(lib_path(&patches, 1, path, sizeof path), 0, "LEAD's path");
+    t_check(strcmp(path, "\\PRLTREE\\PROG\\FACTORY\\PROFILES\\DELTA\\LEAD.RBP") == 0, path);
+    t_checkl(patch_read(path, &patch, err, sizeof err), 0, err);
+    t_check(patch.has4 == 1 && patch.octave == 5, "which is the file the row describes");
+    t_checkl(lib_path(&patches, 0, path, 12), -1, "a short buffer");
+    t_checkl(lib_path(&patches, 2, path, sizeof path), 0, "FACTORY's own path");
+    t_check(strcmp(path, before_path[0]) == 0, path);
+    t_checkl(lib_path(&patches, 4, path, sizeof path), 0, "USER's");
+    t_check(strcmp(path, before_path[2]) == 0, path);
+    t_checkl(lib_path(&patches, 5, path, sizeof path), -1, "past the end");
+    t_checkl(origin_add(&patches, &pl, "DELTA"), -1, "a second bank is refused");
+    t_checkl(lib_count(&patches), 5, "and changes nothing");
+
+    lib_origin_drop(&patches);
+    t_check(lib_count(&patches) == 3 && lib_origin_count(&patches) == 0 && patches.origin == NULL, "dropped: the three entries are back");
+    t_check(patches.factory == 2 && patches.user == 1 && patches.banks == 0 && patches.cap == cap, "counts and room as before");
+    ok = 1;
+    for (i = 0; i < 3; i++) {
+        lib_path(&patches, i, path, sizeof path);
+        if (_fmemcmp(lib_entry(&patches, i), &before[i], sizeof before[i]) != 0 || strcmp(path, before_path[i]) != 0) ok = 0;
+    }
+    t_check(ok, "each entry and its path are as they were");
+    lib_origin_drop(&patches);
+    t_checkl(lib_count(&patches), 3, "dropping again does nothing");
+
+    t_check(origin_add(&patches, &pl, "") < 0 && origin_add(&patches, &pl, "NOSUCH") < 0 && origin_add(&patches, &pl, "BROKEN") < 0 &&
+            origin_add(&patches, &pl, "delta") < 0 && origin_add(&patches, &pl, "CON") < 0 && origin_add(&patches, &pl, "..\\X") < 0 &&
+            origin_add(&patches, &pl, "DELTA2XX9") < 0 && origin_add(&patches, &pl, "12") < 0,
+            "none, a missing profile, one that does not read, a lower-case name, a DOS device, a path, a long name, digits only");
+    t_check(lib_count(&patches) == 3 && patches.origin == NULL, "each leaves the list as it was");
+    log_close();
+    read_log(ORIGIN_LOG);
+    t_check(strstr(text, "FACTORY\\NOSUCH") != NULL && strstr(text, "FACTORY\\BROKEN") != NULL && strstr(text, "skipped") != NULL,
+            "the reason of a profile that does not read is logged");
+    remove(ORIGIN_LOG);
+
+    t_case("the origin bank: no room, no list, and lib_free");
+    memset(&full, 0, sizeof full);
+    full.entries = (Entry __far *)_fmalloc(sizeof(Entry) * LIB_MAX);
+    t_check(full.entries != NULL, "memory for 2,048 entries");
+    if (full.entries != NULL) {
+        full.cap = LIB_MAX;
+        full.count = LIB_MAX - 1;
+        _fmemset(full.entries, 0, sizeof(Entry) * LIB_MAX);
+        t_checkl(origin_add(&full, &pl, "DELTA"), -1, "two more would pass LIB_MAX");
+        t_check(full.count == LIB_MAX - 1 && full.origin == NULL, "the list is as it was");
+        full.count = LIB_MAX - 2;
+        t_checkl(origin_add(&full, &pl, "DELTA"), 0, "exactly LIB_MAX fits");
+        t_checkl(lib_count(&full), LIB_MAX, "a full list");
+        lib_free(&full);
+        t_check(full.origin == NULL && full.entries == NULL, "lib_free releases the bank with the list");
+    }
+    memset(&full, 0, sizeof full);
+    t_checkl(origin_add(&full, &pl, "DELTA"), -1, "a library that was never opened takes none");
+    t_checkl(lib_origin_add(&patches, "D", "L", NULL, 0), -1, "no rows");
+    t_checkl(lib_origin_add(&patches, "D", "L", NULL, LIB_ORIGIN_MAX + 1), -1, "too many rows");
+    lib_free(&patches);
+    plib_free(&pl);
 
     for (i = made_count - 1; i >= 0; i--) {
         _fstrcpy(dirbuf, made[i]);

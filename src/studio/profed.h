@@ -94,9 +94,16 @@ int profed_sound_path(const ProfEd *pe, int n, char *path, unsigned len);
    marked changed when `changed` is set, clean otherwise. Ignored for an `n` out of range. */
 void profed_set_sound(ProfEd *pe, int n, const Patch *p, int changed);
 
-/* Takes the patch `p` into sound `n`: both variants, has4 and octave, keeping the voice's own file name; marks the sound
-   changed. Ignored for an `n` out of range. */
+/* Takes the patch `p` into sound `n`: both variants, has4 and octave, keeping the voice's own file name. The sound is
+   marked changed only when the voice differs from that sound as saved (patch_equal against its file, re-read from
+   profed_sound_path; one that cannot be read counts as different), and is clean when it does not. On ReBeep's own
+   profile only a take that changes something is its first change (Folder moves to USER); one that leaves everything as it
+   was changes no mark and leaves Folder alone. Ignored for an `n` out of range. */
 void profed_take(ProfEd *pe, int n, const Patch *p);
+
+/* The factory profile the open profile started from, "" for none: ReBeep's own profile is its own (from_name), any other is
+   what its file's ORIGIN= says (pr.origin). Never the Name or Folder fields, which are as the player is typing them. */
+const char *profed_origin(const ProfEd *pe);
 
 /* The count row 1 shows: changed fields plus changed sounds. */
 int profed_unsaved(const ProfEd *pe);

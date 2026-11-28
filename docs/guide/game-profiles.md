@@ -44,6 +44,13 @@ folders. Each patch plays at the sound's pitch as you move to it. Enter takes it
 with nothing changed. The voice becomes the profile's own copy: the patch you took is not changed,
 and a change to one never reaches the other.
 
+A copy of a profile that comes with ReBeep also lists that profile's own sounds, first, as a bank
+headed `GPC (FACTORY)`: a row for each sound, with its name beside the patch. Take one to put that
+sound back as it shipped, without discarding the rest of your edit. Taking the patch a sound already
+has saved leaves it unmarked, and ReBeep's own profile stays `FACTORY` until something really changes.
+A copy made before ReBeep wrote this link, the `ORIGIN=` line in [the file](profiles.md#profile),
+has no such bank. The list from the main menu never has it.
+
 ## Save
 
 Ctrl+S saves the profile. What happens depends on whose it is:

@@ -70,6 +70,24 @@ function soundProblems(bytes) {
   return problems;
 }
 
+/** The `ORIGIN=` values of a profile's `[PROFILE]` section, as written, in order: what a copy of it will point back to. */
+function originValues(bytes) {
+  const values = [];
+  let section = null;
+  for (const raw of bytes.toString('latin1').split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith(';')) continue;
+    const head = /^\[([^\]]*)\]$/.exec(line);
+    if (head) {
+      section = head[1].trim().toUpperCase();
+      continue;
+    }
+    const pair = /^([^=]*)=(.*)$/.exec(line);
+    if (pair && section === 'PROFILE' && pair[1].trim().toUpperCase() === 'ORIGIN') values.push(pair[2].trim());
+  }
+  return values;
+}
+
 /** Each shipped folder under src/factory/, as `{ dir, dos }`: `patches` is `PATCHES` on the player's disk. */
 const folders = [
   { dir: path.join(FACTORY, 'patches'), dos: 'PATCHES' },
@@ -124,6 +142,20 @@ describe('factory defaults', () => {
       assert.deepEqual(soundProblems(fs.readFileSync(file)), []);
     });
   }
+
+  for (const name of profiles) {
+    test(`profile ${name} declares itself in [PROFILE] ORIGIN=, so every copy of it knows its factory original`, () => {
+      const file = path.join(FACTORY, 'profiles', name, `${name}.RBG`);
+      assert.deepEqual(originValues(fs.readFileSync(file)), [name]);
+    });
+  }
+
+  test('the ORIGIN= check reads only [PROFILE], in any case and spacing', () => {
+    const origins = (text) => originValues(Buffer.from(text, 'latin1'));
+    assert.deepEqual(origins('[PROFILE]\r\nFORMAT=1\r\n  origin = GPC \r\n'), ['GPC']);
+    assert.deepEqual(origins('[PROFILE]\r\nFORMAT=1\r\n[RULE]\r\nORIGIN=GPC\r\nPATCH=A\r\n'), []);
+    assert.deepEqual(origins('[PROFILE]\r\nORIGIN=A\r\nORIGIN=B\r\n'), ['A', 'B']);
+  });
 
   test('the [SOUND] checks catch a missing, an extra, a long-named and a badly pitched [SOUND]', () => {
     const head = ['[PROFILE]', 'DEFAULT=ONE', '[RULE]', 'PATCH=TWO'];

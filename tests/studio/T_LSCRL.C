@@ -13,6 +13,7 @@
 
 static Library lib;
 static Entry rows[40];
+static char path[100];
 
 /* Folders FACTORY (4), USER (10), BANK (16): 30 entries on 33 lines in All, entry 14 the first of BANK (line 17, its
    heading on line 16); the views are All 0, FACTORY 1, USER 2, BANK 3. */
@@ -242,6 +243,70 @@ int main(void)
         list_draw(&lib, 0, 0, 0, NULL, NULL);
         t_check(row_is(49, 24, "Edit") && row_is(60, 24, "Menu"), "the Patch Editor's keys without a look");
         t_check(cell_char(2, 1) == ' ', "no heading without a look");
+    }
+
+    t_case("the origin bank is a bank of its own, headed and named by its label");
+    build(3, 4, 2);   /* FACTORY 0-2, USER 3-6, BANK 7-8 */
+    lib.cap = (int)(sizeof rows / sizeof rows[0]);
+    {
+        static const OriginRow origin[] = {
+            {"INTRO", "Intro music", 0, 4}, {"MENU", "Menu music", 0, 4}, {"ENGINE", "Engine", 1, 5}
+        };
+        char text[LIB_ORIGIN_NAME + 1];
+        int first;
+        int count;
+
+        t_checkl(lib_origin_add(&lib, "FACTORY\\PROFILES\\GPC", "GPC (FACTORY)", origin, 3), 0, "added");
+        t_checkl(lib_count(&lib), 12, "three more entries, first");
+        t_checkl(list_views(&lib), 5, "one more view: All, the origin bank and the three banks");
+        lib_bank(&lib, 1, &first, &count);
+        t_check(first == 0 && count == 3, "the origin bank is entries 0 to 2");
+        lib_bank(&lib, 3, &first, &count);
+        t_check(first == 3 && count == 3, "FACTORY follows, its entries moved up by three");
+        t_checkl(list_view_step(&lib, 0, 1), 1, "Right from All is the origin bank");
+        t_checkl(list_view_pick(&lib, 1, 5), 0, "it does not list FACTORY's: its first");
+        t_checkl(list_view_back(&lib, 1, 4), 2, "back to All's bank view of entry 4: FACTORY");
+        t_checkl(list_move(&lib, 1, 0, LIST_END), 2, "End in the origin bank");
+        t_checkl(list_move(&lib, 0, 2, LIST_DOWN), 3, "Down crosses into FACTORY in All");
+
+        list_draw(&lib, 0, 3, 0, NULL, NULL);
+        t_check(row_is(4, 2, "\x11 All \x10  1 of 5"), "the switcher counts the view");
+        t_check(row_is(66, 2, "12 patches"), "and the list the origin bank is in");
+        t_check(row_is(5, FIRST_ROW, "GPC (FACTORY) ") && cell_char(4, FIRST_ROW) == ' ', "the first heading rule is its label");
+        t_check(cell_char(3, FIRST_ROW) == '\xC4' && cell_char(19, FIRST_ROW) == '\xC4', "in a rule");
+        t_check(row_is(7, FIRST_ROW + 1, "INTRO") && row_is(36, FIRST_ROW + 1, "Intro music"), "a row: the patch, then the sound's name");
+        t_check(row_is(7, FIRST_ROW + 3, "ENGINE") && row_is(21, FIRST_ROW + 3, "\x04") && row_is(36, FIRST_ROW + 3, "Engine"),
+                "its 4-op mark too");
+        t_check(row_is(5, FIRST_ROW + 4, "FACTORY") && row_is(7, FIRST_ROW + 5, "A"), "FACTORY's rule and rows follow");
+        t_check(row_is(36, FIRST_ROW + 5, "              "), "no sound name on a row of another bank");
+        t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW + 1), 0, "a click on INTRO");
+        t_checkl(list_item_at(&lib, 0, 0, 10, FIRST_ROW), -1, "the label's rule is no entry");
+
+        list_draw(&lib, 1, 0, 0, NULL, NULL);
+        t_check(row_is(4, 2, "\x11 GPC (FACTORY) \x10  2 of 5"), "the switcher names the bank by its label");
+        t_check(row_is(67, 2, "3 patches"), "and counts its patches");
+        t_check(row_is(7, FIRST_ROW, "INTRO") && row_is(36, FIRST_ROW, "Intro music"), "its own view has no rule");
+        t_checkl(list_arrow_at(&lib, 1, 4, 2), -1, "the left arrow");
+        t_checkl(list_arrow_at(&lib, 1, 12, 2), 0, "no arrow on the label");
+        t_checkl(list_arrow_at(&lib, 1, 20, 2), 1, "the right arrow follows the whole label");
+        list_draw(&lib, 2, 3, 0, NULL, NULL);
+        t_check(row_is(4, 2, "\x11 FACTORY \x10  3 of 5") && row_is(7, FIRST_ROW, "A"), "the banks after it are as they were");
+
+        t_checkl(lib_path(&lib, 1, path, sizeof path), 0, "the path of MENU");
+        t_check(strcmp(path, "FACTORY\\PROFILES\\GPC\\MENU.RBP") == 0, path);
+        lib_origin_name(&lib, 2, text);
+        t_check(strcmp(text, "Engine") == 0, "its sound's name");
+        lib_origin_name(&lib, 3, text);
+        t_check(text[0] == '\0', "a row of another bank has none");
+        t_checkl(lib_origin_add(&lib, "X", "TWO", origin, 1), -1, "a second origin bank is refused");
+
+        lib_origin_drop(&lib);
+        t_checkl(lib_count(&lib), 9, "dropped: the nine entries are back");
+        t_checkl(list_views(&lib), 4, "with their three banks");
+        t_check(lib_origin_count(&lib) == 0 && lib.origin == NULL, "and no origin bank");
+        list_draw(&lib, 0, 0, 0, NULL, NULL);
+        t_check(row_is(5, FIRST_ROW, "FACTORY") && row_is(4, 2, "\x11 All \x10  1 of 4"), "the list is drawn as before");
+        t_check(row_is(36, FIRST_ROW + 1, "          "), "with no sound names");
     }
 
     return t_done();

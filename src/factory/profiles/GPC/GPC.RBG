@@ -3,11 +3,14 @@
 ; It comes with ReBeep, and ReBeep's own profile is never changed. To
 ; change it, copy the whole folder under another one, such as
 ; PROFILES\USER\GPC2, and load the copy with /G:USER\GPC2.
+; ORIGIN= names the profile this one started from, so the studio can offer
+; its sounds in a copy. A copy keeps the line: leave it in.
 ; Each song, and the race, starts with the timer control word 43h=B6,
 ; then its first note. That note plays about 20 counts high, so each
 ; opening gets a tolerance of 40.
 [PROFILE]
 FORMAT=1
+ORIGIN=GPC
 NAME=Grand Prix Circuit
 ; The bell plays until a rule picks a patch, and for any sound the
 ; rules don't know.

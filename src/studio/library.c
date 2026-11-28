@@ -35,6 +35,7 @@ static struct {
 static char bank_names[LIB_MAX_BANKS][13];
 static int bank_count;
 static int bank_overflow;
+static char origin_dir[LIB_DIR_LEN];   /* the origin bank's folder, copied near for lib_path */
 
 static int is_name_char(char c)
 {
@@ -352,6 +353,8 @@ int lib_load(Library *lib, void (*report)(int done, int total, void *arg), void 
 void lib_free(Library *lib)
 {
     if (lib->entries != NULL) _ffree(lib->entries);
+    if (lib->origin != NULL) _ffree(lib->origin);
+    lib->origin = NULL;
     lib->entries = NULL;
     lib->count = 0;
     lib->cap = 0;
@@ -572,10 +575,80 @@ int lib_path(const Library *lib, int i, char *path, unsigned len)
     if (e == NULL) return -1;
     _fstrcpy(folder, e->folder);
     _fstrcpy(name, e->name);
-    if (strcmp(folder, FACTORY_FOLDER) == 0) {
+    if (i < lib_origin_count(lib)) {
+        _fstrcpy(origin_dir, lib->origin->dir);
+        n = snprintf(path, len, "%s\\%s" EXT_RBP, origin_dir, name);
+    } else if (strcmp(folder, FACTORY_FOLDER) == 0) {
         n = snprintf(path, len, "%s" FACTORY_DIR "\\%s" EXT_RBP, lib->progdir, name);
     } else {
         n = snprintf(path, len, "%s\\%s\\%s" EXT_RBP, lib->patchdir, folder, name);
     }
     return (n < 0 || (unsigned)n >= len) ? -1 : 0;
+}
+
+int lib_origin_count(const Library *lib)
+{
+    return lib->origin != NULL ? lib->origin->count : 0;
+}
+
+int lib_origin_add(Library *lib, const char *dir, const char *label, const OriginRow *rows, int n)
+{
+    LibOrigin __far *o;
+    int i;
+
+    if (lib->origin != NULL || lib->entries == NULL || n < 1 || n > LIB_ORIGIN_MAX) return -1;
+    if (strlen(dir) >= LIB_DIR_LEN || strlen(label) >= LIB_LABEL_LEN || lib->count + n > LIB_MAX) return -1;
+    o = (LibOrigin __far *)_fmalloc(sizeof *o);
+    if (o == NULL) return -1;
+    while (lib->count + n > lib->cap) {
+        if (grow(lib) != 0) {
+            _ffree(o);
+            return -1;
+        }
+    }
+    _fmemset(o, 0, sizeof *o);
+    o->count = n;
+    _fstrcpy(o->label, label);
+    _fstrcpy(o->dir, dir);
+    _fmemmove(&lib->entries[n], &lib->entries[0], (size_t)lib->count * sizeof(Entry));
+    for (i = 0; i < n; i++) {
+        Entry e;
+
+        memset(&e, 0, sizeof e);
+        strcpy(e.folder, LIB_ORIGIN_FOLDER);
+        strcpy(e.name, rows[i].patch);
+        e.has4 = rows[i].has4;
+        e.octave = rows[i].octave;
+        lib->entries[i] = e;
+        _fstrcpy(o->name[i], rows[i].name);
+    }
+    lib->count += n;
+    lib->origin = o;
+    return 0;
+}
+
+void lib_origin_drop(Library *lib)
+{
+    int n = lib_origin_count(lib);
+
+    if (lib->origin == NULL) return;
+    _fmemmove(&lib->entries[0], &lib->entries[n], (size_t)(lib->count - n) * sizeof(Entry));
+    lib->count -= n;
+    _ffree(lib->origin);
+    lib->origin = NULL;
+}
+
+void lib_bank_label(const Library *lib, int first, char *out)
+{
+    const Entry __far *e = lib_entry(lib, first);
+
+    if (first < lib_origin_count(lib)) _fstrcpy(out, lib->origin->label);
+    else if (e != NULL) _fstrcpy(out, e->folder);
+    else out[0] = '\0';
+}
+
+void lib_origin_name(const Library *lib, int i, char *out)
+{
+    if (i >= 0 && i < lib_origin_count(lib)) _fstrcpy(out, lib->origin->name[i]);
+    else out[0] = '\0';
 }

@@ -18,6 +18,7 @@
 #include "../../src/studio/keys.h"
 #include "../../src/studio/library.h"
 #include "../../src/studio/log.h"
+#include "../../src/studio/origin.h"
 #include "../../src/studio/patch.h"
 #include "../../src/studio/profed.h"
 #include "../../src/studio/profile.h"
@@ -63,7 +64,9 @@ static ProfLib pl;
 static Profile chk;
 static Patch patch;
 static Patch chosen;
+static Patch own;     /* a sound's patch as its file holds it */
 static Patch got;
+static Library lib;   /* the patch list's library, for the origin bank */
 static Names files;
 static char err[120];
 static char text[BIG_BYTES + 200];
@@ -75,6 +78,7 @@ static char snap_eng[PATCH_FILE_MAX + 1];
 static char snap_sq[PATCH_FILE_MAX + 1];
 static long snap_rbg_n, snap_eng_n, snap_sq_n;
 static char now[PATCH_FILE_MAX + 1];
+static const char *origin_line = "";   /* the [PROFILE] line profile() adds after FORMAT=1: "" or "ORIGIN=GPC\r\n" */
 
 static void add_name(const char *name, void *arg)
 {
@@ -147,7 +151,7 @@ static void profile(const char *dir, const char *name, const char *title, int tw
         sprintf(path, "%s\\%s\\SQUEAL.RBP", dir, name);
         put_patch(path, 5);
     }
-    sprintf(text, "[PROFILE]\r\nFORMAT=1\r\nNAME=%s\r\nDEFAULT=ENGINE\r\n", title);
+    sprintf(text, "[PROFILE]\r\nFORMAT=1\r\n%sNAME=%s\r\nDEFAULT=ENGINE\r\n", origin_line, title);
     if (two) strcat(text, "[RULE]\r\nSTEP=NOTE\r\nPATCH=SQUEAL\r\n");
     strcat(text, "[SOUND]\r\nPATCH=ENGINE\r\nNAME=Engine\r\nDESCRIPTION=The whole race\r\n");
     if (two) strcat(text, "[SOUND]\r\nPATCH=SQUEAL\r\nNAME=Squeal\r\nPITCH=1000\r\n");
@@ -425,7 +429,9 @@ int main(void)
     dos_make_dir(TREE "\\PROG");
     dos_make_dir(ROOT "FACTORY");
     dos_make_dir(FPROF);
+    origin_line = "ORIGIN=GPC\r\n";
     profile(FPROF, "GPC", "Grand Prix Circuit", 1, 9);
+    origin_line = "";
     snap_rbg_n = dos_read_file(GPC_DIR "\\GPC.RBG", snap_rbg, sizeof snap_rbg);
     snap_eng_n = dos_read_file(GPC_DIR "\\ENGINE.RBP", snap_eng, sizeof snap_eng);
     snap_sq_n = dos_read_file(GPC_DIR "\\SQUEAL.RBP", snap_sq, sizeof snap_sq);
@@ -684,7 +690,123 @@ int main(void)
     press(SC_BACK);
     t_checkl(profed_unsaved(&pe), 3, "a field and a field and a sound");
 
+    t_case("profed_take: a patch equal to the sound's file is no change, and taking it back clears the mark");
+    fresh();
+    open_at("USER", "GPC2");
+    t_checkl(patch_read(USER_DIR "\\GPC2\\ENGINE.RBP", &own, err, sizeof err), 0, err);
+    profed_take(&pe, 0, &own);
+    t_check(pe.pr.sound[0].changed == 0 && profed_unsaved(&pe) == 0 && pe.changed == 0, "the sound's own patch: no mark");
+    profed_take(&pe, 0, &chosen);
+    t_check(pe.pr.sound[0].changed == 1 && profed_unsaved(&pe) == 1 && voice_held(0, &chosen), "another patch: marked");
+    strcpy(own.name, "OTHER");
+    profed_take(&pe, 0, &own);
+    t_check(pe.pr.sound[0].changed == 0 && profed_unsaved(&pe) == 0, "the same values from a patch of another name: the mark is gone");
+    t_check(voice_held(0, &own) && _fstrcmp(pe.pr.sound[0].voice.name, "ENGINE") == 0, "and the voice is set, still ENGINE's");
+    profed_take(&pe, 0, &chosen);
+    t_check(pe.pr.sound[0].changed == 1, "marked again");
+    profed_take(&pe, 1, &own);
+    t_check(pe.pr.sound[1].changed == 1 && profed_unsaved(&pe) == 2, "ENGINE's patch is a change for SQUEAL: each sound against its own file");
+    remove(USER_DIR "\\GPC2\\ENGINE.RBP");
+    profed_take(&pe, 0, &own);
+    t_check(pe.pr.sound[0].changed == 1, "a file that cannot be read counts as different");
+
+    t_case("profed_take on ReBeep's profile: its own patch back is not a first change");
+    open_at("FACTORY", "GPC");
+    t_checkl(patch_read(GPC_DIR "\\ENGINE.RBP", &own, err, sizeof err), 0, err);
+    profed_take(&pe, 0, &own);
+    t_check(strcmp(pe.pr.folder, "FACTORY") == 0 && pe.changed == 0 && pe.pr.sound[0].changed == 0 && profed_unsaved(&pe) == 0,
+            "nothing is marked, Folder stays FACTORY");
+    profed_take(&pe, 0, &chosen);
+    t_check(strcmp(pe.pr.folder, "USER") == 0 && pe.changed == PFC_FOLDER && pe.pr.sound[0].changed == 1 && profed_unsaved(&pe) == 2,
+            "another patch is the first change");
+    profed_take(&pe, 0, &own);
+    t_check(pe.pr.sound[0].changed == 0 && strcmp(pe.pr.folder, "USER") == 0 && pe.changed == PFC_FOLDER && profed_unsaved(&pe) == 1,
+            "taken back, the sound is clean; Folder is what the change made it, and the one mark left");
+    t_check(voice_held(0, &own) && factory_ok(), "the voice is ENGINE's, the factory files are as they were");
+
+    t_case("the origin of the open profile: ReBeep's own is itself, any other is its file's ORIGIN=");
+    fresh();
+    origin_line = "ORIGIN=ALPHA\r\n";
+    profile(USER_DIR, "LINKED", "Linked", 0, 8);
+    origin_line = "";
+    t_checkl(open_at("FACTORY", "GPC"), 0, err);
+    t_check(strcmp(profed_origin(&pe), "GPC") == 0 && strcmp(pe.pr.origin, "GPC") == 0, "ReBeep's GPC: GPC");
+    focus_on(PF_NAME);
+    clear_field();
+    type("xyz");
+    t_check(strcmp(pe.pr.name, "XYZ") == 0 && strcmp(profed_origin(&pe), "GPC") == 0, "typing Name changes nothing");
+    open_at("USER", "GPC2");
+    t_check(profed_origin(&pe)[0] == '\0', "a copy made before the line existed has none");
+    open_at("USER", "LINKED");
+    t_check(strcmp(profed_origin(&pe), "ALPHA") == 0, "a copy's is what its file says");
+    focus_on(PF_NAME);
+    clear_field();
+    type("gpc");
+    focus_on(PF_FOLDER);
+    press(SC_RIGHT);
+    t_check(strcmp(pe.pr.name, "GPC") == 0 && strcmp(profed_origin(&pe), "ALPHA") == 0, "never from the Name or Folder fields as typed");
+
+    t_case("ORIGIN= travels: a copy of ReBeep's profile, and a copy of that copy, keep it");
+    fresh();
+    open_at("FACTORY", "GPC");
+    focus_on(PF_TITLE);
+    type("!");
+    t_checkl(save(), PA_SAVED, "ReBeep's GPC saved as USER\\GPC");
+    t_check(pe.factory == 0 && strcmp(profed_origin(&pe), "GPC") == 0, "the saved copy still knows its origin");
+    t_checkl(load_disk("USER", "GPC"), 0, err);
+    t_check(strcmp(chk.origin, "GPC") == 0, "and so does the file");
+    open_at("USER", "GPC");
+    t_check(strcmp(profed_origin(&pe), "GPC") == 0, "opened again from the list");
+    focus_on(PF_NAME);
+    clear_field();
+    type("gpc3");
+    t_checkl(save(), 0, "Copy or move?");
+    t_checkl(go(SC_ENTER), PA_SAVED, "Copy");
+    t_checkl(load_disk("USER", "GPC3"), 0, err);
+    t_check(strcmp(chk.origin, "GPC") == 0 && strcmp(profed_origin(&pe), "GPC") == 0, "the copy of the copy has it");
+    r = disk(USER_DIR "\\GPC3\\GPC3.RBG", text, sizeof text - 1);
+    text[r > 0 ? r : 0] = '\0';
+    t_check(strstr(text, "\r\nORIGIN=GPC\r\n") != NULL, "the line is in the file, as it was");
+    focus_on(PF_TITLE);
+    type("?");
+    t_checkl(save(), PA_SAVED, "saved in place");
+    r = disk(USER_DIR "\\GPC3\\GPC3.RBG", text, sizeof text - 1);
+    text[r > 0 ? r : 0] = '\0';
+    t_check(strstr(text, "\r\nORIGIN=GPC\r\n") != NULL, "a save in place keeps it");
+
+    t_case("the chooser's bank: the sounds of the open profile's origin, and taking one back");
+    fresh();
+    t_checkl(lib_open(&lib, PROG, NULL), 0, "open the patch list");
+    t_checkl(lib_load(&lib, NULL, NULL), 0, "read it: nothing in the tree");
+    origin_line = "ORIGIN=ALPHA\r\n";
+    profile(USER_DIR, "LINKED", "Linked", 0, 8);
+    origin_line = "";
+    open_at("USER", "GPC2");
+    t_checkl(origin_add(&lib, &pl, profed_origin(&pe)), -1, "no origin, no bank");
+    open_at("USER", "LINKED");
+    t_checkl(origin_add(&lib, &pl, profed_origin(&pe)), -1, "an origin that is no factory profile, no bank");
+    t_checkl(lib_count(&lib), 0, "the list is as it was");
+    open_at("FACTORY", "GPC");
+    focus_on(PF_TITLE);
+    type("!");
+    t_checkl(save(), PA_SAVED, "a copy of ReBeep's GPC");
+    open_at("USER", "GPC");
+    t_checkl(origin_add(&lib, &pl, profed_origin(&pe)), 0, "the copy has the bank");
+    t_check(lib_count(&lib) == 2 && lib_origin_count(&lib) == 2, "ENGINE and SQUEAL");
+    lib_path(&lib, 1, path, sizeof path);
+    t_check(strcmp(path, PROG "FACTORY\\PROFILES\\GPC\\SQUEAL.RBP") == 0, path);
+    profed_take(&pe, 0, &chosen);
+    t_check(pe.pr.sound[0].changed == 1, "another patch for Engine: marked");
+    t_checkl(lib_path(&lib, 0, path, sizeof path), 0, "ENGINE's path in the bank");
+    t_checkl(patch_read(path, &own, err, sizeof err), 0, err);
+    profed_take(&pe, 0, &own);
+    t_check(pe.pr.sound[0].changed == 0 && profed_unsaved(&pe) == 0, "taking ENGINE from the bank: the mark is gone");
+    lib_origin_drop(&lib);
+    t_checkl(lib_count(&lib), 0, "the bank goes");
+    lib_free(&lib);
+
     t_case("Ctrl+S with nothing changed says so and writes nothing");
+    fresh();
     open_at("USER", "GPC2");
     t_checkl(save(), 0, "stays");
     t_check(pe.prompt == PP_NONE && has("Nothing") && pe.saved == 0, "says so");

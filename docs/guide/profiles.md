@@ -45,6 +45,7 @@ Then `REBEEP /G:USER\MYGPC` loads your copy. Edit its `MYGPC.RBG` in a text edit
 your own over one of its patches.
 
 - `REBEEP /G:GPC` still loads ReBeep's own: a bare name is never your copy.
+- The `COPY` brings the `ORIGIN=GPC` line too, so the studio can offer `GPC`'s sounds. Leave it in.
 - ReBeep takes every patch from your folder. A file your copy lacks isn't taken from `FACTORY`.
 - To go back, delete your copy: `DEL C:\REBEEP\PROFILES\USER\MYGPC\*.*`, answer `Y`, then
   `RD C:\REBEEP\PROFILES\USER\MYGPC`.
@@ -144,6 +145,7 @@ checks but doesn't show. It is always optional.
 | Line | Means |
 |---|---|
 | `FORMAT=1` | Required |
+| `ORIGIN=GPC` | Optional: the profile that comes with ReBeep this one started from. Every copy keeps it, and the studio then offers that profile's sounds when you choose a patch. Leave it in a copy |
 | `DEFAULT=MENU` | The patch that plays until a rule picks one. Without it, the patch you had plays on |
 
 ### `[RULE]`

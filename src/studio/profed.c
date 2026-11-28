@@ -34,6 +34,7 @@ static const PromptDef PROMPTS[] = {
 
 static char path_a[PATH_LEN];
 static Patch taken;
+static Patch saved;   /* a sound's patch file as read back, to compare with a taken voice */
 
 static unsigned modifier_bit(unsigned scan)
 {
@@ -312,14 +313,31 @@ void profed_set_sound(ProfEd *pe, int n, const Patch *p, int changed)
     pe->pr.sound[n].changed = (unsigned char)(changed != 0);
 }
 
+/* Does sound `n`'s patch file, re-read, hold the voice `p`? A file that cannot be read counts as different. */
+static int is_saved(const ProfEd *pe, int n, const Patch *p)
+{
+    char err[40];
+
+    if (profed_sound_path(pe, n, path_a, sizeof path_a) != 0 || patch_read(path_a, &saved, err, sizeof err) != 0) return 0;
+    return patch_equal(&saved, p);
+}
+
 void profed_take(ProfEd *pe, int n, const Patch *p)
 {
+    int same;
+
     if (n < 0 || n >= pe->pr.nsounds) return;
     taken = *p;
     _fstrcpy(taken.name, pe->pr.sound[n].patch);
+    same = is_saved(pe, n, &taken);
     _fmemcpy(&pe->pr.sound[n].voice, &taken, sizeof taken);
-    pe->pr.sound[n].changed = 1;
-    edited(pe);
+    pe->pr.sound[n].changed = (unsigned char)!same;
+    if (!same) edited(pe);
+}
+
+const char *profed_origin(const ProfEd *pe)
+{
+    return pe->factory ? pe->from_name : pe->pr.origin;
 }
 
 /* A key while a prompt is open: Left, Right and Tab move the focus, Enter or a button's first letter picks it (the one

@@ -56,7 +56,8 @@ void soon_draw(int item);
    library grouped by bank, a heading rule per bank), n from 1 is the n-th bank in list order, FACTORY, USER, then the
    others by name; a bank lists its patches with no heading rule. A view the library does not have counts as All. The
    views, selection and `top` are indexes into the one library; `top` is the first line shown, and the body holds
-   LIST_ROWS lines (heading rules and entries).
+   LIST_ROWS lines (heading rules and entries). A bank is named by lib_bank_label, its folder or, for the library's origin
+   bank, its label ("GPC (FACTORY)"), in its rule and in the switcher; that bank's rows also show each sound's name.
    list_draw draws the list with entry `sel` selected, the view's name, place and patch count in the top border, and
    `msg` under the frame's last row (NULL or "" for none). `look` (NULL: the Patch Editor's) gives the path bar's whole
    text, the heading drawn on row 1 (NULL for none) and, with `choose`, the key bar's `Enter Take` and `Esc Back` in

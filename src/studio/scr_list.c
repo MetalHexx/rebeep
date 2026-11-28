@@ -16,6 +16,7 @@
 #define NAME_X 7
 #define FOUR_X 21
 #define OCT_X 30
+#define SOUND_X 36        /* the origin bank's sound names */
 #define NOTE_Y 17
 #define SWITCH_X 4        /* the switcher's left arrow, in the top border */
 #define BORDER_Y 2
@@ -244,16 +245,11 @@ static int all_start(const Library *lib, int top, int *f, int *c, int *off)
     return banks;
 }
 
-/* The view's name: All, or its bank's folder. */
+/* The view's name (LIB_LABEL_LEN bytes): All, or its bank's name. */
 static void view_name(const Library *lib, int v, int first, char *out)
 {
-    if (v == 0) {
-        strcpy(out, "All");
-    } else {
-        Entry en = *lib_entry(lib, first);
-
-        strcpy(out, en.folder);
-    }
+    if (v == 0) strcpy(out, "All");
+    else lib_bank_label(lib, first, out);
 }
 
 int list_arrow_at(const Library *lib, int view, int x, int y)
@@ -261,7 +257,7 @@ int list_arrow_at(const Library *lib, int view, int x, int y)
     int first;
     int count;
     int v;
-    char name[9];
+    char name[LIB_LABEL_LEN];
     int right;
 
     if (y != BORDER_Y) return 0;
@@ -281,27 +277,29 @@ static void shift_text(int octave, char *out)
     else sprintf(out, "%d", shift);
 }
 
-static void heading_row(int y, const char *folder)
+static void heading_row(int y, const char *label)
 {
-    int len = (int)strlen(folder);
+    int len = (int)strlen(label);
 
     scr_fill(LEFT, y, INNER_W, 1, '\xC4', C_FRAME, 0);
     scr_put(4, y, " ", C_FRAME, 0);
-    scr_put(5, y, folder, C_BAR, 0);
+    scr_put(5, y, label, C_BAR, 0);
     scr_put(5 + len, y, " ", C_FRAME, 0);
 }
 
+/* One patch: its name, 4-op mark and octave shift, and in the origin bank (`arg` is the Library) its sound's name. */
 static void entry_row(int y, int i, const Entry *en, int selected, const void *arg)
 {
     char shift[8];
+    char sound[LIB_ORIGIN_NAME + 1];
 
-    (void)i;
-    (void)arg;
     scr_fill(LEFT, y, INNER_W, 1, ' ', selected ? 0 : C_TEXT, selected ? C_BAR : 0);
     scr_put(NAME_X, y, en->name, selected ? 0 : C_NAME, SCR_KEEP);
     scr_put(FOUR_X, y, en->has4 ? "\x04" : "\xFA", selected ? 0 : C_BAR, SCR_KEEP);
     shift_text(en->octave, shift);
     scr_put(OCT_X + 2 - (int)strlen(shift), y, shift, selected ? 0 : C_TEXT, SCR_KEEP);
+    lib_origin_name((const Library *)arg, i, sound);
+    if (sound[0] != '\0') scr_put(SOUND_X, y, sound, selected ? 0 : C_TEXT, SCR_KEEP);
 }
 
 /* The path bar, the frame, the headings, the legend and the key line, as `look` says (NULL: the Patch Editor's). */
@@ -365,7 +363,7 @@ void list_switcher(const Library *lib, int view, const char *count_text)
     int first;
     int count;
     int v = view_range(lib, view, &first, &count);
-    char name[9];
+    char name[LIB_LABEL_LEN];
     char text[24];
     int at = SWITCH_X + 2;
     int len = (int)strlen(count_text);
@@ -404,9 +402,10 @@ void list_body(const Library *lib, int view, int sel, int top, ListRowFn row_fn,
     while (row < LIST_ROWS && c > 0) {
         for (; off <= c && row < LIST_ROWS; off++, row++) {
             if (off == 0) {
-                Entry en = *lib_entry(lib, f);
+                char label[LIB_LABEL_LEN];
 
-                heading_row(BODY_Y + row, en.folder);
+                lib_bank_label(lib, f, label);
+                heading_row(BODY_Y + row, label);
             } else {
                 Entry en = *lib_entry(lib, f + off - 1);
 
@@ -441,7 +440,7 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg, 
     }
     sprintf(count, n == 1 ? "%d patch" : "%d patches", n);
     list_switcher(lib, view, count);
-    list_body(lib, view, sel, top, entry_row, NULL);
+    list_body(lib, view, sel, top, entry_row, lib);
     list_note(msg);
     if (role_mono()) scr_remap_mono();
 }

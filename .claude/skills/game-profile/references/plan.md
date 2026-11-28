@@ -43,8 +43,8 @@ Make `.claude/skills/rebeep-dev/profiles/<SHORT>/` with `<SHORT>.RBG` and one pa
   under the profile's names (`TITLE.RBP`, `PLAY.RBP`), so the user hears each switch.
 - **A fallback nobody would mistake,** such as `BELL` as `FALLBK.RBP`, for `DEFAULT=` and the
   catch-all rule. When the user hears it, a rule missed.
-- **The file starts small:** `[PROFILE]`, `FORMAT=1`, a `NAME=` and `DEFAULT=FALLBK`. The rules
-  come in stage 3.
+- **The file starts small:** `[PROFILE]`, `FORMAT=1`, `ORIGIN=<SHORT>`, a `NAME=` and
+  `DEFAULT=FALLBK`. The rules come in stage 3.
 - **A `[SOUND]` for each patch,** so the studio can name and play it: `NAME=` up to 14 characters,
   `DESCRIPTION=` up to 53 saying when in the game it plays, in the player's words, and `PITCH=` the
   count the sound plays at (see [`[SOUND]`](../../../../docs/guide/profiles.md#sound)). A rule's

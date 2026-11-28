@@ -155,19 +155,40 @@ static void sample_list(int bank)
     lib_free(&lib);
 }
 
-/* The patch list a sound's patch is chosen from: the patch list sample's nine patches with FACTORY\BRASS selected, under
-   the path and heading of USER\GPC2's Engine. */
+/* The Profile screen's six sounds, the same in every state: the patch each plays, its name and what it plays during. */
+static const struct {
+    const char *patch;
+    const char *name;
+    const char *desc;
+} sound_rows[] = {
+    {"INTRO", "Intro music", "The intro and the trophy screen"}, {"MENU", "Menu music", "The menus"},
+    {"ENGINE", "Engine", "The whole race"}, {"LIGHTS", "Start lights", "The red, yellow and green lights"},
+    {"SQUEAL", "Squeal", "Tire squeals and gear changes"}, {"FALLBK", "Other sounds", "Anything the profile doesn't recognize"}
+};
+#define SOUND_SAMPLE_ROWS ((int)(sizeof sound_rows / sizeof sound_rows[0]))
+
+/* The patch list a sound's patch is chosen from, under the path and heading of USER\GPC2's Engine: the patch list sample's
+   nine patches with FACTORY\BRASS selected, and GPC (FACTORY), the profile USER\GPC2 came from, first: its six sounds,
+   each a 2-op patch at the game's pitch. */
 static void sample_choose(void)
 {
     static const ListLook look = {"ReBeep  " "\xAF" "  Game Profiles  " "\xAF" "  USER\\GPC2  " "\xAF" "  Engine",
                                   "Choose the patch for Engine", 1};
+    static OriginRow origin[SOUND_SAMPLE_ROWS];
     Library lib;
     int sel;
+    int i;
 
     memset(&lib, 0, sizeof lib);
     lib.entries = sample_entries(0, &lib.count);
     if (lib.entries == NULL) return;
     lib.cap = LIST_SAMPLE_TOTAL;
+    for (i = 0; i < SOUND_SAMPLE_ROWS; i++) {
+        strcpy(origin[i].patch, sound_rows[i].patch);
+        strcpy(origin[i].name, sound_rows[i].name);
+        origin[i].octave = 4;
+    }
+    lib_origin_add(&lib, "FACTORY\\PROFILES\\GPC", "GPC (FACTORY)", origin, SOUND_SAMPLE_ROWS);
     sel = lib_find(&lib, "FACTORY\\BRASS");
     list_draw(&lib, 0, sel, list_scroll(&lib, 0, sel, 0), NULL, &look);
     lib_free(&lib);
@@ -217,16 +238,6 @@ static void sample_profiles(int help)
     plib_free(&pl);
 }
 
-/* The Profile screen's six sounds, the same in every state: name and what it plays during. */
-static const struct {
-    const char *name;
-    const char *desc;
-} sound_rows[] = {
-    {"Intro music", "The intro and the trophy screen"}, {"Menu music", "The menus"}, {"Engine", "The whole race"},
-    {"Start lights", "The red, yellow and green lights"}, {"Squeal", "Tire squeals and gear changes"},
-    {"Other sounds", "Anything the profile doesn't recognize"}
-};
-#define SOUND_SAMPLE_ROWS ((int)(sizeof sound_rows / sizeof sound_rows[0]))
 #define SOUND_ENGINE 2
 #define SOUND_SQUEAL 4
 

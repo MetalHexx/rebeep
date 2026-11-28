@@ -11,7 +11,8 @@ A profile in `src/factory/profiles/<SHORT>/` comes with ReBeep: `INSTALL` puts i
    `src/factory/profiles/<SHORT>/`: the `.RBG` and the patches it names, nothing else. Its top
    comment says what it covers, in a player's words. It has a `[SOUND]` for each patch, with
    `PITCH=` the count that sound plays at, which may differ from its rule's count
-   ([plan.md](plan.md#the-folder)); `factory.test.mjs` checks the sections and the 4,096-byte size.
+   ([plan.md](plan.md#the-folder)). Its `[PROFILE]` has `ORIGIN=<SHORT>`, its folder's name, which every
+   copy keeps. `factory.test.mjs` checks that line, the sections and the 4,096-byte size.
 3. List each file in `src/targets.json` `files`, deployed to `REBEEP/FACTORY/PROFILES/<SHORT>`.
 4. In `release/INSTALL.BAT`, make, clear and copy the folder, as for `GPC`, with a label of its
    own (MS-DOS reads 8 characters of it).

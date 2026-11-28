@@ -17,6 +17,7 @@
 #include "log.h"
 #include "mouse.h"
 #include "opl.h"
+#include "origin.h"
 #include "preview.h"
 #include "profed.h"
 #include "rebeep.h"
@@ -587,8 +588,9 @@ static int choose_take(int *view, int *sel, void *arg)
 }
 
 /* The patch list that chooses sound `n`'s patch from the whole library, in All, opening on the patch the list last
-   opened; each patch plays at the sound's game pitch as the selection moves. Enter takes the patch into the sound, Esc
-   changes nothing. */
+   opened (else its first line); each patch plays at the sound's game pitch as the selection moves. Enter takes the patch
+   into the sound, Esc changes nothing. The factory profile the open one started from, when there is one, heads the list
+   as a bank of its own while it is open; patch_lib is as it was when this returns. */
 static void run_choose(ProfEd *pe, int n)
 {
     char path[80];
@@ -614,10 +616,12 @@ static void run_choose(ProfEd *pe, int n)
     look.choose = 1;
     choosing.pe = pe;
     choosing.n = n;
+    origin_add(&patch_lib, pe->pl, profed_origin(pe));
     found = last_patch[0] != '\0' ? lib_find(&patch_lib, last_patch) : -1;
     if (found >= 0) sel = found;
     list_msg[0] = '\0';
     run_patch_list(&view, &sel, &look, pe->pr.sound[n].pitch, choose_take, &choosing);
+    lib_origin_drop(&patch_lib);
 }
 
 /* Sound `n` at its game pitch (Space). */
