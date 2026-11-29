@@ -50,7 +50,7 @@ Every file has `OCTAVE=4`, the game's own pitch.
 
 ## Pitfalls
 
-- The output is derived from game data. Write it to a scratch folder, never into the repo, and don't ship it until the license question is settled.
+- The output is derived from game data. Write it to a scratch folder, never into the repo, and don't ship it until the license question is settled. To have a bank on every lab VM's D:, put its folder in `~/.rebeep/media/patches/` ([the lab's patch set](../../../rebeep-dev/references/patches.md)).
 - The first two bytes of the Space Quest III bank are instrument data, not a header.
 
 ## Related

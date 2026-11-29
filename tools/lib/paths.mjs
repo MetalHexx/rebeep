@@ -57,6 +57,8 @@ export function layout(home) {
     media,
     mediaMsdos: path.join(media, 'msdos622'),
     mediaGames: path.join(media, 'games'),
+    /** Patch banks made from the user's own games, a folder each: on every D:, never in the repo. */
+    mediaPatches: path.join(media, 'patches'),
     vms,
     baselines,
     tool: (name, version) => path.join(tools, segment('tool', name), segment('version', version)),

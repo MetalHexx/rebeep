@@ -33,6 +33,7 @@ test('layout gives the documented home paths', () => {
   assert.equal(l.media, path.join(home, 'media'));
   assert.equal(l.mediaMsdos, path.join(home, 'media', 'msdos622'));
   assert.equal(l.mediaGames, path.join(home, 'media', 'games'));
+  assert.equal(l.mediaPatches, path.join(home, 'media', 'patches'));
   assert.equal(l.vms, path.join(home, 'vms'));
   assert.equal(l.baselines, path.join(home, 'baselines'));
   assert.equal(l.tool('nasm', '3.02'), path.join(home, 'tools', 'nasm', '3.02'));
