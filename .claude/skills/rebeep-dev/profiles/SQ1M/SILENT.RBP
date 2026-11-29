@@ -1,0 +1,13 @@
+; ReBeep patch: silence. An attack of 0 never rises, and OL 0 is
+; the most attenuation. For a lab profile that hands the sound to
+; another program.
+; OPn= AR DR SL RR OL KSL MULT WAVE TREM VIB SUS KSR, decimal, 1 space apart.
+[PATCH]
+FORMAT=1
+OCTAVE=4
+
+[2OP]
+CONNECTION=AM
+FEEDBACK=0
+OP1=0 0 0 15 0 0 1 0 0 0 0 0
+OP2=0 0 0 15 0 0 1 0 0 0 0 0

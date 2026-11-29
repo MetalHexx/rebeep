@@ -1,0 +1,30 @@
+; Space Quest I (1986), for REBEEP-7: its intro cues RBPLAYER.
+; ReBeep goes silent for the intro; RBPLAYER /C:0 plays the music.
+[PROFILE]
+FORMAT=1
+DEFAULT=NORMAL
+
+; Rule 0: the intro starts. RBPLAYER /C:0 watches for it.
+[RULE]
+ID=INTRO
+NAME=Intro
+STEP=CTRL 36h
+STEP=NOTE 0D08h
+PATCH=SILENT
+
+; Rule 1: the first scene's opening sweep. Normal sound again.
+[RULE]
+ID=SCENE
+NAME=First scene
+STEP=NOTE 2F40h
+PATCH=NORMAL
+
+[SOUND]
+PATCH=NORMAL
+NAME=Normal
+DESCRIPTION=The game, outside the intro
+
+[SOUND]
+PATCH=SILENT
+NAME=Silent
+DESCRIPTION=The intro: RBPLAYER plays the music
