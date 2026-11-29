@@ -54,6 +54,53 @@
     });
   }
 
+  // ---------- the game profile score: one session of a game, on a loop (WCAG 2.2.2) ----------
+  // Its clock is all CSS. It starts the first time the score is on screen, so every light starts in step, then holds
+  // still off screen, under the mouse, on keyboard focus in its foot, and when paused. Under reduced motion it is a
+  // still picture and the button stays hidden.
+  var score = document.querySelector('.score');
+  if (score && !reduceMotion) {
+    var scoreBtn = document.querySelector('.score__pause');
+    var scoreFoot = document.querySelector('.score__foot');
+    var scoreStage = score.querySelector('.score__stage');
+    if (scoreBtn) {
+      scoreBtn.hidden = false;
+      var scoreLabel = scoreBtn.querySelector('.score__pause-label');
+      scoreBtn.addEventListener('click', function () {
+        var off = score.classList.toggle('is-paused');
+        scoreBtn.setAttribute('aria-pressed', off ? 'true' : 'false');
+        if (scoreLabel) scoreLabel.textContent = off ? 'Play animation' : 'Pause animation';
+      });
+    }
+    var scoreHover = false;
+    var scoreFocus = false;
+    var holdScore = function () { score.classList.toggle('is-held', scoreHover || scoreFocus); };
+    if (scoreStage) {
+      scoreStage.addEventListener('pointerenter', function (e) {
+        if (e.pointerType === 'mouse') { scoreHover = true; holdScore(); }
+      });
+      scoreStage.addEventListener('pointerleave', function () { scoreHover = false; holdScore(); });
+    }
+    if (scoreFoot) {
+      scoreFoot.addEventListener('focusin', function (e) {
+        try { scoreFocus = e.target.matches(':focus-visible'); } catch (err) { scoreFocus = true; }
+        holdScore();
+      });
+      scoreFoot.addEventListener('focusout', function (e) {
+        if (!scoreFoot.contains(e.relatedTarget)) { scoreFocus = false; holdScore(); }
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        var on = entries[0].isIntersecting;
+        if (on) score.classList.add('is-live');
+        score.classList.toggle('is-away', !on);
+      }).observe(score);
+    } else {
+      score.classList.add('is-live');
+    }
+  }
+
   // ---------- the studio TV: channels that change by themselves ----------
   // WAI-ARIA carousel with a pause button (WCAG 2.2.2). It holds still on hover and focus, off screen, in a hidden
   // tab and under reduced motion. A picture loads only when its channel is next.

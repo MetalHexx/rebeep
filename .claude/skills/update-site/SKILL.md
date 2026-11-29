@@ -53,7 +53,7 @@ as finished as the rest of it ([references/design.md](references/design.md)).
 
 ## The studio screenshots
 
-The site's monitor shows ReBeep Studio's splash and its patch editor; `docs/images/studio/` holds every screen for the
+The site's monitor shows ReBeep Studio's splash, its patch editor and a game's Profile screen; `docs/images/studio/` holds every screen for the
 guide and the README. They are taken from the real studio in 86Box, and retaken together whenever a captured screen
 changes: [references/studio-shots.md](references/studio-shots.md).
 

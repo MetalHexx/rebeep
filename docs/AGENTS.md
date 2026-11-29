@@ -24,7 +24,7 @@
 | `lab/contributing.md` | Lab | Workflow and checks, the studio suite and its screens, commits, PR and payload rules |
 | `lab/releasing.md` | Lab | The release procedure and the checks by a person |
 | `roadmap.md` | — | Where ReBeep is headed, and how to help. The only page with plans |
-| `images/` | — | Pictures. `rebeep-logo.png` is the README's logo, on a transparent background. `studio/`: ReBeep Studio's screens from 86Box (`checks`, `splash`, `menu`, `patch-list`, `synth-2op`, `synth-4op`, `help-1`, `help-2`, `save-prompt`, `save-dialog`, and `synth.gif`), 4:3, for the README and the studio guide; retake them and the site's copies when a screen changes ([update-site](../.claude/skills/update-site/references/studio-shots.md)) |
+| `images/` | — | Pictures. `rebeep-logo.png` is the README's logo, on a transparent background. `studio/`: ReBeep Studio's screens from 86Box (`checks`, `splash`, `menu`, `patch-list`, `synth-2op`, `synth-4op`, `help-1`, `help-2`, `save-prompt`, `save-dialog`, `profile`, and `synth.gif`), 4:3, for the README and the studio guide; retake them and the site's copies when a screen changes ([update-site](../.claude/skills/update-site/references/studio-shots.md)) |
 
 ## Rules
 

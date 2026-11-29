@@ -39,7 +39,8 @@ Click a picture to see it full size.
 <td align="center"><a href="../images/studio/save-prompt.png"><img src="../images/studio/save-prompt.png" width="240" alt="The unsaved changes prompt over the synth screen, with Save, Discard and Cancel."></a><br><b>Save prompt</b></td>
 </tr>
 <tr>
-<td align="center" colspan="3"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and the lines saying what Enter will do and the line to type to load the patch."></a><br><b>Save dialog</b></td>
+<td align="center"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and the lines saying what Enter will do and the line to type to load the patch."></a><br><b>Save dialog</b></td>
+<td align="center"><a href="../images/studio/profile.png"><img src="../images/studio/profile.png" width="240" alt="The Profile screen for GPC, Grand Prix Circuit: its folder, name and title, then its six sounds, each with when it plays, and the line that loads it."></a><br><b>A game's profile</b></td>
 </tr>
 </table>
 
