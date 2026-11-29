@@ -16,7 +16,7 @@ the PC's timer and speaker. Then write what you learned back here ([grow this sk
 **Read first:** [writing a game profile](../../../docs/guide/profiles.md). It owns the format, how
 rules and effects match, and the limits. This skill links to it and never restates it. The lab is
 [rebeep-dev](../rebeep-dev/SKILL.md)'s: VMs, deploys, [benches](../rebeep-dev/references/bench.md),
-[REBEEPD](../rebeep-dev/references/trace.md) and [the lab's profiles](../rebeep-dev/references/profiles.md).
+[REBEEPD](../rebeep-dev/references/trace.md), [the lab's profiles](../rebeep-dev/references/profiles.md). No copy of the game: [exodos](../exodos/SKILL.md).
 
 ## Talking with the user
 
@@ -87,7 +87,7 @@ Each game teaches something. Before you finish, put it where the next agent will
 
 | Learned | Goes in |
 |---|---|
-| How this game drives the speaker, its signatures, what fooled us | Its case study, and a row in [case-studies.md](references/case-studies.md) |
+| How this game drives the speaker, its signatures, what fooled us | Its case study, listed in the index ([case-studies.md](references/case-studies.md) says how) |
 | A technique that holds for any game | The stage's reference: a line, a table row |
 | A pitfall that bit | The stage's reference, under Pitfalls |
 | A check a script could have made | An option on a script here, or a new script and a row above |

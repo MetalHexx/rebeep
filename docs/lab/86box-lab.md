@@ -194,6 +194,7 @@ The repo ships skills for AI coding assistants, such as Claude Code, which picks
 | [`drive-dos-app`](../../.claude/skills/drive-dos-app/SKILL.md) | Drives a DOS program in a real DOSBox-X window, or a lab VM in 86Box, with typed keys and screenshots, for flows the headless checks cannot reach |
 | [`update-site`](../../.claude/skills/update-site/SKILL.md) | Changes the product page with a live three-width preview, and retakes the ReBeep Studio screenshots |
 | [`game-profile`](../../.claude/skills/game-profile/SKILL.md) | Makes or changes a game profile with you: logs the game, finds the events that tell its parts apart, checks that each rule fires, shapes the patches by ear |
+| [`exodos`](../../.claude/skills/exodos/SKILL.md) | Gets a game to test with: sets up eXoDOS with you, fetches one title, adds it to the lab and checks ReBeep hears it |
 
 For this page, its [VMs](../../.claude/skills/rebeep-dev/references/vms.md), [build and
 test](../../.claude/skills/rebeep-dev/references/build-and-test.md) and [D:

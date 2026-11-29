@@ -18,7 +18,7 @@
 | `guide/reference.md` | Guide | Options, hotkeys, exit codes, RBSTUDIO, RBTEST. `release/README.TXT` and `REBEEP /?` mirror it: change all three |
 | `architecture/how-it-works.md` | Architecture | The design, and the `P_BENCH` numbers |
 | `architecture/studio.md` | Architecture | ReBeep Studio's modules and design; `src/studio/AGENTS.md` links it |
-| `architecture/gpc-case-study.md` | Architecture | How GPC drives the speaker, ReBeep's handling, what still differs |
+| `architecture/case-studies.md`, `*-case-study.md` | Architecture | The index of games, and a page each: how it drives the speaker, ReBeep's handling, what still differs |
 | `lab/setup.md` | Lab | Clone to first VM boot, Free and Full paths, the Verified-on table |
 | `lab/86box-lab.md` | Lab | The lab's VMs, disks, boot flow, snapshot and reset |
 | `lab/contributing.md` | Lab | Workflow and checks, the studio suite and its screens, commits, PR and payload rules |
@@ -42,8 +42,8 @@
 - Every step is a command to copy, then what you should see.
 - No `rebeep` CLI, Node or repo; architecture only as "want to know why?". Verified facts only.
 
-**Everywhere:** style and budgets are in the root [AGENTS.md](../AGENTS.md) "Writing docs". A new
-page gets a row here, and a line in its level's group of the [README](../README.md)'s index.
+**Everywhere:** style and budgets: the root [AGENTS.md](../AGENTS.md) "Writing docs". A new page gets a row here and a line
+in its level's group of the [README](../README.md)'s index; a case study, only a row in [its index](architecture/case-studies.md).
 
 ## Pitfalls
 

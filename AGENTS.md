@@ -25,7 +25,7 @@ and resets everything to vanilla.
 | `tools/` | The `rebeep` CLI, its libraries and its unit tests | [tools/AGENTS.md](tools/AGENTS.md) |
 | `site/` | The product page for the GitHub Pages site: plain HTML, CSS and JS | [site/AGENTS.md](site/AGENTS.md) |
 | `docs/` | Human docs in three levels: `guide/` for players, `architecture/` for how it works, `lab/` for contributors | [docs/AGENTS.md](docs/AGENTS.md) |
-| `.claude/skills/` | Agent skills: `rebeep-dev` (environment, VMs, build, CLI), `update-docs` (doc health), `release` (cutting a release, the changelog rules), `drive-dos-app` (a DOS program in DOSBox-X or a VM in 86Box, typed keys and screenshots), `update-site` (the product page's edit-and-preview loop, the studio screenshots) and `game-profile` (making or changing a game profile with the user: logging the game, finding its events, checking each rule, shaping the patches) | [rebeep-dev](.claude/skills/rebeep-dev/SKILL.md) · [update-docs](.claude/skills/update-docs/SKILL.md) · [release](.claude/skills/release/SKILL.md) · [drive-dos-app](.claude/skills/drive-dos-app/SKILL.md) · [update-site](.claude/skills/update-site/SKILL.md) · [game-profile](.claude/skills/game-profile/SKILL.md) |
+| `.claude/skills/` | Agent skills: `rebeep-dev` (environment, VMs, build, CLI), `update-docs` (doc health), `release` (cutting a release, the changelog rules), `drive-dos-app` (a DOS program in DOSBox-X or a VM in 86Box, typed keys and screenshots), `update-site` (the product page's edit-and-preview loop, the studio screenshots), `game-profile` (making or changing a game profile with the user: logging the game, finding its events, checking each rule, shaping the patches) and `exodos` (fetching one game from eXoDOS to test or profile) | [rebeep-dev](.claude/skills/rebeep-dev/SKILL.md) · [update-docs](.claude/skills/update-docs/SKILL.md) · [release](.claude/skills/release/SKILL.md) · [drive-dos-app](.claude/skills/drive-dos-app/SKILL.md) · [update-site](.claude/skills/update-site/SKILL.md) · [game-profile](.claude/skills/game-profile/SKILL.md) · [exodos](.claude/skills/exodos/SKILL.md) |
 | `.github/` | CI, release and Pages workflows, and the PR template | — |
 | `build/` | Build output (ignored) | — |
 
@@ -139,7 +139,7 @@ doc has one job. When two docs need the same fact, one owns it and the others li
 |---|---|
 | `README.md` | The front door, for players: why, highlights, how in brief, what you need, install in brief, tested on, and the docs index. Build details live in `docs/` |
 | `docs/guide/` | The player guide, for a DOS user with no dev tools: getting started, a real PC, 86Box, playing, ReBeep Studio, troubleshooting, compatibility, the reference. `reference.md` owns the option, hotkey and exit-code tables that `release/README.TXT` mirrors |
-| `docs/architecture/` | How it works, for the curious: the design, the measured cost (`P_BENCH` numbers), the studio's modules, the GPC case study |
+| `docs/architecture/` | How it works, for the curious: the design, the measured cost (`P_BENCH` numbers), the studio's modules, the game case studies |
 | `docs/roadmap.md` | Where ReBeep is headed: now, ideas, and how to help |
 | `docs/lab/` | For contributors: lab setup and the Verified-on table, the 86Box lab (owns lab troubleshooting), contributing (the studio suite and its reference screens), releasing |
 | `CHANGELOG.md` | Player-facing changes |

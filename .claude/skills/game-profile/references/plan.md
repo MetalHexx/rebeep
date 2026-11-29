@@ -4,9 +4,9 @@
 
 - **The lab first:** `rebeep env status` shows what is set up. A fresh lab starts at rebeep-dev's
   [environment.md](../../rebeep-dev/references/environment.md).
-- **Add it:** `rebeep media add game <zip> --name <SHORT>`. `<SHORT>` is up to 8 letters, digits,
-  `-` or `_`, not only digits, and is also the profile's name. Use it in every path you make:
-  `rebeep repo check` refuses some full game names in a path.
+- **Add it:** `rebeep media add game <zip> --name <SHORT>` (no copy? [exodos](../../exodos/SKILL.md) fetches one).
+  `<SHORT>` is up to 8 letters, digits, `-` or `_`, not only digits, and is also the profile's name. Use it in every
+  path you make: `rebeep repo check` refuses some full game names in a path.
 - **Where it lands:** every deploy writes it to D: as `D:\GAMES\<SHORT>\`, with one wrapper folder
   stripped. `code.mjs --game <SHORT> --list` shows the folders and files.
 - **What to start:** the game's own program, not a launcher or a setup menu: it gets the user in
