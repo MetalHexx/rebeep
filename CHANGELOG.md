@@ -12,7 +12,8 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 - **The Profile screen plays as you move:** each sound plays as the screen opens and as you move to
   it, and ReBeep's own profile can be set back to `FACTORY` until something changes
   ([game profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/game-profiles.md#the-profile-screen)).
-- **The patch list plays as you move:** each patch sounds as you move to it
+- **The patch list plays as you move:** each patch sounds as you move to it, and the piano keys play
+  the selected patch while you hold them
   ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
 - **A copy remembers the profile it came from:** choosing a patch for one of its sounds also lists
   that profile's own sounds, first, so you can put one back as it shipped without discarding the rest
@@ -61,6 +62,9 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 
 ### Fixed
 
+- **Choppy sound in the studio's menus and lists:** the studio no longer spins while it waits for a key,
+  so an emulator such as 86Box holds full speed and patches play cleanly on the menus, the lists and
+  the Profile screen.
 - **Long lines on a DOS screen:** ReBeep's longer messages, such as why a patch wasn't used, now
   break into lines that fit 80 columns, and so do `RBSTUDIO /?` and the comment at the top of a patch file
   ([troubleshooting](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/troubleshooting.md#a-patch-was-not-used)).

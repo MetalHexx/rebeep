@@ -238,10 +238,11 @@ int main(void)
         list_draw(&lib, 0, 0, 0, NULL, &look);
         t_check(row_is(1, 0, "PATH BAR"), "the path bar's text");
         t_check(row_is(2, 1, "Choose the patch for Engine"), "the heading on row 1");
-        t_check(row_is(49, 24, "Take"), "Enter Take");
-        t_check(row_is(60, 24, "Back"), "Esc Back");
+        t_check(row_is(42, 24, "Z-M Q-P") && row_is(51, 24, "Piano"), "the piano keys named");
+        t_check(row_is(65, 24, "Take"), "Enter Take");
+        t_check(row_is(76, 24, "Back"), "Esc Back");
         list_draw(&lib, 0, 0, 0, NULL, NULL);
-        t_check(row_is(49, 24, "Edit") && row_is(60, 24, "Menu"), "the Patch Editor's keys without a look");
+        t_check(row_is(65, 24, "Edit") && row_is(76, 24, "Menu"), "the Patch Editor's keys without a look");
         t_check(cell_char(2, 1) == ' ', "no heading without a look");
     }
 

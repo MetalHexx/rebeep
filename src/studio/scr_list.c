@@ -341,12 +341,15 @@ static void chrome(const ListLook *look)
     scr_put(32, 24, "\x11\x10", C_NAME, 2);
     scr_fill(35, 24, 6, 1, ' ', 0, C_TEXT);
     scr_put(36, 24, "Bank", 0, C_TEXT);
-    scr_put(42, 24, "Enter", C_NAME, 2);
-    scr_fill(48, 24, 6, 1, ' ', 0, C_TEXT);
-    scr_put(49, 24, choose ? "Take" : "Edit", 0, C_TEXT);
-    scr_put(55, 24, "Esc", C_NAME, 2);
-    scr_fill(59, 24, 21, 1, ' ', 0, C_TEXT);
-    scr_put(60, 24, choose ? "Back" : "Menu", 0, C_TEXT);
+    scr_put(42, 24, "Z-M Q-P", C_NAME, 2);
+    scr_fill(50, 24, 7, 1, ' ', 0, C_TEXT);
+    scr_put(51, 24, "Piano", 0, C_TEXT);
+    scr_put(58, 24, "Enter", C_NAME, 2);
+    scr_fill(64, 24, 6, 1, ' ', 0, C_TEXT);
+    scr_put(65, 24, choose ? "Take" : "Edit", 0, C_TEXT);
+    scr_put(71, 24, "Esc", C_NAME, 2);
+    scr_fill(75, 24, 5, 1, ' ', 0, C_TEXT);
+    scr_put(76, 24, choose ? "Back" : "Menu", 0, C_TEXT);
 }
 
 int list_view_size(const Library *lib, int view)

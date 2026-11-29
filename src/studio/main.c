@@ -198,7 +198,10 @@ static void run_splash(int chip)
         jingle_start();
     }
     key_pressed();
-    while (!key_pressed()) jingle_poll();
+    while (!key_pressed()) {
+        jingle_poll();
+        kbd_wait();
+    }
     jingle_stop();
 }
 
@@ -215,6 +218,7 @@ static void run_soon(int item)
         while (kbd_next(&event)) {
             if (key_lookup(K_MENU, event, key_mods()) == KID_ESC) back = 1;
         }
+        if (!back) kbd_wait();
     }
 }
 
@@ -342,6 +346,7 @@ static void run_synth(Editor *ed, Library *lib)
         if (!back) {
             synth_refresh(ed, full);
             full = 0;
+            kbd_wait();
         }
     }
     editor_release(ed);
@@ -394,19 +399,49 @@ static void play_selected(int sel, unsigned pitch)
     if (read_selected(sel, err, sizeof err) == 0) preview_start(&listed, pitch, bios_ticks());
 }
 
+/* A piano key down: patch `p`'s voice played from KB_LOW as the editor plays a patch's, its octave shifting what is heard.
+   `held` has a bit for each key down; a key already down (typematic) is ignored. */
+static void piano_down(const Patch *p, int key, unsigned long *held)
+{
+    int ops;
+
+    if (opl_chip() == 0 || (*held & (1UL << key))) return;
+    preview_stop();
+    ops = opl_chip() == 3 && p->has4 ? 4 : 2;
+    opl_set_voice(ops == 4 ? &p->v4 : &p->v2, ops, p->octave);
+    opl_note_on(KB_LOW * 12 + key);
+    *held |= 1UL << key;
+}
+
+static void piano_up(int key, unsigned long *held)
+{
+    if (!(*held & (1UL << key))) return;
+    opl_note_off(KB_LOW * 12 + key);
+    *held &= ~(1UL << key);
+}
+
+/* Lets go of every piano key still down. */
+static void piano_release(unsigned long *held)
+{
+    if (*held != 0) opl_all_off();
+    *held = 0;
+}
+
 /* What a patch list does on Enter or a double click on entry *sel of *view: returns 1 when the list is left. It may move
    *sel and *view, and says why it did not act in list_msg. */
 typedef int (*ListOpenFn)(int *view, int *sel, void *arg);
 
 /* The patch list over patch_lib, drawn with `look`: the keys and the mouse move through it, each patch heard at timer
    count `pitch` (0: middle C) as the selection moves, `open` acts on Enter or a double click, Esc leaves. Starts on
-   *sel in *view, and leaves them where the list ended. Redraws only after a change. */
+   *sel in *view, and leaves them where the list ended. The piano keys play the selected patch from KB_LOW while held;
+   moving the selection lets them go. Redraws only after a change. */
 static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned pitch, ListOpenFn open_fn, void *arg)
 {
     int top = 0;
     int back = 0;
     int redraw = 1;
     int moved = 0;   /* sel changed and the new patch has not played yet */
+    unsigned long held = 0;   /* the piano keys down */
     int was_down;
     int last_hit = -1;
     unsigned long last_click = 0;
@@ -419,12 +454,15 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
 
     while (!back) {
         unsigned event;
+        char err[40];
         int open = 0;
         int down;
 
         while (kbd_next(&event) && !open && !back) {
             int id = key_lookup(K_MENU, event, key_mods());
+            int piano = key_piano(event);
 
+            if ((event & KBD_BREAK) && piano >= 0) piano_up(piano, &held);
             switch (id) {
             case KID_UP:
             case KID_DOWN:
@@ -439,6 +477,7 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
                     redraw = 1;
                     moved = 1;
                     preview_stop();
+                    piano_release(&held);
                 }
                 break;
             }
@@ -448,6 +487,7 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
                 redraw = 1;
                 moved = 1;
                 preview_stop();
+                piano_release(&held);
                 break;
             case KID_ENTER:
                 open = 1;
@@ -456,6 +496,11 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
                 back = 1;
                 break;
             default:
+                if (piano >= 0 && !(event & KBD_BREAK) && !(key_mods() & (MOD_CTRL | MOD_ALT)) && opl_chip() != 0 &&
+                    !(held & (1UL << piano)) && read_selected(*sel, err, sizeof err) == 0) {
+                    piano_down(&listed, piano, &held);
+                    moved = 0;
+                }
                 break;
             }
         }
@@ -470,6 +515,7 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
                 redraw = 1;
                 moved = 1;
                 preview_stop();
+                piano_release(&held);
             }
             if (hit >= 0) {
                 unsigned long now = bios_ticks();
@@ -482,6 +528,7 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
                     redraw = 1;
                     moved = 1;
                     preview_stop();
+                    piano_release(&held);
                 }
             }
         }
@@ -490,6 +537,7 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
         if (open || back) {
             moved = 0;
             preview_stop();
+            piano_release(&held);
         }
         if (open && lib_count(&patch_lib) > 0) {
             back = open_fn(view, sel, arg);
@@ -507,8 +555,10 @@ static void run_patch_list(int *view, int *sel, const ListLook *look, unsigned p
             play_selected(*sel, pitch);
         }
         preview_poll(bios_ticks());
+        if (!back) kbd_wait();
     }
     preview_stop();
+    piano_release(&held);
 }
 
 /* The patch list's Enter in the Patch Editor: opens the synth screen of entry *sel; the list goes on after it. */
@@ -637,26 +687,12 @@ static int on_sound(const ProfEd *pe)
     return pe->focus >= PF_SOUNDS && pe->focus - PF_SOUNDS < pe->pr.nsounds;
 }
 
-/* A piano key down on the Profile screen: sound `n`'s voice played from KB_LOW as the editor plays a patch's. `held` has a
-   bit for each key down. */
+/* A piano key down on the Profile screen: sound `n`'s voice, copied near, played by piano_down. */
 static void profile_key_down(const ProfEd *pe, int n, int key, unsigned long *held)
 {
-    int ops;
-
-    if (opl_chip() == 0 || (*held & (1UL << key))) return;
-    preview_stop();
+    if (*held & (1UL << key)) return;
     _fmemcpy(&sound_voice, &pe->pr.sound[n].voice, sizeof sound_voice);
-    ops = opl_chip() == 3 && sound_voice.has4 ? 4 : 2;
-    opl_set_voice(ops == 4 ? &sound_voice.v4 : &sound_voice.v2, ops, sound_voice.octave);
-    opl_note_on(KB_LOW * 12 + key);
-    *held |= 1UL << key;
-}
-
-static void profile_key_up(int key, unsigned long *held)
-{
-    if (!(*held & (1UL << key))) return;
-    opl_note_off(KB_LOW * 12 + key);
-    *held &= ~(1UL << key);
+    piano_down(&sound_voice, key, held);
 }
 
 /* The patch editor is to open now: Ctrl+E asked for it and no prompt stands between (a gate's save has finished). */
@@ -673,8 +709,7 @@ static void profile_edit(unsigned long *held)
 
     prof_ed.edit = 0;
     preview_stop();
-    if (*held != 0) opl_all_off();
-    *held = 0;
+    piano_release(held);
     if (editor_init() != 0) {
         log_line("Patch Editor: out of memory for the undo history");
         strcpy(prof_ed.msg, "Out of memory");
@@ -748,10 +783,11 @@ static int run_profile(int *sel, char *err, unsigned errlen)
             int act = profed_event(&prof_ed, event);
 
             if (event & KBD_BREAK) {
-                if (piano >= 0) profile_key_up(piano, &held);
+                if (piano >= 0) piano_up(piano, &held);
                 continue;
             }
-            redraw = 1;
+            /* A held piano key's repeats change nothing on screen: its first make drew it. */
+            if (act != PA_NONE || piano < 0 || !(held & (1UL << piano)) || profed_typing(&prof_ed)) redraw = 1;
             if (act == PA_NONE && piano >= 0 && !(prof_ed.mods & (MOD_CTRL | MOD_ALT)) && !profed_typing(&prof_ed) &&
                 prof_ed.prompt == PP_NONE && !prof_ed.help && prof_ed.focus - PF_SOUNDS < prof_ed.pr.nsounds) {
                 profile_key_down(&prof_ed, prof_ed.focus - PF_SOUNDS, piano, &held);
@@ -811,14 +847,14 @@ static int run_profile(int *sel, char *err, unsigned errlen)
         }
         if (moved && !back) {
             moved = 0;
-            if (held != 0) opl_all_off();
-            held = 0;
+            piano_release(&held);
             if (on_sound(&prof_ed)) profile_play(&prof_ed, prof_ed.focus - PF_SOUNDS);
         }
         preview_poll(bios_ticks());
+        if (!back) kbd_wait();
     }
     preview_stop();
-    if (held != 0) opl_all_off();
+    piano_release(&held);
     if (prof_ed.saved) {
         int at = plib_find(&prof_lib, prof_ed.from_folder, prof_ed.from_name);
 
@@ -968,6 +1004,7 @@ static void run_profiles(void)
             scr_flush();
             redraw = 0;
         }
+        if (!back) kbd_wait();
     }
     plib_free(&prof_lib);
     lib_free(&prof_mirror);
@@ -1039,6 +1076,7 @@ static void run_menu(void)
             menu_select(sel);
             scr_flush();
         }
+        if (!quit) kbd_wait();
     }
 }
 

@@ -44,7 +44,8 @@ It shows one profile.
 ## Choose a patch
 
 Press Enter on a sound to choose its patch from the patch list: ReBeep's own, `USER` and your other
-folders. Each patch plays at the sound's pitch as you move to it. Enter takes it, and Esc goes back
+folders. Each patch plays at the sound's pitch as you move to it, and the piano keys (Z to M and Q to P) play
+the selected patch for as long as you hold them. Enter takes it, and Esc goes back
 with nothing changed. The voice becomes the profile's own copy: the patch you took is not changed,
 and a change to one never reaches the other.
 
