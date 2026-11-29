@@ -27,6 +27,11 @@ static isr_t old_int09;
 unsigned char read_scan_code(void);
 #pragma aux read_scan_code = "in al, 60h" value [al] modify exact [al];
 
+/* STI then HLT: no interrupt is taken between the two, so one that comes after the queue was found empty still ends
+   the halt. */
+void sti_hlt(void);
+#pragma aux sti_hlt = "sti" "hlt" modify exact [];
+
 /* The handler runs on whatever stack the interrupted code had, which the stack checker's limit does
    not describe: so no stack check, and no C library calls. It calls the old handler last, so the BIOS
    still handles every key (shift state, lock lights, Ctrl+Alt+Del), then empties the BIOS buffer: DOS
@@ -82,4 +87,11 @@ int kbd_next(unsigned *event)
 int kbd_down(unsigned code)
 {
     return state[(code & KBD_CODE) | ((code & KBD_EXT) ? EXT_STATE : 0)];
+}
+
+void kbd_wait(void)
+{
+    _disable();
+    if (tail == head) sti_hlt();
+    else _enable();
 }

@@ -7,15 +7,15 @@ glyphs
 │ │ MOVING AND EDITING                   PATCH                               │ │
 │ │ Up Down      previous / next row     Ctrl+S       save, or save a copy   │ │
 ├ │ Left Right   value down / up         Ctrl+Up Down octave up / down       │ ┤
-│►│ Alt+1 to 4   operator 1 to 4         Ctrl+R       reset to factory       │ │
-│ │ Tab          next operator           F12          random sound           │ │
-│ │ Shift+Tab    previous operator       F11          mutate sound           │ │
-│ │ Mouse        click to focus or set   Ctrl+Z       undo                   │ │
-│ │                                      Ctrl+Y       redo                   │ │
-│ │ PLAYING                              PgUp PgDn    previous / next patch  │ │
-│ │ Z to M       lower white keys        Ctrl+PgUp Dn previous / next bank   │ │
-│ │ S D G H J    lower black keys        Esc          back one level         │ │
-│ │ Q to P       upper white keys        F1           this help              │ │
+│►│ Alt+1 to 4   operator 1 to 4         F12          random sound           │ │
+│ │ Tab          next operator           F11          mutate sound           │ │
+│ │ Shift+Tab    previous operator       Ctrl+Z       undo                   │ │
+│ │ Mouse        click to focus or set   Ctrl+Y       redo                   │ │
+│ │                                      PgUp PgDn    previous / next patch  │ │
+│ │ PLAYING                              Ctrl+PgUp Dn previous / next bank   │ │
+│ │ Z to M       lower white keys        Esc          back one level         │ │
+│ │ S D G H J    lower black keys        F1           this help              │ │
+│ │ Q to P       upper white keys                                            │ │
 │ │ Digits       upper black keys                                            │ │
 │ │                                                                          │ │
 │ │                                                                          │ │

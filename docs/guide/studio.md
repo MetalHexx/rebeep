@@ -13,8 +13,10 @@ as ReBeep, and [`INSTALL`](real-pc.md#3-install-rebeep) copies it beside `REBEEP
 - **Play while you edit.** The keyboard is a piano, and every change is heard at once.
 - **Roll the dice.** F12 gives you a random new sound, and F11 nudges the one you have.
 - **Keep what you make.** Your patches go in your own bank, a folder of patches, the factory
-  patches stay as they are, and banks from friends sit beside them.
-- **Hear it in your games** with `REBEEP /P:NAME`.
+  patches stay as they are, and your other folders sit beside them.
+- **Shape a game's profile.** Hear, change, copy and edit each sound of a
+  [game profile](game-profiles.md), without a text editor.
+- **Hear it in your games** with `REBEEP /P:USER\NAME`.
 
 ### Every screen
 
@@ -24,7 +26,7 @@ Click a picture to see it full size.
 <tr>
 <td align="center"><a href="../images/studio/checks.png"><img src="../images/studio/checks.png" width="240" alt="The checks: the sound chip, the mouse, the program folder, the settings file, the patches and the log file, each with a tick or an exclamation mark."></a><br><b>Checks</b></td>
 <td align="center"><a href="../images/studio/splash.png"><img src="../images/studio/splash.png" width="240" alt="The splash: the ReBeep! logo over a smiling green frog, with the credits and press any key."></a><br><b>Splash</b></td>
-<td align="center"><a href="../images/studio/menu.png"><img src="../images/studio/menu.png" width="240" alt="The main menu: Patch Editor selected; Game Profiles and Settings marked coming soon."></a><br><b>Main menu</b></td>
+<td align="center"><a href="../images/studio/menu.png"><img src="../images/studio/menu.png" width="240" alt="The main menu: Patch Editor selected, then Game Profiles, Settings marked coming soon, and Exit."></a><br><b>Main menu</b></td>
 </tr>
 <tr>
 <td align="center"><a href="../images/studio/patch-list.png"><img src="../images/studio/patch-list.png" width="240" alt="The patch list: every bank's patches under its own heading, each with its octave and a mark for a four-operator variant, and the bank switcher on the top border."></a><br><b>Patch list</b></td>
@@ -37,7 +39,8 @@ Click a picture to see it full size.
 <td align="center"><a href="../images/studio/save-prompt.png"><img src="../images/studio/save-prompt.png" width="240" alt="The unsaved changes prompt over the synth screen, with Save, Discard and Cancel."></a><br><b>Save prompt</b></td>
 </tr>
 <tr>
-<td align="center" colspan="3"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and three lines saying what Enter will do, including a warning that the patch overrides a factory one."></a><br><b>Save dialog</b></td>
+<td align="center"><a href="../images/studio/save-dialog.png"><img src="../images/studio/save-dialog.png" width="240" alt="The Save dialog over the synth screen: the name, the bank, and the lines saying what Enter will do and the line to type to load the patch."></a><br><b>Save dialog</b></td>
+<td align="center"><a href="../images/studio/profile.png"><img src="../images/studio/profile.png" width="240" alt="The Profile screen for GPC, Grand Prix Circuit: its folder, name and title, then its six sounds, each with when it plays, and the line that loads it."></a><br><b>A game's profile</b></td>
 </tr>
 </table>
 
@@ -71,8 +74,9 @@ RBSTUDIO
 |---|---|
 | Checks | The studio looks for the FM chip, a mouse, its folder, its settings file and your patches, and prints each result. A `!` marks something missing that is not a problem, such as no settings file |
 | Splash | The title, with a short jingle played on the chip. The studio reads every patch while it shows, with a `Loading patches` percentage, then asks for any key |
-| Main menu | Move with Up and Down, choose with Enter, leave with Esc. **Patch Editor** is built. **Game Profiles** and **Settings** say `coming soon` |
-| Patch list | Every patch the studio can see, grouped by bank. Choose one with Up, Down and Enter, or double-click it. Left and Right, or the arrows on the top border, switch between all the banks and each one. PgUp, PgDn, Home and End page through a long list. Esc goes back to the menu, and the next visit opens on the view you left |
+| Main menu | Move with Up and Down, choose with Enter, leave with Esc. **Patch Editor** and **Game Profiles** are built. **Settings** says `coming soon` |
+| Patch list | Every patch the studio can see, grouped by bank. Each patch plays at middle C as you move to it, and the keyboard is a piano that plays the selected patch (Z to M and Q to P, as in the editor) so you can hear it across its range. Choose one with Up, Down and Enter, or double-click it. Left and Right, or the arrows on the top border, switch between all the banks and each one. PgUp, PgDn, Home and End page through a long list. Esc goes back to the menu, and the next visit opens on the view you left |
+| Profiles, Profile | **Game Profiles**: the list of profiles by folder, and one profile's Folder, Name, Title and sounds. [Game profiles](game-profiles.md) covers both |
 | Synth | The editor: the bank and patch on the top row, its settings by operator, a drawing of its envelope and wave (smooth on an EGA or VGA card, in coarser steps on others), and a piano keyboard on the bottom row |
 
 An operator is one of the oscillators that make up an FM voice. A two-operator voice has two, a
@@ -92,12 +96,13 @@ F1 shows these on screen, over the synth screen. Esc closes it.
 | Z to M | Play the white notes of the lower row, from C3 at Octave 4. S D G H J above them are the sharps |
 | Q to P | Play the white notes of the upper row, from C4. The digit row above holds the sharps |
 | Ctrl+Up, Ctrl+Down | The patch's octave, up or down. The piano follows it, and so does the patch in a game |
-| Ctrl+S | [Save](#saving-and-overrides): save the patch, or a copy of it |
-| Ctrl+R | Reset to factory: load the factory values and leave the patch unsaved |
+| Ctrl+S | [Save](#saving): save the patch, or a copy of it |
+| Ctrl+E | On the [Profile screen](game-profiles.md#the-profile-screen), open this editor on the selected sound |
+| Space | On the Profile screen, hear the selected sound at the game's pitch (it also plays as the selection moves to it) |
 | F12 | Random: a new sound for the voice on screen, played on your last piano key while you hold F12 |
 | F11 | Mutate: change a few values of the voice on screen a little, played the same way |
 | Ctrl+Z, Ctrl+Y | Undo, redo. Holding a key on a bar counts as one undo step |
-| PgUp, PgDn | The previous or next patch in the list, going on into the next bank |
+| PgUp, PgDn | The previous or next patch in the list, going on into the next bank. On a profile's sound, the previous or next sound |
 | Ctrl+PgUp, Ctrl+PgDn | The first patch of the previous or next bank |
 | F1 | Help |
 | Esc | Back one level: help or a pop-up first, then the patch list (an unsaved patch asks first), then the menu |
@@ -113,7 +118,7 @@ and `_`, with Backspace to delete.
 2. Play notes on the keyboard while you change values. Every change is heard at once.
 3. A star next to the patch's name means unsaved changes. Ctrl+Z undoes them, and the star goes when
    undo or redo gets back to the patch as you opened or last saved it.
-4. Press Ctrl+S to [save](#saving-and-overrides).
+4. Press Ctrl+S to [save](#saving).
 
 **The top row** shows where the patch is. **Bank** and **Patch** name its bank and the patch, with its
 place in the bank (`2 of 4`). Click their arrows, or press PgUp and PgDn for the previous or next
@@ -146,7 +151,7 @@ A **bank** is a folder of patches, and the studio finds banks in three places:
 |---|---|---|
 | `FACTORY` | The patches that come with ReBeep: Organ, Flute, Brass and Bell. They sit in `FACTORY\PATCHES`, beside `RBSTUDIO.EXE` | Nobody: `INSTALL` replaces them on every update |
 | `USER` | Your own patches, and the default place to save | The studio, and you |
-| Any other folder | Patches someone gave you, such as `HEXX\`, or a bank you made | You, and the studio when you save into it |
+| Any other folder | Your other folders of patches, such as `HEXX\`, or a bank you made | You, and the studio when you save into it |
 
 `USER` and the other banks live in the **patches folder**, `PATCHES` beside the program. To keep them
 elsewhere, see [the settings file](#the-settings-file). A bank is a folder with `.RBP` files in the
@@ -163,7 +168,7 @@ follow DOS rules: up to 8 letters, digits, `-` and `_`, and not only digits. `FA
 cannot be new bank names. A file that cannot be read is left out of the list, and the reason is
 written to the [log](troubleshooting.md#the-studio-log).
 
-## Saving and overrides
+## Saving
 
 Ctrl+S opens the **Save dialog** over the synth screen. It saves the patch, or a copy of it, into a
 bank. The studio never writes to `FACTORY`.
@@ -181,19 +186,11 @@ saves nothing. The lines under the fields say what Enter will do before you pres
 | `New patch:` | A new file. `New bank:` comes first when the bank is new |
 | `Updates:` | The patch you opened, in its own bank |
 | `Replaces:` | Another file of that name in the bank: Enter overwrites it. A `!` marks the line |
-| `Overrides:` | The name is a factory patch's: see below. A `!` marks a new override |
-| `Matches:`, `Removes:` | The patch equals the factory one of its name, so saving it in `USER` removes your file and brings the factory patch back |
-| `Nothing to save` | As above, with no file of yours to remove |
-| `In games:` | What to type to hear it: `/P:NAME`, or `/P:BANK\NAME` outside `USER` |
+| `To load:` | The line to type to hear it in a game: `REBEEP /P:BANK\NAME`. A bare name is only ReBeep's own |
 
 A refused name or bank, or a full list, shows a `!` line instead, and Enter does nothing until you
 fix it. The studio refuses a bad name, a new bank named like one you have, and a new patch when the
 list already holds 2,048.
-
-A `USER` patch with the name of a factory patch is an **override**: ReBeep looks in `USER` before
-`FACTORY`, so `REBEEP /P:BELL` plays your Bell. To go back to the factory Bell, open yours and press
-Ctrl+R to load the factory values, which leaves the patch unsaved. Then press Ctrl+S: the dialog says
-`Removes:`, and Enter deletes your file. You can also delete `USER\BELL.RBP` yourself.
 
 Leaving an unsaved patch, with Esc, PgUp, PgDn, Ctrl+PgUp or Ctrl+PgDn, opens a prompt with three
 buttons. Pick one with the arrow keys and Enter, or press the letter:
@@ -210,16 +207,16 @@ leaves your old patch as it was. The studio says so on screen.
 ## Hear it in a game
 
 1. Save the patch in the studio, for example as `MYLEAD`, and quit.
-2. At the DOS prompt, load it. With ReBeep already loaded, name the patch and nothing else changes:
+2. At the DOS prompt, load it by its bank and name. With ReBeep already loaded, nothing else changes:
 
    ```
-   REBEEP /P:MYLEAD
+   REBEEP /P:USER\MYLEAD
    ```
 
-   Without it loaded, `REBEEP /P:MYLEAD` loads ReBeep with the patch. A patch in another bank takes
-   the bank too: `REBEEP /P:HEXX\ORGAN`.
+   Without it loaded, this loads ReBeep with the patch. A bare name, `/P:BELL`, is always ReBeep's
+   own, from `FACTORY`. A patch in another bank takes that bank: `REBEEP /P:HEXX\ORGAN`.
 3. Start the game. Ctrl+Alt+N switches between the faithful voice and your patch.
-4. To use it at every boot, add `PATCH=MYLEAD` to the settings file.
+4. To use it at every boot, add `PATCH=USER\MYLEAD` to the settings file.
 
 The patch's name is also in `REBEEP /S`. If ReBeep cannot use it, it says why and plays the faithful
 voice: see [troubleshooting](troubleshooting.md#a-patch-was-not-used).
@@ -235,7 +232,7 @@ it.
 |---|---|
 | `PATCHES=D:\MYSOUNDS` | Where `USER` and the other banks are. Plain DOS names only. With no drive or leading `\`, the path starts at the program's folder. The default is `PATCHES` there |
 | `PATCH=FLUTE` | The patch ReBeep loads when you give it neither `/F` nor `/P:`. Same names as `/P:` |
-| `PROFILES=D:\MYGAMES` | Where your [game profiles](profiles.md) are, a folder each. The same kind of path as `PATCHES=`. The default is `PROFILES` beside the program |
+| `PROFILES=D:\MYGAMES` | Where your [game profiles](profiles.md) are, as `FOLDER\NAME`. The same kind of path as `PATCHES=`. The default is `PROFILES` beside the program |
 
 A line is `KEY=VALUE`, in any case. A line starting with `;` is a comment, and a line the studio does
 not know is ignored. The first line for a key counts. A `PATCHES=` that is not a plain DOS path is

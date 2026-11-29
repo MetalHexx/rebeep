@@ -16,7 +16,7 @@
 #define NAME_X 7
 #define FOUR_X 21
 #define OCT_X 30
-#define OVER_X 37
+#define SOUND_X 36        /* the origin bank's sound names */
 #define NOTE_Y 17
 #define SWITCH_X 4        /* the switcher's left arrow, in the top border */
 #define BORDER_Y 2
@@ -245,16 +245,11 @@ static int all_start(const Library *lib, int top, int *f, int *c, int *off)
     return banks;
 }
 
-/* The view's name: All, or its bank's folder. */
+/* The view's name (LIB_LABEL_LEN bytes): All, or its bank's name. */
 static void view_name(const Library *lib, int v, int first, char *out)
 {
-    if (v == 0) {
-        strcpy(out, "All");
-    } else {
-        Entry en = *lib_entry(lib, first);
-
-        strcpy(out, en.folder);
-    }
+    if (v == 0) strcpy(out, "All");
+    else lib_bank_label(lib, first, out);
 }
 
 int list_arrow_at(const Library *lib, int view, int x, int y)
@@ -262,7 +257,7 @@ int list_arrow_at(const Library *lib, int view, int x, int y)
     int first;
     int count;
     int v;
-    char name[9];
+    char name[LIB_LABEL_LEN];
     int right;
 
     if (y != BORDER_Y) return 0;
@@ -282,48 +277,41 @@ static void shift_text(int octave, char *out)
     else sprintf(out, "%d", shift);
 }
 
-static void heading_row(int y, const char *folder)
+static void heading_row(int y, const char *label)
 {
-    int len = (int)strlen(folder);
+    int len = (int)strlen(label);
 
     scr_fill(LEFT, y, INNER_W, 1, '\xC4', C_FRAME, 0);
     scr_put(4, y, " ", C_FRAME, 0);
-    scr_put(5, y, folder, C_BAR, 0);
+    scr_put(5, y, label, C_BAR, 0);
     scr_put(5 + len, y, " ", C_FRAME, 0);
 }
 
-/* Writes `a`, `b` and `c` end to end from `x` in colour `fg` (background kept); returns the column after the last. The
-   pieces are drawn one by one so a name of any valid length needs no buffer. */
-static int put_parts(int x, int y, const char *a, const char *b, const char *c, int fg)
-{
-    scr_put(x, y, a, fg, SCR_KEEP);
-    x += (int)strlen(a);
-    scr_put(x, y, b, fg, SCR_KEEP);
-    x += (int)strlen(b);
-    scr_put(x, y, c, fg, SCR_KEEP);
-    return x + (int)strlen(c);
-}
-
-static void entry_row(int y, const Entry *en, int selected)
+/* One patch: its name, 4-op mark and octave shift, and in the origin bank (`arg` is the Library) its sound's name. */
+static void entry_row(int y, int i, const Entry *en, int selected, const void *arg)
 {
     char shift[8];
+    char sound[LIB_ORIGIN_NAME + 1];
 
     scr_fill(LEFT, y, INNER_W, 1, ' ', selected ? 0 : C_TEXT, selected ? C_BAR : 0);
     scr_put(NAME_X, y, en->name, selected ? 0 : C_NAME, SCR_KEEP);
     scr_put(FOUR_X, y, en->has4 ? "\x04" : "\xFA", selected ? 0 : C_BAR, SCR_KEEP);
     shift_text(en->octave, shift);
     scr_put(OCT_X + 2 - (int)strlen(shift), y, shift, selected ? 0 : C_TEXT, SCR_KEEP);
-    if (en->overrides) {
-        put_parts(OVER_X, y, "overrides FACTORY\\", en->name, "", selected ? 0 : C_DIM);
-    }
+    lib_origin_name((const Library *)arg, i, sound);
+    if (sound[0] != '\0') scr_put(SOUND_X, y, sound, selected ? 0 : C_TEXT, SCR_KEEP);
 }
 
-/* The path bar, the frame, the headings, the legend and the key line. */
-static void chrome(void)
+/* The path bar, the frame, the headings, the legend and the key line, as `look` says (NULL: the Patch Editor's). */
+static void chrome(const ListLook *look)
 {
+    int choose = look != NULL && look->choose;
+
     scr_fill(0, 0, VIDEO_COLS, VIDEO_ROWS, ' ', C_TEXT, 0);
     scr_fill(0, 0, VIDEO_COLS, 1, ' ', C_NAME, 2);
-    scr_put(1, 0, "ReBeep  " "\xAF" "  Patch Editor  " "\xAF" "  Choose a patch", C_NAME, 2);
+    if (look != NULL && look->path != NULL) scr_put(1, 0, look->path, C_NAME, 2);
+    else scr_put(1, 0, "ReBeep  " "\xAF" "  Patch Editor  " "\xAF" "  Choose a patch", C_NAME, 2);
+    if (look != NULL && look->heading != NULL) scr_put(LEFT, 1, look->heading, C_HEAD, 0);
     scr_box(1, 2, 78, 17, SCR_SINGLE, C_FRAME, 0);
     scr_put(NAME_X, 3, "Name", C_HEAD, 0);
     scr_put(20, 3, "4-op", C_HEAD, 0);
@@ -338,7 +326,7 @@ static void chrome(void)
     scr_put(50, 21, "\xFA", C_BAR, 0);
     scr_put(52, 21, "2-op only", C_DIM, 0);
     scr_put(2, 22, "banks", C_BAR, 0);
-    scr_put(11, 22, "other folders, yours or a friend's", C_DIM, 0);
+    scr_put(11, 22, "your other folders", C_DIM, 0);
     scr_put(50, 22, "Octave", C_NAME, 0);
     scr_put(57, 22, "shift from game pitch", C_DIM, 0);
 
@@ -353,24 +341,38 @@ static void chrome(void)
     scr_put(32, 24, "\x11\x10", C_NAME, 2);
     scr_fill(35, 24, 6, 1, ' ', 0, C_TEXT);
     scr_put(36, 24, "Bank", 0, C_TEXT);
-    scr_put(42, 24, "Enter", C_NAME, 2);
-    scr_fill(48, 24, 6, 1, ' ', 0, C_TEXT);
-    scr_put(49, 24, "Edit", 0, C_TEXT);
-    scr_put(55, 24, "Esc", C_NAME, 2);
-    scr_fill(59, 24, 21, 1, ' ', 0, C_TEXT);
-    scr_put(60, 24, "Menu", 0, C_TEXT);
+    scr_put(42, 24, "Z-M Q-P", C_NAME, 2);
+    scr_fill(50, 24, 7, 1, ' ', 0, C_TEXT);
+    scr_put(51, 24, "Piano", 0, C_TEXT);
+    scr_put(58, 24, "Enter", C_NAME, 2);
+    scr_fill(64, 24, 6, 1, ' ', 0, C_TEXT);
+    scr_put(65, 24, choose ? "Take" : "Edit", 0, C_TEXT);
+    scr_put(71, 24, "Esc", C_NAME, 2);
+    scr_fill(75, 24, 5, 1, ' ', 0, C_TEXT);
+    scr_put(76, 24, choose ? "Back" : "Menu", 0, C_TEXT);
 }
 
-/* The switcher in the top border: "<- name ->  N of M" at the left, the view's patch count at the right. */
-static void switcher(const Library *lib, int v, int views, int first, int count)
+int list_view_size(const Library *lib, int view)
 {
-    char name[9];
+    int first;
+    int count;
+
+    view_range(lib, view, &first, &count);
+    return count;
+}
+
+void list_switcher(const Library *lib, int view, const char *count_text)
+{
+    int first;
+    int count;
+    int v = view_range(lib, view, &first, &count);
+    char name[LIB_LABEL_LEN];
     char text[24];
     int at = SWITCH_X + 2;
-    int len;
+    int len = (int)strlen(count_text);
 
     view_name(lib, v, first, name);
-    sprintf(text, "%d of %d", v + 1, views);
+    sprintf(text, "%d of %d", v + 1, list_views(lib));
     scr_fill(SWITCH_X - 1, BORDER_Y, 8 + (int)(strlen(name) + strlen(text)), 1, ' ', C_FRAME, 0);
     scr_put(SWITCH_X, BORDER_Y, "\x11", C_BAR, 0);
     scr_put(at, BORDER_Y, name, C_NAME, 0);
@@ -378,13 +380,11 @@ static void switcher(const Library *lib, int v, int views, int first, int count)
     scr_put(at + 1, BORDER_Y, "\x10", C_BAR, 0);
     scr_put(at + 4, BORDER_Y, text, C_TEXT, 0);
 
-    sprintf(text, count == 1 ? "%d patch" : "%d patches", count);
-    len = (int)strlen(text);
     scr_fill(75 - len, BORDER_Y, len + 2, 1, ' ', C_FRAME, 0);
-    scr_put(76 - len, BORDER_Y, text, C_TEXT, 0);
+    scr_put(76 - len, BORDER_Y, count_text, C_TEXT, 0);
 }
 
-void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
+void list_body(const Library *lib, int view, int sel, int top, ListRowFn row_fn, const void *arg)
 {
     int first;
     int count;
@@ -394,31 +394,25 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
     int off;
     int f;
     int c;
-    int views;
 
-    chrome();
-    if (n == 0) {
-        scr_put(NAME_X, BODY_Y + 1, "No patches found.", C_TEXT, 0);
-    }
     if (v > 0) {
         f = first;
         c = count;
         off = top + 1;
-        views = list_views(lib);
     } else {
-        views = 1 + all_start(lib, top, &f, &c, &off);
+        all_start(lib, top, &f, &c, &off);
     }
-    switcher(lib, v, views, first, count);
     while (row < LIST_ROWS && c > 0) {
         for (; off <= c && row < LIST_ROWS; off++, row++) {
             if (off == 0) {
-                Entry en = *lib_entry(lib, f);
+                char label[LIB_LABEL_LEN];
 
-                heading_row(BODY_Y + row, en.folder);
+                lib_bank_label(lib, f, label);
+                heading_row(BODY_Y + row, label);
             } else {
                 Entry en = *lib_entry(lib, f + off - 1);
 
-                entry_row(BODY_Y + row, &en, f + off - 1 == sel);
+                row_fn(BODY_Y + row, f + off - 1, &en, f + off - 1 == sel, arg);
             }
         }
         if (v > 0 || f + c >= n) break;
@@ -426,13 +420,30 @@ void list_draw(const Library *lib, int view, int sel, int top, const char *msg)
         c = lib_bank_end(lib, f) - f;
         off = 0;
     }
+}
 
-    if (msg != NULL && msg[0] != '\0') {
-        char note[76];
+void list_note(const char *msg)
+{
+    char note[76];
 
-        strncpy(note, msg, sizeof note - 1);
-        note[sizeof note - 1] = '\0';
-        scr_put(3, NOTE_Y, note, C_HEAD, 0);
+    if (msg == NULL || msg[0] == '\0') return;
+    strncpy(note, msg, sizeof note - 1);
+    note[sizeof note - 1] = '\0';
+    scr_put(3, NOTE_Y, note, C_HEAD, 0);
+}
+
+void list_draw(const Library *lib, int view, int sel, int top, const char *msg, const ListLook *look)
+{
+    char count[24];
+    int n = list_view_size(lib, view);
+
+    chrome(look);
+    if (lib_count(lib) == 0) {
+        scr_put(NAME_X, BODY_Y + 1, "No patches found.", C_TEXT, 0);
     }
+    sprintf(count, n == 1 ? "%d patch" : "%d patches", n);
+    list_switcher(lib, view, count);
+    list_body(lib, view, sel, top, entry_row, lib);
+    list_note(msg);
     if (role_mono()) scr_remap_mono();
 }

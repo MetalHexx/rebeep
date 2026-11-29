@@ -6,7 +6,10 @@
 #define RBSTUDIO_SCREENS_H
 
 #include "editor.h"
+#include "keys.h"
 #include "library.h"
+#include "profed.h"
+#include "proflib.h"
 
 /* What the detection log reports. */
 typedef struct {
@@ -53,17 +56,49 @@ void soon_draw(int item);
    library grouped by bank, a heading rule per bank), n from 1 is the n-th bank in list order, FACTORY, USER, then the
    others by name; a bank lists its patches with no heading rule. A view the library does not have counts as All. The
    views, selection and `top` are indexes into the one library; `top` is the first line shown, and the body holds
-   LIST_ROWS lines (heading rules and entries).
+   LIST_ROWS lines (heading rules and entries). A bank is named by lib_bank_label, its folder or, for the library's origin
+   bank, its label ("GPC (FACTORY)"), in its rule and in the switcher; that bank's rows also show each sound's name.
    list_draw draws the list with entry `sel` selected, the view's name, place and patch count in the top border, and
-   `msg` under the frame's last row (NULL or "" for none).
+   `msg` under the frame's last row (NULL or "" for none). `look` (NULL: the Patch Editor's) gives the path bar's whole
+   text, the heading drawn on row 1 (NULL for none) and, with `choose`, the key bar's `Enter Take` and `Esc Back` in
+   place of `Enter Edit` and `Esc Menu`: the list that chooses a sound's patch.
    list_scroll gives the `top` that keeps `sel` in view (its bank's heading too, in All, when it is the bank's first);
    list_item_at gives the entry whose row holds cell (x, y), or -1; list_arrow_at gives -1 for a click on the border's
    left arrow, 1 for the right arrow and 0 for any other cell. */
 #define LIST_ROWS 12
-void list_draw(const Library *lib, int view, int sel, int top, const char *msg);
+typedef struct { const char *path; const char *heading; int choose; } ListLook;
+void list_draw(const Library *lib, int view, int sel, int top, const char *msg, const ListLook *look);
 int list_scroll(const Library *lib, int view, int sel, int top);
 int list_item_at(const Library *lib, int view, int top, int x, int y);
 int list_arrow_at(const Library *lib, int view, int x, int y);
+
+/* The patch list's pieces, shared with the Profiles list (which draws its own chrome and rows over a mirror of its
+   profiles). list_view_size is how many entries `view` lists. list_switcher draws the view switcher at the left of the top
+   border and `count_text` ("9 patches") at its right. list_body walks the view's body from line `top`, drawing the folder
+   heading rules itself and calling `row` for each entry: its row `y`, index `i` in the library, the entry, whether it is
+   `sel`, and `arg`. list_note draws `msg` (NULL or "" for none) in the list's last line. */
+typedef void (*ListRowFn)(int y, int i, const Entry *en, int selected, const void *arg);
+int list_view_size(const Library *lib, int view);
+void list_switcher(const Library *lib, int view, const char *count_text);
+void list_body(const Library *lib, int view, int sel, int top, ListRowFn row, const void *arg);
+void list_note(const char *msg);
+
+/* The Profiles list, drawn like the patch list over `mirror`, plib_mirror's Library of `pl` (the same views, `sel`, `top`
+   and list maths; titles come from `pl` at the same index). `msg` is shown in the list's last line (NULL or "" for none).
+   It reads nothing but `pl`, `mirror` and its arguments. */
+void plist_draw(const ProfLib *pl, const Library *mirror, int view, int sel, int top, const char *msg);
+
+/* The Profiles list's help over the screen as it is: the HELP_PROFILES table, one page. */
+void plist_help(const char *detected, const char *log_path);
+
+/* The Profile screen of `pe`, from its state alone (no disk): the path bar, To load and the unsaved count (or the refusal
+   in `msg`), the fields and the sounds with their marks and focus, the legend and the key bar, then the open prompt over
+   it. profile_help draws the screen's help over the screen as it is: the HELP_PROFILE table, one page. profile_hit says
+   what the cell (x, y) is for a click: with a prompt open, PH_OUT outside its window, PH_BUTTON `n` on a button, else
+   PH_NONE; otherwise a field (Folder's arrows too), a sound (`n`) or PH_NONE. */
+void profile_draw(const ProfEd *pe);
+void profile_help(const char *detected, const char *log_path);
+void profile_hit(const ProfEd *pe, int x, int y, ProfHit *h);
 
 /* The views there are (All and a bank each: 1 for an empty library), and the view `dir` (1 or -1) steps from `view`,
    wrapping. */
@@ -118,20 +153,31 @@ int pill_draw(int x, int y, const char *label, int col);
 void dim_under(void);
 void window_draw(int x0, int y0, int x1, int y1, const char *title, const char *right);
 
-/* The help over the screen as it is: page 1 (the keys, from HELP_ROWS) or 2 (what the controls mean). `detected` is the
+/* The help over the screen as it is: page 1 (the keys, from HELP_ROWS; with `sound`, the editor on a profile's sound, its
+   right column is HELP_SOUND) or 2 (what the controls mean). `detected` is the
    Detected line (clipped to 34 cells) and `log_path` the log's full path (shortened from the left to 22 characters).
    help_hit says whether the cell (x, y) is inside the window. help_detected composes the Detected line from the chip
    (0, 2 or 3) and the card text opl_card gave: "OPL3 on a Sound Blaster 16 at 220h", "OPL3 at 388h" with no card, or
    "none" with no chip. */
-void help_draw(int page, const char *detected, const char *log_path);
+void help_draw(int page, int sound, const char *detected, const char *log_path);
 int help_hit(int x, int y);
 void help_detected(char *out, unsigned len, int chip, const char *card);
+
+/* A one-page help over the screen as it is: `title` on the frame, the key table `rows` (HELP_PROFILES, say) in two columns,
+   the Detected and Log line as help_draw gives them, and "F1 or Esc closes" with no page count. */
+void help_rows_draw(const char *title, const HelpRow *rows, int count, const char *detected, const char *log_path);
 
 /* The unsaved-changes prompt over the screen as it is: "NAME" is not saved, and the three buttons (Save, Discard, Cancel)
    with the focus on `e->btn`. save_hit gives the button (0 to 2) under the cell (x, y), 3 for the rest of the window, or
    -1 outside it. */
 void save_draw(const Editor *e);
 int save_hit(int x, int y);
+
+/* The Profile screen's open prompt (Unsaved changes, Copy or move?, Save your copy) over the screen as it is: its title,
+   its say lines (one with no label is centred) and its buttons with the focus on `pe->btn`. prompt_hit gives the button
+   (0 up) under the cell (x, y), the button count for the rest of the window, or -1 outside it. */
+void prompt_draw(const ProfEd *pe);
+int prompt_hit(const ProfEd *pe, int x, int y);
 
 /* The Save dialog over the screen as it is: the Name and Bank fields, the lines of `e->dlg` and the buttons (Save lit
    when Enter would save). dialog_hit gives the DH_* of the cell (x, y). */

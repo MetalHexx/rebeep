@@ -5,39 +5,50 @@ This page is for writing and changing one. To load one, see [playing](playing.md
 
 ## The folder
 
-A profile is a folder in `PROFILES`, in ReBeep's folder. It holds a text file named for the folder,
-ending `.RBG`, and the patches that file names:
+A profile is a folder in a folder of yours in `PROFILES`, in ReBeep's folder: `USER` is the usual one.
+It holds a text file named for the profile, ending `.RBG`, and the patches that file names:
 
 ```
-C:\REBEEP\PROFILES\MYGAME\
+C:\REBEEP\PROFILES\USER\MYGAME\
     MYGAME.RBG      the profile
     MENU.RBP        its patches
     ENGINE.RBP
     SQUEAL.RBP
 ```
 
-Names of profiles and patches are up to 8 letters, digits, `-` and `_`, and not only digits. To
-keep profiles elsewhere, set `PROFILES=` in [the settings file](studio.md#the-settings-file).
+You load it with its folder: `REBEEP /G:USER\MYGAME`. Names of folders, profiles and patches are up
+to 8 letters, digits, `-` and `_`, and not only digits. To keep profiles elsewhere, set `PROFILES=`
+in [the settings file](studio.md#the-settings-file).
 
 ## Change one that comes with ReBeep
 
 ReBeep's own profiles are in `FACTORY\PROFILES`, in ReBeep's folder: so far `GPC`, for Grand Prix
-Circuit. `INSTALL` replaces them on every update, so change a copy of the whole folder, in your
-`PROFILES`. Skip an `MD` for a folder you have:
+Circuit. `INSTALL` replaces them on every update, so change a copy.
+
+**In the studio**, open it in [Game Profiles](game-profiles.md), change something (a sound's patch
+with Enter, or the Name), and press Ctrl+S: that makes your copy in `USER`, and the studio changes
+only your copies. Hear its sounds, choose each one's patch or edit it there, and load it with
+`REBEEP /G:USER\GPC`.
+
+**By hand**, copy the whole folder into your `PROFILES`, with the `.RBG` renamed for a new name, and
+load it with its folder. Skip an `MD` for a folder you have:
 
 ```
 MD C:\REBEEP\PROFILES
-MD C:\REBEEP\PROFILES\GPC
-COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\GPC
+MD C:\REBEEP\PROFILES\USER
+MD C:\REBEEP\PROFILES\USER\MYGPC
+COPY C:\REBEEP\FACTORY\PROFILES\GPC\*.* C:\REBEEP\PROFILES\USER\MYGPC
+REN C:\REBEEP\PROFILES\USER\MYGPC\GPC.RBG MYGPC.RBG
 ```
 
-From then on `REBEEP /G:GPC` loads your copy. Edit its `GPC.RBG` in a text editor, or copy a voice
-of your own over one of its patches.
+Then `REBEEP /G:USER\MYGPC` loads your copy. Edit its `MYGPC.RBG` in a text editor, or copy a voice of
+your own over one of its patches.
 
-- ReBeep uses your folder when it holds `GPC.RBG`, and then takes every patch from it. A file your
-  copy lacks isn't taken from `FACTORY`.
-- To go back, delete your copy: `DEL C:\REBEEP\PROFILES\GPC\*.*`, answer `Y`, then
-  `RD C:\REBEEP\PROFILES\GPC`.
+- `REBEEP /G:GPC` still loads ReBeep's own: a bare name is never your copy.
+- The `COPY` brings the `ORIGIN=GPC` line too, so the studio can offer `GPC`'s sounds. Leave it in.
+- ReBeep takes every patch from your folder. A file your copy lacks isn't taken from `FACTORY`.
+- To go back, delete your copy: `DEL C:\REBEEP\PROFILES\USER\MYGPC\*.*`, answer `Y`, then
+  `RD C:\REBEEP\PROFILES\USER\MYGPC`.
 
 ## How a profile follows a game
 
@@ -62,8 +73,9 @@ Start with ReBeep's own voices under your profile's names. Skip an `MD` for a fo
 ```
 C:
 MD \REBEEP\PROFILES
-MD \REBEEP\PROFILES\MYGAME
-CD \REBEEP\PROFILES\MYGAME
+MD \REBEEP\PROFILES\USER
+MD \REBEEP\PROFILES\USER\MYGAME
+CD \REBEEP\PROFILES\USER\MYGAME
 COPY \REBEEP\FACTORY\PATCHES\ORGAN.RBP MENU.RBP
 COPY \REBEEP\FACTORY\PATCHES\BRASS.RBP ENGINE.RBP
 COPY \REBEEP\FACTORY\PATCHES\BELL.RBP SQUEAL.RBP
@@ -107,32 +119,33 @@ PATCH=SQUEAL
 The counts above are examples: use your game's. Then load the profile:
 
 ```
-REBEEP /G:MYGAME
+REBEEP /G:USER\MYGAME
 ```
 
-You should see `Profile MYGAME picks the patch from what the game plays. /P: or /F ends it.` To use
+You should see `Profile USER\MYGAME picks the patch from what the game plays.` To use
 a voice of your own, make it in [ReBeep Studio](studio.md), then copy it into the profile's folder:
 
 ```
-COPY C:\REBEEP\PATCHES\USER\ENGINE.RBP C:\REBEEP\PROFILES\MYGAME
+COPY C:\REBEEP\PATCHES\USER\ENGINE.RBP C:\REBEEP\PROFILES\USER\MYGAME
 ```
 
 ## The file
 
-- Sections are in `[brackets]`: one `[PROFILE]`, then your `[RULE]` and `[EFFECT]` sections.
+- Sections are in `[brackets]`: one `[PROFILE]`, then your `[RULE]` and `[EFFECT]` sections, and a `[SOUND]` for each patch.
 - Each line is `KEY=VALUE`, in capitals or not. A comment starts with `;`, on a line of its own.
 - A key or section ReBeep doesn't know is ignored, so check the spelling. A key given twice in a
   section is refused, except `STEP=`.
 - Numbers are decimal, or hex with a trailing `h`.
 
-`NAME=` is allowed in every section: a longer name of 1 to 24 characters, which ReBeep checks but
-doesn't show. It is always optional.
+`NAME=` is allowed in every section but `[SOUND]`: a longer name of 1 to 24 characters, which ReBeep
+checks but doesn't show. It is always optional.
 
 ### `[PROFILE]`
 
 | Line | Means |
 |---|---|
 | `FORMAT=1` | Required |
+| `ORIGIN=GPC` | Optional: the profile that comes with ReBeep this one started from. Every copy keeps it, and the studio then offers that profile's sounds when you choose a patch. Leave it in a copy |
 | `DEFAULT=MENU` | The patch that plays until a rule picks one. Without it, the patch you had plays on |
 
 ### `[RULE]`
@@ -164,6 +177,18 @@ Leave out `t` to match the count exactly, or both numbers to match any.
 | `PATCH=SQUEAL` | Required: the patch it plays in |
 | `WHILE=RACE` | The effect counts only while the rule `RACE` is the last to have matched |
 
+### `[SOUND]`
+
+One for each patch the profile plays. It tells [ReBeep Studio](studio.md) how to name and play that
+sound; ReBeep itself ignores it. A patch with no `[SOUND]` shows its file name.
+
+| Line | Means |
+|---|---|
+| `PATCH=ENGINE` | Required: the patch it describes. One `[SOUND]` for each patch, and none for another |
+| `NAME=Engine` | Required: what the studio calls it, 1 to 14 characters |
+| `DESCRIPTION=The whole race` | Required: when in the game it plays, at most 53 characters |
+| `PITCH=C22Eh` | The count the studio plays it at to be heard, 1 to 65,535. Without it, middle C. It is the count the sound plays at, which may differ from its rule's |
+
 ## How rules match
 
 - Every rule watches at once, and keeps its own place in its steps.
@@ -194,7 +219,7 @@ higher in the file wins. Effects don't play in the faithful voice.
 | Steps in a rule | 4 |
 | Effects | 8 |
 | Different patches, named by `DEFAULT=`, rules and effects | 8 |
-| File size | 2,048 bytes |
+| File size | 4,096 bytes (a patch file: 2,048) |
 
 ## If it doesn't work
 
@@ -207,13 +232,14 @@ Want to know how it works inside? See [how it works](../architecture/how-it-work
 ## Help make profiles
 
 We're looking for contributors to help create profiles for other games. A profile that's merged
-comes with ReBeep, as `GPC` does. If you've made one, or want to, share it in either way:
+comes with ReBeep, as `GPC` does. The studio's [Game Profiles](game-profiles.md) lets you hear and
+tune the patches of one you've made. If you've made one, or want to, share it in either way:
 
 - Open a pull request, as [contributing](../lab/contributing.md) describes. Its checks load every
   profile that comes with ReBeep, and fail on one ReBeep can't use.
 - Tell us on [Discord](https://discord.gg/4wkPZnCfz), or open a
   [game report](https://github.com/MetalHexx/rebeep/issues/new?template=game-report.yml) and attach
-  your profile's folder as a `.zip`.
+  your profile's folder, `PROFILES\USER\NAME`, as a `.zip`.
 
 Send only the profile and its patches, never the game's files.
 

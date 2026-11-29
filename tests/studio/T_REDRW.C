@@ -10,6 +10,7 @@
 #include "../../src/studio/editor.h"
 #include "../../src/studio/kbd.h"
 #include "../../src/studio/opl.h"
+#include "../../src/studio/profed.h"
 #include "../../src/studio/roles.h"
 #include "../../src/studio/screens.h"
 #include "../../src/studio/video.h"
@@ -554,7 +555,7 @@ static void clicks(int variant, int thorough)
     step("a drag over the Feedback bar and the patch's octave up with notes held");
 }
 
-/* Changes in the Editor that a save, the rescan after it, a reset or the prompt make, set straight into the fields. */
+/* Changes in the Editor that a save, the rescan after it or the prompt make, set straight into the fields. */
 static void direct(int variant, int thorough)
 {
     Voice *v;
@@ -673,6 +674,50 @@ static void selective(void)
     t_checkl(step("Octave"), SD_TOP | SD_BOTTOM, "Octave is the top bar and the names of the notes held");
 }
 
+/* On a profile's sound the top row reads the profile's spec, the sound's name, its place and the unsaved mark: each is the
+   top bar, and drawing it alone is right. `prof` is only compared, never read through (it is shared with the profile). */
+static void profile_top(void)
+{
+    static ProfEd stand;
+
+    t_case("on a profile's sound every field the top row reads is the top bar");
+    restart(4);
+    ed.prof = &stand;
+    strcpy(ed.spec, "USER\\GPC2");
+    strcpy(ed.sound_name, "Engine");
+    ed.snd = 2;
+    ed.bpos = 3;
+    ed.btotal = 6;
+    t_checkl(step("profile mode"), SD_TOP, "profile mode itself");
+    t_checkl(synth_parts(&shown, &ed), 0, "nothing changed is nothing drawn");
+    strcpy(ed.spec, "USER\\GPC2Y");
+    t_checkl(step("the profile's spec"), SD_TOP, "the profile's spec");
+    strcpy(ed.sound_name, "Squeal");
+    t_checkl(step("the sound's name"), SD_TOP, "the sound's name");
+    ed.snd = 4;
+    t_checkl(step("the sound's number"), SD_TOP, "the sound's number");
+    ed.bpos = 5;
+    t_checkl(step("its place"), SD_TOP, "its place");
+    ed.btotal = 8;
+    t_checkl(step("the count"), SD_TOP, "the count");
+    ed.dirty = 0;
+    t_checkl(step("clean"), SD_TOP, "the unsaved mark off");
+    ed.dirty = 1;
+    t_checkl(step("dirty"), SD_TOP, "and on");
+    ed.p.octave = 6;
+    t_checkl(step("Octave"), SD_TOP | SD_BOTTOM, "Octave stays where it is");
+    ed.prompt = 1;
+    ed.pend = EL_NEXT + 1;
+    step("the prompt");
+    other = ed;
+    strcpy(other.sound_name, "Engine");
+    t_checkl(synth_parts(&ed, &other), SD_ALL, "the prompt names the sound: another name is every part");
+    ed.prompt = 0;
+    step("closed");
+    ed.prof = NULL;
+    t_checkl(step("the usual mode again"), SD_TOP, "back to Bank and Patch");
+}
+
 int main(void)
 {
     t_case("init");
@@ -683,6 +728,7 @@ int main(void)
 
     primitives();
     selective();
+    profile_top();
     overlays();
 
     piano(4, 1);
@@ -707,6 +753,7 @@ int main(void)
     role_set_mono(1);
     rows(4, 0);
     dice(4, 0);
+    profile_top();
     role_set_mono(0);
 
     opl_sink = NULL;

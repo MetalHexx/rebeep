@@ -6,9 +6,9 @@
 
 | Path | Role |
 |---|---|
-| `index.html` | The whole page. Holds the CSP meta, the release markers, and the monitor's channels: the studio's splash, its patch editor and the video slot |
+| `index.html` | The whole page. Holds the CSP meta, the release markers, the game profile score, and the monitor's channels: the studio's splash, its patch editor, a game's profile and the video slot |
 | `css/site.css` | All styles. Lime and green glow, one pixel font |
-| `js/site.js` | The monitor's channels, the video facade and small page behaviour. No libraries |
+| `js/site.js` | The monitor's channels, the score's start and pause, the video facade and small page behaviour. No libraries |
 | `img/` | Logo, favicons, the social card, and `studio/`: copies of `docs/images/studio` (made together by the `update-site` skill) |
 | `fonts/` | Web437 IBM VGA 8x16 (CC BY-SA 4.0), with its licence file beside it. The footer credits it |
 
@@ -18,12 +18,10 @@ deploys that build.
 
 ## Rules
 
-- **No version written by hand.** The page carries none: the build stamps it from the latest
-  release, and falls back to a plain latest-release link when the lookup fails.
-- Keep the release markers: exactly one pair, with the fallback link between them.
+- **No version written by hand.** The page carries none: the build stamps it from the latest release,
+  between exactly one pair of release markers, over the latest-release link a failed lookup keeps.
 - **Relative URLs for the page's own files** (`css/site.css`, never `/css/site.css`).
-- Docs are absolute links, `https://github.com/MetalHexx/rebeep/blob/main/...`: the docs are not on
-  the site.
+- Docs are absolute `https://github.com/MetalHexx/rebeep/blob/main/...` links: they are not on the site.
 - **No third-party request before play.** The YouTube embed (`data-video-id`) loads only after a
   click. With no id the slot says "coming soon".
 - Keep the CSP meta in `index.html`, and no inline `<style>`, `<script>` or `style=""`.
@@ -31,7 +29,9 @@ deploys that build.
 - Every asset under 1 MiB (the repo guard); `site check` holds the build to 500 KB. A picture loads
   only when its channel is next. The channels pause: a button, hover, focus, off screen, reduced motion.
 - **No game names in file paths.** The payload guard flags "grand prix" in a path.
-- The font's licence file stays beside the font.
+- **The game profile score** (`.score`, a wide and a phone SVG) draws `src/factory/profiles/GPC/GPC.RBG`, lanes named
+  as its `[SOUND]` sections. Its CSS clock matches where each clip is drawn: move a clip and its keyframes together.
+  It starts when first on screen and pauses as the channels do; under reduced motion it is still, every clip lit.
 
 ## Pitfalls
 

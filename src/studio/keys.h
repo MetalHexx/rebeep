@@ -10,6 +10,8 @@
 #define K_HELP 3     /* the help overlay: page flip and close */
 #define K_PROMPT 4   /* the unsaved-changes prompt: its buttons and their first letters */
 #define K_SAVE 5     /* the Save dialog: its fields, the bank steps, Enter, Esc and Backspace */
+#define K_PROFILES 6 /* the Profiles list */
+#define K_PROFILE 7  /* the Profile screen (typing and Backspace are read outside the table) */
 
 /* Binding ids. */
 #define KID_UP 1
@@ -28,7 +30,6 @@
 #define KID_PGDN 14
 #define KID_HELP 15
 #define KID_SAVE 16
-#define KID_RESET 17
 #define KID_UNDO 18
 #define KID_REDO 19
 #define KID_OCT_UP 20    /* Ctrl+Up and Ctrl+Down: the patch's own octave */
@@ -43,6 +44,8 @@
 #define KID_BANK_NEXT 29
 #define KID_HOME 30   /* the patch list: the view's first and last patch */
 #define KID_END 31
+#define KID_EDIT 32   /* Ctrl+E: edit the focused sound in the patch editor */
+#define KID_PLAY 33   /* Space: hear the focused sound at its game pitch */
 
 #define MOD_SHIFT 1
 #define MOD_CTRL 2
@@ -75,6 +78,18 @@ typedef struct {
 extern const HelpRow HELP_ROWS[];
 extern const int HELP_ROW_COUNT;
 
+/* The right column of that page (col 1) when the editor is on a profile's sound, in place of HELP_ROWS' own col 1 rows:
+   heading SOUND, and no bank row, for the bank keys do nothing there. */
+extern const HelpRow HELP_SOUND[];
+extern const int HELP_SOUND_COUNT;
+
+/* The one page of key help each list-style screen shows, in the same shape: the Profiles list (K_PROFILES) and the
+   Profile screen (K_PROFILE). Every binding of a context is documented by a KEYS row of its own table. */
+extern const HelpRow HELP_PROFILES[];
+extern const int HELP_PROFILES_COUNT;
+extern const HelpRow HELP_PROFILE[];
+extern const int HELP_PROFILE_COUNT;
+
 /* The Shift, Ctrl and Alt keys held now (MOD_* bits), from the kbd key-state table. */
 unsigned key_mods(void);
 
@@ -91,5 +106,9 @@ int key_piano(unsigned event);
 /* The name character a make event types in the Save dialog: A-Z (always upper case), 0-9, '-' and, with Shift, '_'. 0 for
    any other key, and while Ctrl or Alt is held. */
 char key_name_char(unsigned event, unsigned mods);
+
+/* The character a make event types into the Profile screen's Title: printable ASCII 20h to 7Eh by the US layout, a letter
+   in the case typed (Shift held: upper), Space too. 0 for any other key, and while Ctrl or Alt is held. */
+char key_text_char(unsigned event, unsigned mods);
 
 #endif

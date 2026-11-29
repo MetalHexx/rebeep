@@ -24,6 +24,8 @@
 #define PAIRS_ALL 0x3F
 
 #define SLOTS_MAX 18
+#define DIV_MIN 193        /* the lowest timer count ReBeep plays, as in engine/opl.asm */
+#define COUNT_NOTE OPL_NOTES   /* what a slot started by opl_count_on holds as its note: no piano note equals it */
 
 /* Status reads after each write, as opl.asm does: after the index write, after the data write. */
 #define OPL2_IDX_READS 6
@@ -349,17 +351,14 @@ static void pitch(int note, int *block, unsigned *fnum)
     *fnum = f;
 }
 
-int opl_note_on(int note)
+/* Takes a free slot, else the oldest sounding one (keyed off first), and keys it on as `note` at `block` and `fnum`.
+   The caller has checked there is a chip, a voice and a slot to take. Returns the slot. */
+static int start_slot(int note, int block, unsigned fnum)
 {
     int n = slot_count();
     int pick = -1;
-    int block;
-    unsigned fnum;
     int i;
 
-    if (n == 0 || !have_voice || note < 0 || note >= OPL_NOTES) return -1;
-    for (i = 0; i < n; i++)
-        if (slot[i].note == note) return i;
     for (i = 0; i < n; i++) {
         if (slot[i].note < 0) {
             pick = i;
@@ -372,13 +371,57 @@ int opl_note_on(int note)
             if (slot[i].stamp < slot[pick].stamp) pick = i;
         key_slot(pick, 0);
     }
-    pitch(note, &block, &fnum);
     slot[pick].note = note;
     slot[pick].stamp = ++clock_ticks;
     slot[pick].keyblk = (unsigned char)(block << 2 | fnum >> 8);
     opl_write(ch_reg(REG_FNUMLO, slot_ch(pick)), (unsigned char)(fnum & 0xFF));
     key_slot(pick, 1);
     return pick;
+}
+
+int opl_note_on(int note)
+{
+    int n = slot_count();
+    int block;
+    unsigned fnum;
+    int i;
+
+    if (n == 0 || !have_voice || note < 0 || note >= OPL_NOTES) return -1;
+    for (i = 0; i < n; i++)
+        if (slot[i].note == note) return i;
+    pitch(note, &block, &fnum);
+    return start_slot(note, block, fnum);
+}
+
+int opl_count_on(unsigned count)
+{
+    unsigned long c = count == 0 ? 65535UL : count;
+    unsigned long limit = 24576UL;
+    unsigned long fnum;
+    int block = 0;
+    int shift;
+
+    if (slot_count() == 0 || !have_voice) return -1;
+    if (c < DIV_MIN) c = DIV_MIN;
+    while (c <= limit && block < 7) {
+        limit >>= 1;
+        block++;
+    }
+    fnum = (3UL << (23 - block)) / c;
+    if (fnum > 1023) fnum = 1023;
+    for (shift = octave - 4; shift > 0; shift--) {
+        if (block < 7) {
+            block++;
+        } else {
+            fnum <<= 1;
+            if (fnum > 1023) fnum = 1023;
+        }
+    }
+    for (; shift < 0; shift++) {
+        if (block > 0) block--;
+        else fnum >>= 1;
+    }
+    return start_slot(COUNT_NOTE, block, (unsigned)fnum);
 }
 
 void opl_note_off(int note)

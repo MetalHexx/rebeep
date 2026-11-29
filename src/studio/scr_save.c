@@ -1,8 +1,10 @@
-/* ReBeep Studio: the unsaved-changes prompt and the Save dialog, ports of the mockup's gate() and saveBox().
+/* ReBeep Studio: the unsaved-changes prompt and the Save dialog, ports of the mockup's gate() and saveBox(), and the
+   Profile screen's prompts, which share the prompt window's look and buttons.
    SPDX-License-Identifier: MIT */
 #include <stdio.h>
 #include <string.h>
 
+#include "profed.h"
 #include "roles.h"
 #include "screens.h"
 #include "video.h"
@@ -12,11 +14,21 @@
 #define BOX_Y0 8
 #define BOX_Y1 14
 #define NAME_ROW 10
-#define BTN_ROW 12
-#define BTN_COUNT 3
+#define BTN_MAX 3
 #define BTN_GAP 2
+#define SAY_MARK_DX 3    /* a prompt's say lines, from the window's left edge */
+#define SAY_LABEL_DX 5
+#define SAY_VALUE_DX 17
 
-static const char *const BTN_TEXT[BTN_COUNT] = {"Save", "Discard", "Cancel"};
+static const char *const BTN_TEXT[BTN_MAX] = {"Save", "Discard", "Cancel"};
+
+/* A prompt window: the columns x0..x1 and rows y0..y1, the frame included. Its buttons are on the row two above the
+   bottom edge and its lines start two rows below the top. */
+typedef struct { int x0, y0, x1, y1; } Box;
+
+static const Box SAVE_BOX = {BOX_X0, BOX_Y0, BOX_X1, BOX_Y1};
+static const Box SAY_BOX = {13, 7, 66, 16};
+static const Box FIRST_BOX = {14, 8, 65, 15};
 
 static int centered(int len, int width)
 {
@@ -25,62 +37,157 @@ static int centered(int len, int width)
     return pad < 0 ? 0 : pad;
 }
 
-/* The first column of each button: a space, the text, a space, and BTN_GAP cells after each button (the last one too, as
-   the mockup centres them), centred in the box. */
-static void layout(int xs[BTN_COUNT])
+/* The first column of each of the `n` buttons: a space, the text, a space, and BTN_GAP cells after each button (the last
+   one too, as the mockup centres them), centred in the box. */
+static void layout(const Box *b, const char *const *text, int n, int xs[BTN_MAX])
 {
-    int total = BTN_GAP * BTN_COUNT;
+    int total = BTN_GAP * n;
     int x;
     int i;
 
-    for (i = 0; i < BTN_COUNT; i++) total += (int)strlen(BTN_TEXT[i]) + 2;
-    x = BOX_X0 + 1 + centered(total, BOX_X1 - BOX_X0 - 1);
-    for (i = 0; i < BTN_COUNT; i++) {
+    for (i = 0; i < n; i++) total += (int)strlen(text[i]) + 2;
+    x = b->x0 + 1 + centered(total, b->x1 - b->x0 - 1);
+    for (i = 0; i < n; i++) {
         xs[i] = x;
-        x += (int)strlen(BTN_TEXT[i]) + 2 + BTN_GAP;
+        x += (int)strlen(text[i]) + 2 + BTN_GAP;
     }
+}
+
+/* Does typing button `i`'s first letter pick it? Two buttons may share a letter: the first takes it, except that the
+   last (Cancel) always does, as the Profile prompts' keys read it. */
+static int letter_picks(const char *const *text, int n, int i)
+{
+    int hit = -1;
+    int j;
+
+    for (j = 0; j < n; j++) {
+        if (text[j][0] == text[i][0] && (hit < 0 || j == n - 1)) hit = j;
+    }
+    return hit == i;
+}
+
+/* The buttons on the box's button row, button `focus` lit. An unfocused one lights its first letter when typing it picks
+   the button. */
+static void buttons_draw(const Box *b, const char *const *text, int n, int focus)
+{
+    int xs[BTN_MAX];
+    int y = b->y1 - 2;
+    int i;
+
+    layout(b, text, n, xs);
+    for (i = 0; i < n; i++) {
+        int focused = i == focus;
+        int bg = role(focused ? R_FOCUS : R_BUTTON);
+        int lit = focused ? R_FOCUSTEXT : letter_picks(text, n, i) ? R_LIT : R_VALUE;
+        char first[2];
+        char rest[10];
+
+        first[0] = text[i][0];
+        first[1] = '\0';
+        sprintf(rest, "%s ", text[i] + 1);
+        scr_put(xs[i], y, " ", SCR_KEEP, bg);
+        scr_put(xs[i] + 1, y, first, role(lit), bg);
+        scr_put(xs[i] + 2, y, rest, role(focused ? R_FOCUSTEXT : R_VALUE), bg);
+    }
+}
+
+/* The button (0 to n - 1) under the cell (x, y), `n` for the rest of the window, -1 outside it. */
+static int buttons_hit(const Box *b, const char *const *text, int n, int x, int y)
+{
+    int xs[BTN_MAX];
+    int i;
+
+    if (x < b->x0 || x > b->x1 || y < b->y0 || y > b->y1) return -1;
+    if (y != b->y1 - 2) return n;
+    layout(b, text, n, xs);
+    for (i = 0; i < n; i++) {
+        if (x >= xs[i] && x < xs[i] + (int)strlen(text[i]) + 2) return i;
+    }
+    return n;
 }
 
 void save_draw(const Editor *e)
 {
-    int xs[BTN_COUNT];
-    char line[24];
-    int i;
+    char line[32];
 
     dim_under();
     window_draw(BOX_X0, BOX_Y0, BOX_X1, BOX_Y1, "Unsaved changes", NULL);
-    sprintf(line, "\"%.8s\" is not saved.", e->p.name);
+    if (e->prof != NULL) sprintf(line, "\"%.14s\" is not saved.", e->sound_name);
+    else sprintf(line, "\"%.8s\" is not saved.", e->p.name);
     scr_put(BOX_X0 + 1 + centered((int)strlen(line), BOX_X1 - BOX_X0 - 1), NAME_ROW, line, role(R_WINDOWTEXT), SCR_KEEP);
-
-    layout(xs);
-    for (i = 0; i < BTN_COUNT; i++) {
-        int focused = i == e->btn;
-        int bg = role(focused ? R_FOCUS : R_BUTTON);
-        char first[2];
-        char rest[10];
-
-        first[0] = BTN_TEXT[i][0];
-        first[1] = '\0';
-        sprintf(rest, "%s ", BTN_TEXT[i] + 1);
-        scr_put(xs[i], BTN_ROW, " ", SCR_KEEP, bg);
-        scr_put(xs[i] + 1, BTN_ROW, first, role(focused ? R_FOCUSTEXT : R_LIT), bg);
-        scr_put(xs[i] + 2, BTN_ROW, rest, role(focused ? R_FOCUSTEXT : R_VALUE), bg);
-    }
+    buttons_draw(&SAVE_BOX, BTN_TEXT, BTN_MAX, e->btn);
 }
 
 int save_hit(int x, int y)
 {
-    int xs[BTN_COUNT];
+    return buttons_hit(&SAVE_BOX, BTN_TEXT, BTN_MAX, x, y);
+}
+
+/* The leave prompt has the unsaved-changes window above; the two that guard the patch editor (centred lines only) a window
+   of their own; the other Profile prompts a wider one that holds say lines. A line that would leave no cell before
+   the frame (names at their limit) grows that window on both sides, so no name is cut and the frame is never drawn over. */
+static Box prompt_box(const ProfEd *pe)
+{
+    int first = pe->prompt == PP_FIRSTCOPY || pe->prompt == PP_FIRSTSAVE;
+    Box b = pe->prompt == PP_LEAVE ? SAVE_BOX : first ? FIRST_BOX : SAY_BOX;
+    int room = first ? b.x1 - b.x0 - 3 : b.x1 - b.x0 - SAY_VALUE_DX - 1;
+    int grow = 0;
     int i;
 
-    if (x < BOX_X0 || x > BOX_X1 || y < BOX_Y0 || y > BOX_Y1) return -1;
-    if (y != BTN_ROW) return BTN_COUNT;
-    layout(xs);
-    for (i = 0; i < BTN_COUNT; i++) {
-        if (x >= xs[i] && x < xs[i] + (int)strlen(BTN_TEXT[i]) + 2) return i;
+    if (pe->prompt == PP_LEAVE) return b;
+    for (i = 0; i < pe->nsay; i++) {
+        int need = ((int)strlen(pe->say[i].value) - room + 1) / 2;
+
+        if (need > grow) grow = need;
     }
-    return BTN_COUNT;
+    b.x0 -= grow;
+    b.x1 += grow;
+    return b;
 }
+
+static int prompt_texts(const ProfEd *pe, const char *text[BTN_MAX])
+{
+    int n = profed_buttons(pe);
+    int i;
+
+    for (i = 0; i < n; i++) text[i] = profed_button(pe, i);
+    return n;
+}
+
+void prompt_draw(const ProfEd *pe)
+{
+    Box b = prompt_box(pe);
+    const char *text[BTN_MAX];
+    int n = prompt_texts(pe, text);
+    int i;
+
+    dim_under();
+    window_draw(b.x0, b.y0, b.x1, b.y1, profed_prompt_title(pe), NULL);
+    for (i = 0; i < pe->nsay; i++) {
+        const SayLine *l = &pe->say[i];
+        int y = b.y0 + 2 + i;
+        int colour = role(l->mark == '!' ? R_WARNING : R_WINDOWTEXT);
+
+        if (l->label[0] == '\0') {
+            scr_put(b.x0 + 1 + centered((int)strlen(l->value), b.x1 - b.x0 - 1), y, l->value, colour, SCR_KEEP);
+            continue;
+        }
+        if (l->mark == '!') scr_put(b.x0 + SAY_MARK_DX, y, "!", colour, SCR_KEEP);
+        scr_put(b.x0 + SAY_LABEL_DX, y, l->label, colour, SCR_KEEP);
+        scr_put(b.x0 + SAY_VALUE_DX, y, l->value, colour, SCR_KEEP);
+    }
+    buttons_draw(&b, text, n, pe->btn);
+}
+
+int prompt_hit(const ProfEd *pe, int x, int y)
+{
+    Box b = prompt_box(pe);
+    const char *text[BTN_MAX];
+    int n = prompt_texts(pe, text);
+
+    return buttons_hit(&b, text, n, x, y);
+}
+
 
 #define DLG_X0 12
 #define DLG_X1 67

@@ -27,7 +27,7 @@ typedef struct {
 
 static const Item items[MENU_ITEMS] = {
     {"Patch Editor", "", {"Design, hear and save", "your own OPL patches.", "Start from any factory", "or user patch."}},
-    {"Game Profiles", "coming soon", {"Coming soon.", "", "", ""}},
+    {"Game Profiles", "", {"Supported games get", "richer custom sound.", "Tune each profile", "to your liking."}},
     {"Settings", "coming soon", {"Coming soon.", "", "", ""}},
     {"Exit", "", {"Back to DOS.", "", "", ""}}
 };

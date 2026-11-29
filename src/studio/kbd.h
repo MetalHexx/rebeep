@@ -19,4 +19,9 @@ int kbd_next(unsigned *event);
 /* Is the key (a scan code, plus KBD_EXT for an E0 key) held right now? */
 int kbd_down(unsigned code);
 
+/* Halts the CPU until the next interrupt (a key, the timer's tick, the mouse) unless an event is already queued: a
+   waiting loop calls it once a pass, so an emulator is not made to run the loop flat out. Under Jemm the HLT is
+   emulated in ring 0. */
+void kbd_wait(void);
+
 #endif

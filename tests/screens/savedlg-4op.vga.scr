@@ -1,5 +1,5 @@
 # ReBeep reference screen: savedlg-4op, vga
-# Save dialog over synth 4-OP: name "BRASS", bank USER, lines "New patch: USER\BRASS.RBP" / "! Overrides: FACTORY\BRASS" / "In games: /P:BRASS": patch FACTORY\BRASS "BRASS" with unsaved edits (* shown), routing FM-AM, operator 2 Attack Rate in focus, chip OPL3, keys held C4 G4, message none
+# Save dialog over synth 4-OP: name "BRASS", bank USER, lines "New patch: USER\BRASS.RBP" / "To load: REBEEP /P:USER\BRASS": patch FACTORY\BRASS "BRASS" with unsaved edits (* shown), routing FM-AM, operator 2 Attack Rate in focus, chip OPL3, keys held C4 G4, message none
 glyphs
  Bank ◄ FACTORY  ►   Patch ◄ BRASS    ► *  2 of 4        Variant 4-OP  Octave 4 
 ┌ Connection ──────────────────────────────────────┬ Feedback ─────────────────┐
@@ -14,8 +14,8 @@ glyphs
 │ Output Lev│  Bank   ◄ USER      ► default                        │  ▄▄▄▄▄▄▄_ │
 │ Key Scale │                                                      │  ▄▄▄_____ │
 │ Frequency │    New patch:  USER\BRASS.RBP                        │  ▄_______ │
-│ Waveform  │  ! Overrides:  FACTORY\BRASS                         │ e         │
-│ Tremolo   │    In games:   /P:BRASS                              │  ∙        │
+│ Waveform  │    To load:    REBEEP /P:USER\BRASS                  │ e         │
+│ Tremolo   │                                                      │  ∙        │
 │ Vibrato   │                                                      │  ■        │
 │ Sustained │                   Save     Cancel                    │  ■        │
 │ Key Scale │                                                      │  ∙        │
@@ -40,7 +40,7 @@ fg
 888888888888AFFFFFFFFFEFFFFFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
 888888888888AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
 888888888888AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
-888888888888AFFEFEEEEEEEEEEFFEEEEEEEEEEEEEFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
+888888888888AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
 888888888888AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
 888888888888AFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888
 888888888888AFFFFFFFFFFFFFFFFFF000000FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA888888888888

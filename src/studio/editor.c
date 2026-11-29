@@ -10,6 +10,7 @@
 #include "keys.h"
 #include "log.h"
 #include "opl.h"
+#include "profed.h"
 #include "roles.h"
 #include "undo.h"
 
@@ -20,6 +21,7 @@
 #define DEFAULT_KEY 12   /* the piano's C4 at the patch's octave 4 */
 #define OCTAVE_MAX 7
 #define RBP_EXT ".RBP"
+#define SOUND_PATH_LEN (LIB_DIR_LEN + 40)   /* a profile's folder, the sound's file name and its extension */
 #define PROMPT_BTNS 3   /* the unsaved-changes prompt's buttons: Save, Discard, Cancel */
 
 static Undo history;
@@ -497,11 +499,10 @@ int editor_event(Editor *e, unsigned event)
     case KID_BTAB: editor_op(e, (e->cur + e->n - 1) % e->n); break;
     case KID_PGUP: return EA_PREV;
     case KID_PGDN: return EA_NEXT;
-    case KID_BANK_PREV: return EA_BPREV;
-    case KID_BANK_NEXT: return EA_BNEXT;
+    case KID_BANK_PREV: return e->prof != NULL ? EA_NONE : EA_BPREV;
+    case KID_BANK_NEXT: return e->prof != NULL ? EA_NONE : EA_BNEXT;
     case KID_HELP: editor_help(e, 1); break;
     case KID_SAVE: return EA_SAVE;
-    case KID_RESET: return EA_RESET;
     case KID_UNDO: editor_undo(e); break;
     case KID_REDO: editor_redo(e); break;
     case KID_OCT_UP: octave_step(e, 1, repeat); break;
@@ -533,8 +534,8 @@ int editor_press(Editor *e, const SynthHit *h, int x)
     switch (h->kind) {
     case SH_PREV: return EA_PREV;
     case SH_NEXT: return EA_NEXT;
-    case SH_BPREV: return EA_BPREV;
-    case SH_BNEXT: return EA_BNEXT;
+    case SH_BPREV: return e->prof != NULL ? EA_NONE : EA_BPREV;
+    case SH_BNEXT: return e->prof != NULL ? EA_NONE : EA_BNEXT;
     case SH_HELP: editor_help(e, 1); break;
     case SH_VARIANT:
         if (e->fk == F_VARIANT) editor_change(e, 1, 0);
@@ -579,7 +580,8 @@ void editor_help(Editor *e, int page)
     e->help = page;
 }
 
-/* The message for a write or removal that failed, with the reason DOS gave. */
+/* The message for a write or removal that failed, with the reason DOS gave. `folder` is NULL for a file named by `name`
+   alone. */
 static void say_failed(Editor *e, const char *what, const char *folder, const char *name)
 {
     char text[sizeof e->msg];
@@ -588,7 +590,8 @@ static void say_failed(Editor *e, const char *what, const char *folder, const ch
     case DOS_WHY_FULL: editor_msg(e, "Disk full", R_WARNING); break;
     case DOS_WHY_PROTECTED: editor_msg(e, "Read-only disk", R_WARNING); break;
     default:
-        sprintf(text, "Can't %s %s\\%s" RBP_EXT, what, folder, name);
+        if (folder != NULL) sprintf(text, "Can't %s %s\\%s" RBP_EXT, what, folder, name);
+        else sprintf(text, "Can't %s %s" RBP_EXT, what, name);
         editor_msg(e, text, R_WARNING);
         break;
     }
@@ -602,29 +605,6 @@ static int file_exists(const Library *lib, const char *folder, const char *name)
 
     sprintf(spec, "%s\\%s", folder, name);
     return lib_find(lib, spec) >= 0 || (lib_bank_path(lib, folder, name, path, sizeof path) == 0 && dos_is_file(path));
-}
-
-/* Is the FACTORY patch "name" listed. */
-static int in_factory(const Library *lib, const char *name)
-{
-    char spec[24];
-
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    return lib_find(lib, spec) >= 0;
-}
-
-/* Reads the FACTORY patch "name". Returns 0, or -1 when it is not listed or cannot be read. */
-static int read_factory(const Library *lib, const char *name, Patch *out)
-{
-    static char path[LIB_DIR_LEN + 32];
-    char spec[24];
-    char err[40];
-    int i;
-
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    i = lib_find(lib, spec);
-    if (i < 0 || lib_path(lib, i, path, sizeof path) != 0) return -1;
-    return patch_read(path, out, err, sizeof err);
 }
 
 /* The open patch is saved as FOLDER\name now, at index `at` of the list the caller has just updated (-1: not listed, pos
@@ -676,21 +656,6 @@ static void dialog_choose(Editor *e, const Library *lib, int bank)
     else dialog_bank(lib, d->bank, d->folder);
 }
 
-/* The FACTORY patch of the name the dialog last asked about, kept until the name changes or the dialog opens again. */
-static Patch factory_copy;
-static char factory_name[9];
-static int factory_state;   /* 0 not read, 1 read, -1 not there or unreadable */
-
-/* Do the open patch's values equal the FACTORY patch "name". */
-static int factory_equal(const Editor *e, const Library *lib, const char *name)
-{
-    if (factory_state == 0 || strcmp(factory_name, name) != 0) {
-        strcpy(factory_name, name);
-        factory_state = read_factory(lib, name, &factory_copy) == 0 ? 1 : -1;
-    }
-    return factory_state > 0 && patch_equal(&e->p, &factory_copy);
-}
-
 static void say(SaveDlg *d, int bang, const char *label, const char *value)
 {
     SayLine *l = &d->say[d->nsay++];
@@ -737,25 +702,6 @@ static int dialog_write(Editor *e, Library *lib, const char *bank, const char *n
     return 0;
 }
 
-/* Deletes USER\name.RBP, the override the open patch equals the factory patch of, and goes back to FACTORY\name. Returns
-   0, or -1 with the file kept and the reason in the message area. */
-static int dialog_remove(Editor *e, Library *lib, const char *name)
-{
-    static char path[LIB_DIR_LEN + 32];
-    char spec[24];
-
-    if (lib_bank_path(lib, USER_FOLDER, name, path, sizeof path) != 0 || dos_remove(path) != 0) {
-        say_failed(e, "remove", USER_FOLDER, name);
-        return -1;
-    }
-    lib_drop(lib, USER_FOLDER, name);
-    strcpy(e->p.name, name);
-    sprintf(spec, FACTORY_FOLDER "\\%s", name);
-    reopened(e, lib, FACTORY_FOLDER, name, lib_find(lib, spec));
-    editor_msg(e, "Override removed", R_TEXT);
-    return 0;
-}
-
 /* The refusal of the new bank's name typed in the Bank field, as a line under the fields. Returns 1 when it is refused. */
 static int bank_refused(Editor *e, const Library *lib)
 {
@@ -787,18 +733,16 @@ static int bank_refused(Editor *e, const Library *lib)
     return 0;
 }
 
-/* What the Save dialog says Enter would do, as up to three lines, and with `enter` set what Enter does when the lines
-   allow it: the one place that decides, so the dialog says what the save does. Returns 1 when it saved or removed, -1
-   when that failed, else 0. */
+/* What the Save dialog says Enter would do, as up to two lines, and with `enter` set what Enter does when the lines
+   allow it: the one place that decides, so the dialog says what the save does. Returns 1 when it saved, -1 when that
+   failed, else 0. */
 static int dialog_plan(Editor *e, Library *lib, int enter)
 {
     SaveDlg *d = &e->dlg;
     const char *name = d->name;
     int is_new = d->bank == d->banks + 1;
     const char *bank = is_new ? d->newbank : d->folder;
-    int in_user = d->bank == 0;
     int exists;
-    int removing = 0;
     char file[24];
     char spec[24];
     char text[40];
@@ -814,39 +758,24 @@ static int dialog_plan(Editor *e, Library *lib, int enter)
     sprintf(file, "%s\\%s" RBP_EXT, bank, name);
     sprintf(spec, "%s\\%s", bank, name);
     exists = !is_new && file_exists(lib, bank, name);
-    if (in_user && factory_equal(e, lib, name)) {
-        sprintf(text, FACTORY_FOLDER "\\%s", name);
-        say(d, 0, "Matches:", text);
-        if (!exists) {
-            say(d, 0, "Nothing to save", "");
-            return 0;
-        }
-        say(d, 0, "Removes:", file);
-        removing = 1;
-    } else {
-        if (lib_find(lib, spec) < 0 && lib_count(lib) >= LIB_MAX) {
-            sprintf(text, "the list is full (%d)", LIB_MAX);
-            say(d, 1, "Patches:", text);
-            return 0;
-        }
-        if (is_new) {
-            say(d, 0, "New bank:", bank);
-            say(d, 0, "New patch:", file);
-        } else if (strcmp(bank, e->folder) == 0 && strcmp(name, e->file) == 0) {
-            say(d, 0, "Updates:", file);
-        } else {
-            say(d, exists, exists ? "Replaces:" : "New patch:", file);
-        }
-        if (in_user && in_factory(lib, name)) {
-            sprintf(text, FACTORY_FOLDER "\\%s", name);
-            say(d, !exists, "Overrides:", text);
-        }
-        sprintf(text, "/P:%s", in_user ? name : spec);
-        say(d, 0, "In games:", text);
+    if (lib_find(lib, spec) < 0 && lib_count(lib) >= LIB_MAX) {
+        sprintf(text, "the list is full (%d)", LIB_MAX);
+        say(d, 1, "Patches:", text);
+        return 0;
     }
+    if (is_new) {
+        say(d, 0, "New bank:", bank);
+        say(d, 0, "New patch:", file);
+    } else if (strcmp(bank, e->folder) == 0 && strcmp(name, e->file) == 0) {
+        say(d, 0, "Updates:", file);
+    } else {
+        say(d, exists, exists ? "Replaces:" : "New patch:", file);
+    }
+    sprintf(text, "REBEEP /P:%s", spec);
+    say(d, 0, "To load:", text);
     d->ok = 1;
     if (!enter) return 0;
-    return (removing ? dialog_remove(e, lib, name) : dialog_write(e, lib, bank, name)) == 0 ? 1 : -1;
+    return dialog_write(e, lib, bank, name) == 0 ? 1 : -1;
 }
 
 /* Opens the Save dialog on the open patch's name and bank (a FACTORY patch starts on USER). */
@@ -866,7 +795,6 @@ static void dialog_open(Editor *e, Library *lib)
         if (strcmp(folder, e->folder) == 0) bank = k;
     }
     dialog_choose(e, lib, bank);
-    factory_state = 0;
     e->prompt = 0;
     e->dialog = 1;
     dialog_plan(e, lib, 0);
@@ -883,28 +811,6 @@ int editor_dialog_press(Editor *e, int hit)
     case DH_SAVE: return EA_DLG_ENTER;
     default: return EA_NONE;
     }
-}
-
-int editor_reset(Editor *e, const Library *lib)
-{
-    static Patch factory;
-    Patch before = e->p;
-
-    editor_release(e);
-    if ((strcmp(e->folder, USER_FOLDER) != 0 && strcmp(e->folder, FACTORY_FOLDER) != 0) ||
-        read_factory(lib, e->file, &factory) != 0) {
-        editor_msg(e, "No factory version", R_WARNING);
-        return -1;
-    }
-    undo_break(&history);
-    strcpy(factory.name, e->p.name);
-    e->p = factory;
-    if (e->n == 4 && !e->p.has4) e->n = 2;
-    if (e->cur >= e->n) e->cur = e->n - 1;
-    if (!commit(e, &before, e->fk, 0)) editor_apply(e);
-    undo_break(&history);
-    editor_msg(e, "Factory values loaded", R_TEXT);
-    return 0;
 }
 
 int editor_dice(Editor *e, int mutate)
@@ -932,15 +838,105 @@ int editor_dice(Editor *e, int mutate)
     return changed;
 }
 
+/* Profile mode: opens sound `n` of `pe`. The baseline is the sound's file, read first so that a failure leaves the editor
+   as it was; with `fresh` the profile's copy becomes the file's, clean (Discard). The sound opens dirty when the profile
+   holds it changed. */
+static int sound_open(Editor *e, ProfEd *pe, int n, int chip, int fresh)
+{
+    static char path[SOUND_PATH_LEN];
+    static Patch disk;
+    static Patch shown;
+    char err[40];
+
+    if (pe->factory) {
+        log_line("Cannot open sound %d: ReBeep's own profiles are copied first", n + 1);
+        return -1;
+    }
+    if (profed_sound_path(pe, n, path, sizeof path) != 0) {
+        log_line("Cannot open sound %d: the path is too long", n + 1);
+        return -1;
+    }
+    if (patch_read(path, &disk, err, sizeof err) != 0) {
+        log_line("Cannot open sound %d: %s", n + 1, err);
+        return -1;
+    }
+    if (fresh) profed_set_sound(pe, n, &disk, 0);
+    _fmemcpy(&shown, &pe->pr.sound[n].voice, sizeof shown);
+    editor_open(e, &shown, chip, n + 1, pe->pr.nsounds);
+    saved = disk;
+    if (!same_patch(&saved, &e->p)) {
+        undo_edit(&history, &saved, undo_key(e, F_OCTAVE), 0);
+        undo_break(&history);
+    }
+    e->dirty = pe->pr.sound[n].changed != 0 || !same_patch(&saved, &e->p);
+    e->prof = pe;
+    e->snd = n;
+    sprintf(e->spec, "%s\\%s", pe->from_folder, pe->from_name);
+    _fstrcpy(e->sound_name, pe->pr.sound[n].name);
+    strcpy(e->folder, pe->from_folder);
+    _fstrcpy(e->file, pe->pr.sound[n].patch);
+    pe->focus = PF_SOUNDS + n;
+    return 0;
+}
+
+int editor_open_sound(Editor *e, ProfEd *pe, int n, int chip)
+{
+    if (n < 0 || n >= pe->pr.nsounds) return -1;
+    return sound_open(e, pe, n, chip, 0);
+}
+
+/* Profile mode: writes the open sound to its own file in the profile's folder and hands it to the profile as saved. Returns
+   0, or -1 with the old file kept, the sound unsaved and the reason in the message area. */
+static int sound_save(Editor *e)
+{
+    static char path[SOUND_PATH_LEN];
+    char text[sizeof e->msg];
+
+    if (profed_sound_path(e->prof, e->snd, path, sizeof path) != 0 || patch_write(path, &e->p) != 0) {
+        say_failed(e, "write", NULL, e->file);
+        return -1;
+    }
+    profed_set_sound(e->prof, e->snd, &e->p, 0);
+    saved = e->p;
+    undo_break(&history);
+    e->dirty = 0;
+    sprintf(text, "Saved %s", e->sound_name);
+    editor_msg(e, text, R_TEXT);
+    return 0;
+}
+
+/* Profile mode: hands the open sound back to the profile as it stands, then goes to the Profile screen (1) or to the
+   previous or next sound, wrapping, without asking. The bank steps do nothing. A sound whose file cannot be read stays
+   open, with `err` set. */
+static int go_sound(Editor *e, int where, char *err, unsigned errlen)
+{
+    int count = e->prof->pr.nsounds;
+    int to;
+
+    err[0] = '\0';
+    editor_release(e);
+    profed_set_sound(e->prof, e->snd, &e->p, e->dirty);
+    if (where == EL_LIST) return 1;
+    if (count <= 1 || (where != EL_PREV && where != EL_NEXT)) return 0;
+    to = (e->snd + (where == EL_NEXT ? 1 : count - 1)) % count;
+    if (sound_open(e, e->prof, to, e->chip, 0) != 0) {
+        strncpy(err, "The sound's file cannot be read", errlen - 1);
+        err[errlen - 1] = '\0';
+    }
+    return 0;
+}
+
 /* Goes to the list, or to the previous or next patch in list order (on into the next bank, wrapping at the ends), or to
    the first patch of the previous or next bank, without asking. */
 static int go(Editor *e, const Library *lib, int where, char *err, unsigned errlen)
 {
-    int total = lib_count(lib);
+    int total;
     int first;
     int count;
     int i;
 
+    if (e->prof != NULL) return go_sound(e, where, err, errlen);
+    total = lib_count(lib);
     err[0] = '\0';
     editor_release(e);
     if (where == EL_LIST) return 1;
@@ -959,6 +955,7 @@ static int go(Editor *e, const Library *lib, int where, char *err, unsigned errl
 int editor_leave(Editor *e, const Library *lib, int where, char *err, unsigned errlen)
 {
     err[0] = '\0';
+    if (e->prof != NULL && (where == EL_BPREV || where == EL_BNEXT)) return 0;
     if (e->dirty) {
         editor_release(e);
         e->prompt = 1;
@@ -976,7 +973,8 @@ static int proceed(Editor *e, const Library *lib, int where, char *err, unsigned
     return where >= 0 ? go(e, lib, where, err, errlen) : 0;
 }
 
-/* Button n of the unsaved-changes prompt: Save opens the dialog for the same leave. */
+/* Button n of the unsaved-changes prompt: Save opens the dialog for the same leave (in profile mode it writes the sound
+   and goes on at once). */
 static int pick(Editor *e, Library *lib, int n, char *err, unsigned errlen)
 {
     int where = e->pend - 1;
@@ -984,9 +982,20 @@ static int pick(Editor *e, Library *lib, int n, char *err, unsigned errlen)
     e->prompt = 0;
     switch (n) {
     case 0:
-        dialog_open(e, lib);
-        return 0;
+        if (e->prof == NULL) {
+            dialog_open(e, lib);
+            return 0;
+        }
+        if (sound_save(e) != 0) {
+            e->pend = 0;
+            return 0;
+        }
+        return proceed(e, lib, where, err, errlen);
     case 1:
+        if (e->prof != NULL) {
+            sound_open(e, e->prof, e->snd, e->chip, 1);
+            return proceed(e, lib, where, err, errlen);
+        }
         if (e->pos < 1 || editor_load(e, lib, e->pos - 1, err, errlen) != 0) e->dirty = 0;
         err[0] = '\0';
         return proceed(e, lib, where, err, errlen);
@@ -1032,8 +1041,10 @@ int editor_act(Editor *e, Library *lib, int act, char *err, unsigned errlen)
     case EA_NEXT: return editor_leave(e, lib, EL_NEXT, err, errlen);
     case EA_BPREV: return editor_leave(e, lib, EL_BPREV, err, errlen);
     case EA_BNEXT: return editor_leave(e, lib, EL_BNEXT, err, errlen);
-    case EA_SAVE: dialog_open(e, lib); break;
-    case EA_RESET: editor_reset(e, lib); break;
+    case EA_SAVE:
+        if (e->prof != NULL) sound_save(e);
+        else dialog_open(e, lib);
+        break;
     default:
         if (act >= EA_PICK) return pick(e, lib, act - EA_PICK, err, errlen);
         if (act >= EA_DLG_EDIT) return dialog_act(e, lib, act, err, errlen);

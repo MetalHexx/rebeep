@@ -35,6 +35,7 @@ static struct {
 static char bank_names[LIB_MAX_BANKS][13];
 static int bank_count;
 static int bank_overflow;
+static char origin_dir[LIB_DIR_LEN];   /* the origin bank's folder, copied near for lib_path */
 
 static int is_name_char(char c)
 {
@@ -122,26 +123,33 @@ static int append_upper(char *out, size_t size, const char *s)
     return 1;
 }
 
+int lib_resolve_dir(const char *key, const char *value, const char *progdir, const char *fallback, char *out, size_t size)
+{
+    int bad = value != NULL && value[0] != '\0' && !path_valid(value);
+    int given = value != NULL && value[0] != '\0' && !bad;
+    size_t n;
+
+    if (bad) log_line("%s=%.64s ignored: not a plain DOS path; using the default folder", key, value);
+    out[0] = '\0';
+    if (given) {
+        int absolute = value[1] == ':' || value[0] == '\\';
+
+        if (!absolute) append_upper(out, size, progdir);
+        append_upper(out, size, value);
+    } else {
+        append_upper(out, size, progdir);
+        append_upper(out, size, fallback);
+    }
+    n = strlen(out);
+    if (n > 0 && out[n - 1] == '\\') out[n - 1] = '\0';
+    return given;
+}
+
 /* Settles the patches folder into lib->patchdir and logs what it did. */
 static void resolve_patchdir(Library *lib, const char *value)
 {
-    int bad = value != NULL && value[0] != '\0' && !path_valid(value);
-    int explicit_dir = value != NULL && value[0] != '\0' && !bad;
-    size_t n;
+    int explicit_dir = lib_resolve_dir("PATCHES", value, lib->progdir, "PATCHES", lib->patchdir, sizeof lib->patchdir);
 
-    if (bad) log_line("PATCHES=%.64s ignored: not a plain DOS path; using the default folder", value);
-    lib->patchdir[0] = '\0';
-    if (explicit_dir) {
-        int absolute = value[1] == ':' || value[0] == '\\';
-
-        if (!absolute) append_upper(lib->patchdir, sizeof lib->patchdir, lib->progdir);
-        append_upper(lib->patchdir, sizeof lib->patchdir, value);
-    } else {
-        append_upper(lib->patchdir, sizeof lib->patchdir, lib->progdir);
-        append_upper(lib->patchdir, sizeof lib->patchdir, "PATCHES");
-    }
-    n = strlen(lib->patchdir);
-    if (n > 0 && lib->patchdir[n - 1] == '\\') lib->patchdir[n - 1] = '\0';
     if (explicit_dir && !dos_is_dir(lib->patchdir)) {
         lib->patches_missing = 1;
         log_line("PATCHES folder %s does not exist", lib->patchdir);
@@ -268,18 +276,6 @@ static void sort_banks(void)
     }
 }
 
-static void mark_overrides(Library *lib)
-{
-    int f;
-    int u;
-
-    for (u = lib->factory; u < lib->factory + lib->user; u++) {
-        for (f = 0; f < lib->factory; f++) {
-            if (_fstrcmp(lib->entries[u].name, lib->entries[f].name) == 0) lib->entries[u].overrides = 1;
-        }
-    }
-}
-
 /* Walks FACTORY, USER and the other banks of a library whose folders are settled. Counting sets factory, user, banks
    and files to the counts and logs nothing; otherwise it reads every file into lib, sets the counts to what was
    listed and logs what it leaves out. */
@@ -294,7 +290,6 @@ static void scan_all(Library *lib, int counting)
     lib->factory = scan_folder(lib, dir, FACTORY_FOLDER, counting);
     sprintf(dir, "%s\\USER", lib->patchdir);
     lib->user = scan_folder(lib, dir, USER_FOLDER, counting);
-    if (!counting) mark_overrides(lib);
     files = lib->factory + lib->user;
     lib->banks = 0;
 
@@ -358,6 +353,8 @@ int lib_load(Library *lib, void (*report)(int done, int total, void *arg), void 
 void lib_free(Library *lib)
 {
     if (lib->entries != NULL) _ffree(lib->entries);
+    if (lib->origin != NULL) _ffree(lib->origin);
+    lib->origin = NULL;
     lib->entries = NULL;
     lib->count = 0;
     lib->cap = 0;
@@ -387,7 +384,6 @@ int lib_find(const Library *lib, const char *spec)
 {
     char folder[10];
     const char *slash = strchr(spec, '\\');
-    int found;
 
     if (slash != NULL) {
         size_t n = (size_t)(slash - spec);
@@ -398,8 +394,7 @@ int lib_find(const Library *lib, const char *spec)
         return find_in(lib, folder, slash + 1);
     }
     if (strlen(spec) > NAME_LIMIT) return -1;
-    found = find_in(lib, USER_FOLDER, spec);
-    return found >= 0 ? found : find_in(lib, FACTORY_FOLDER, spec);
+    return find_in(lib, FACTORY_FOLDER, spec);
 }
 
 /* Folders are stored zero-padded, so equal words settle it at once: on a 386SX the compares are what a walk over the banks
@@ -487,26 +482,6 @@ static int bank_cmp(const Library *lib, int i, const char *folder)
     return a == 2 ? stricmp(have, folder) : 0;
 }
 
-static int in_factory(const Library *lib, const char *name)
-{
-    int f;
-
-    for (f = 0; f < lib->factory; f++) {
-        if (_fstrcmp(lib->entries[f].name, name) == 0) return 1;
-    }
-    return 0;
-}
-
-/* Sets the overrides mark of every USER entry named `name`. */
-static void mark_user(Library *lib, const char *name, int mark)
-{
-    int u;
-
-    for (u = lib->factory; u < lib->factory + lib->user; u++) {
-        if (_fstrcmp(lib->entries[u].name, name) == 0) lib->entries[u].overrides = (unsigned char)mark;
-    }
-}
-
 /* Makes room for LIB_ROOM more entries, never past LIB_MAX. Returns 0, or -1 when memory runs out. */
 static int grow(Library *lib)
 {
@@ -553,7 +528,6 @@ int lib_put(Library *lib, const char *folder, const Patch *p)
     strcpy(e.name, p->name);
     e.has4 = p->has4;
     e.octave = p->octave;
-    if (strcmp(up, USER_FOLDER) == 0) e.overrides = (unsigned char)in_factory(lib, p->name);
 
     at = found ? end : i;
     while (found && at > first) {
@@ -574,34 +548,12 @@ int lib_put(Library *lib, const char *folder, const Patch *p)
     lib->count++;
     if (strcmp(up, FACTORY_FOLDER) == 0) {
         lib->factory++;
-        mark_user(lib, p->name, 1);
     } else if (strcmp(up, USER_FOLDER) == 0) {
         lib->user++;
     } else if (!found) {
         lib->banks++;
     }
     return at;
-}
-
-int lib_drop(Library *lib, const char *folder, const char *name)
-{
-    int i = find_in(lib, folder, name);
-    int first;
-    int n;
-
-    if (i < 0) return -1;
-    lib_bank(lib, i, &first, &n);
-    _fmemmove(&lib->entries[i], &lib->entries[i + 1], (size_t)(lib->count - i - 1) * sizeof(Entry));
-    lib->count--;
-    if (stricmp(folder, FACTORY_FOLDER) == 0) {
-        lib->factory--;
-        mark_user(lib, name, 0);
-    } else if (stricmp(folder, USER_FOLDER) == 0) {
-        lib->user--;
-    } else if (n == 1) {
-        lib->banks--;
-    }
-    return 0;
 }
 
 int lib_bank_path(const Library *lib, const char *folder, const char *name, char *path, unsigned len)
@@ -623,10 +575,80 @@ int lib_path(const Library *lib, int i, char *path, unsigned len)
     if (e == NULL) return -1;
     _fstrcpy(folder, e->folder);
     _fstrcpy(name, e->name);
-    if (strcmp(folder, FACTORY_FOLDER) == 0) {
+    if (i < lib_origin_count(lib)) {
+        _fstrcpy(origin_dir, lib->origin->dir);
+        n = snprintf(path, len, "%s\\%s" EXT_RBP, origin_dir, name);
+    } else if (strcmp(folder, FACTORY_FOLDER) == 0) {
         n = snprintf(path, len, "%s" FACTORY_DIR "\\%s" EXT_RBP, lib->progdir, name);
     } else {
         n = snprintf(path, len, "%s\\%s\\%s" EXT_RBP, lib->patchdir, folder, name);
     }
     return (n < 0 || (unsigned)n >= len) ? -1 : 0;
+}
+
+int lib_origin_count(const Library *lib)
+{
+    return lib->origin != NULL ? lib->origin->count : 0;
+}
+
+int lib_origin_add(Library *lib, const char *dir, const char *label, const OriginRow *rows, int n)
+{
+    LibOrigin __far *o;
+    int i;
+
+    if (lib->origin != NULL || lib->entries == NULL || n < 1 || n > LIB_ORIGIN_MAX) return -1;
+    if (strlen(dir) >= LIB_DIR_LEN || strlen(label) >= LIB_LABEL_LEN || lib->count + n > LIB_MAX) return -1;
+    o = (LibOrigin __far *)_fmalloc(sizeof *o);
+    if (o == NULL) return -1;
+    while (lib->count + n > lib->cap) {
+        if (grow(lib) != 0) {
+            _ffree(o);
+            return -1;
+        }
+    }
+    _fmemset(o, 0, sizeof *o);
+    o->count = n;
+    _fstrcpy(o->label, label);
+    _fstrcpy(o->dir, dir);
+    _fmemmove(&lib->entries[n], &lib->entries[0], (size_t)lib->count * sizeof(Entry));
+    for (i = 0; i < n; i++) {
+        Entry e;
+
+        memset(&e, 0, sizeof e);
+        strcpy(e.folder, LIB_ORIGIN_FOLDER);
+        strcpy(e.name, rows[i].patch);
+        e.has4 = rows[i].has4;
+        e.octave = rows[i].octave;
+        lib->entries[i] = e;
+        _fstrcpy(o->name[i], rows[i].name);
+    }
+    lib->count += n;
+    lib->origin = o;
+    return 0;
+}
+
+void lib_origin_drop(Library *lib)
+{
+    int n = lib_origin_count(lib);
+
+    if (lib->origin == NULL) return;
+    _fmemmove(&lib->entries[0], &lib->entries[n], (size_t)(lib->count - n) * sizeof(Entry));
+    lib->count -= n;
+    _ffree(lib->origin);
+    lib->origin = NULL;
+}
+
+void lib_bank_label(const Library *lib, int first, char *out)
+{
+    const Entry __far *e = lib_entry(lib, first);
+
+    if (first < lib_origin_count(lib)) _fstrcpy(out, lib->origin->label);
+    else if (e != NULL) _fstrcpy(out, e->folder);
+    else out[0] = '\0';
+}
+
+void lib_origin_name(const Library *lib, int i, char *out)
+{
+    if (i >= 0 && i < lib_origin_count(lib)) _fstrcpy(out, lib->origin->name[i]);
+    else out[0] = '\0';
 }

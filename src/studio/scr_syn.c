@@ -211,30 +211,53 @@ static void value_text(int x, int y, const char *t, int focused, int colour)
 #define TB_OCTAVE 71
 #define TB_NAME_W 8
 
+/* On a profile's sound the top row names the profile and the sound instead: the profile's spec, Sound, the previous and next
+   arrows round the sound's name (14 cells), the unsaved mark and the sound's place among the profile's. */
+#define TBP_SPEC 1
+#define TBP_SOUND 20
+#define TBP_PREV 26
+#define TBP_NAME 28
+#define TBP_NAME_W 14
+#define TBP_NEXT 43
+#define TBP_DIRTY 45
+#define TBP_POS 48
+
 static void top_bar(const Editor *e)
 {
     int variant_focus = e->fk == F_VARIANT;
     int octave_focus = e->fk == F_OCTAVE;
-    char name[TB_NAME_W + 1];
+    char name[TBP_NAME_W + 1];
     char pos[24];
     char oct[4];
 
     sprintf(oct, "%d", e->p.octave);
-    scr_put(TB_BANK, 0, "Bank", role(R_TEXT), SCR_KEEP);
-    scr_put(TB_BANK_PREV, 0, "\x11", role(R_ACCENT), SCR_KEEP);
-    sprintf(name, "%-*.*s", TB_NAME_W, TB_NAME_W, e->folder);
-    scr_put(TB_BANK_NAME, 0, name, role(R_VALUE), SCR_KEEP);
-    scr_put(TB_BANK_NEXT, 0, "\x10", role(R_ACCENT), SCR_KEEP);
+    if (e->prof != NULL) {
+        scr_put(TBP_SPEC, 0, e->spec, role(R_VALUE), SCR_KEEP);
+        scr_put(TBP_SOUND, 0, "Sound", role(R_TEXT), SCR_KEEP);
+        scr_put(TBP_PREV, 0, "\x11", role(R_ACCENT), SCR_KEEP);
+        sprintf(name, "%-*.*s", TBP_NAME_W, TBP_NAME_W, e->sound_name);
+        scr_put(TBP_NAME, 0, name, role(R_VALUE), SCR_KEEP);
+        scr_put(TBP_NEXT, 0, "\x10", role(R_ACCENT), SCR_KEEP);
+        scr_put(TBP_DIRTY, 0, e->dirty ? "*" : " ", role(R_WARNING), SCR_KEEP);
+        sprintf(pos, "%d of %d", e->bpos, e->btotal);
+        scr_put(TBP_POS, 0, pos, role(R_TEXT), SCR_KEEP);
+    } else {
+        scr_put(TB_BANK, 0, "Bank", role(R_TEXT), SCR_KEEP);
+        scr_put(TB_BANK_PREV, 0, "\x11", role(R_ACCENT), SCR_KEEP);
+        sprintf(name, "%-*.*s", TB_NAME_W, TB_NAME_W, e->folder);
+        scr_put(TB_BANK_NAME, 0, name, role(R_VALUE), SCR_KEEP);
+        scr_put(TB_BANK_NEXT, 0, "\x10", role(R_ACCENT), SCR_KEEP);
 
-    scr_put(TB_PATCH, 0, "Patch", role(R_TEXT), SCR_KEEP);
-    scr_put(TB_PREV, 0, "\x11", role(R_ACCENT), SCR_KEEP);
-    sprintf(name, "%-*.*s", TB_NAME_W, TB_NAME_W, e->p.name);
-    scr_put(TB_NAME, 0, name, role(R_VALUE), SCR_KEEP);
-    scr_put(TB_NEXT, 0, "\x10", role(R_ACCENT), SCR_KEEP);
-    scr_put(TB_DIRTY, 0, e->dirty ? "*" : " ", role(R_WARNING), SCR_KEEP);
+        scr_put(TB_PATCH, 0, "Patch", role(R_TEXT), SCR_KEEP);
+        scr_put(TB_PREV, 0, "\x11", role(R_ACCENT), SCR_KEEP);
+        sprintf(name, "%-*.*s", TB_NAME_W, TB_NAME_W, e->p.name);
+        scr_put(TB_NAME, 0, name, role(R_VALUE), SCR_KEEP);
+        scr_put(TB_NEXT, 0, "\x10", role(R_ACCENT), SCR_KEEP);
+        scr_put(TB_DIRTY, 0, e->dirty ? "*" : " ", role(R_WARNING), SCR_KEEP);
 
-    sprintf(pos, "%d of %d", e->bpos, e->btotal);
-    scr_put(TB_POS, 0, pos, role(R_TEXT), SCR_KEEP);
+        sprintf(pos, "%d of %d", e->bpos, e->btotal);
+        scr_put(TB_POS, 0, pos, role(R_TEXT), SCR_KEEP);
+    }
 
     scr_put(TB_VARIANT, 0, "Variant ", role(R_TEXT), SCR_KEEP);
     scr_put(TB_VARIANT + 8, 0, e->n == 4 ? "4-OP" : "2-OP", role(variant_focus ? R_FOCUSTEXT : R_VALUE),
@@ -754,7 +777,7 @@ unsigned synth_parts(const Editor *before, const Editor *after)
         return SD_ALL;
     }
     if (after->prompt && (before->btn != after->btn || before->pend != after->pend ||
-                          strcmp(before->p.name, after->p.name) != 0)) {
+                          strcmp(before->p.name, after->p.name) != 0 || strcmp(before->sound_name, after->sound_name) != 0)) {
         return SD_ALL;
     }
     if (after->dialog && dialog_differs(&before->dlg, &after->dlg)) return SD_ALL;
@@ -762,7 +785,9 @@ unsigned synth_parts(const Editor *before, const Editor *after)
     if (strcmp(before->p.name, after->p.name) != 0 || strcmp(before->folder, after->folder) != 0 ||
         before->p.octave != after->p.octave || before->dirty != after->dirty || before->bpos != after->bpos ||
         before->btotal != after->btotal || (before->fk == F_VARIANT) != (after->fk == F_VARIANT) ||
-        (before->fk == F_OCTAVE) != (after->fk == F_OCTAVE)) {
+        (before->fk == F_OCTAVE) != (after->fk == F_OCTAVE) || (before->prof != NULL) != (after->prof != NULL) ||
+        before->snd != after->snd || strcmp(before->spec, after->spec) != 0 ||
+        strcmp(before->sound_name, after->sound_name) != 0) {
         parts |= SD_TOP;
     }
 
@@ -818,11 +843,16 @@ void synth_hit(const Editor *e, int x, int y, SynthHit *h)
         char oct[4];
 
         sprintf(oct, "%d", e->p.octave);
-        if (x == TB_BANK_PREV) hit_set(h, SH_BPREV, 0, 0, 0, 0);
-        else if (x == TB_BANK_NEXT) hit_set(h, SH_BNEXT, 0, 0, 0, 0);
-        else if (x == TB_PREV) hit_set(h, SH_PREV, 0, 0, 0, 0);
-        else if (x == TB_NEXT) hit_set(h, SH_NEXT, 0, 0, 0, 0);
-        else if (x >= TB_VARIANT && x < TB_VARIANT + 12) hit_set(h, SH_VARIANT, 0, 0, 0, 0);
+        if (e->prof != NULL) {
+            if (x == TBP_PREV) hit_set(h, SH_PREV, 0, 0, 0, 0);
+            else if (x == TBP_NEXT) hit_set(h, SH_NEXT, 0, 0, 0, 0);
+        } else {
+            if (x == TB_BANK_PREV) hit_set(h, SH_BPREV, 0, 0, 0, 0);
+            else if (x == TB_BANK_NEXT) hit_set(h, SH_BNEXT, 0, 0, 0, 0);
+            else if (x == TB_PREV) hit_set(h, SH_PREV, 0, 0, 0, 0);
+            else if (x == TB_NEXT) hit_set(h, SH_NEXT, 0, 0, 0, 0);
+        }
+        if (x >= TB_VARIANT && x < TB_VARIANT + 12) hit_set(h, SH_VARIANT, 0, 0, 0, 0);
         else if (x >= TB_OCTAVE && x < TB_OCTAVE + 7 + (int)strlen(oct)) hit_set(h, SH_OCTAVE, 0, 0, 0, 0);
     } else if (y == 24) {
         if (x >= KB_X && x < KB_X + ED_KEYS) hit_set(h, SH_PIANO, 0, x - KB_X, 0, 0);

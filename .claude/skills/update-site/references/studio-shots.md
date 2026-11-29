@@ -8,7 +8,7 @@ and at each release: the splash and the checks show the version.
 |---|---|
 | `docs/images/studio/<screen>.png` (960x720, every view, `save-dialog.png` included) | The guide's gallery; `splash.png` in the README |
 | `docs/images/studio/synth.gif` (the patch editor through a few F12 rolls) | The guide's lead and the README |
-| `site/img/studio/splash.webp`, `synth.webp` (the rolls stacked, 728 rows each) | The site's monitor |
+| `site/img/studio/splash.webp`, `profile.webp`, `synth.webp` (the rolls stacked, 728 rows each) | The site's monitor |
 
 ## Capture (86Box, `mirror-msdos`)
 
@@ -21,7 +21,8 @@ and at each release: the splash and the checks show the version.
 4. The order: checks (it stays a second: pause 86Box at once, shoot, resume; the file is written on resume), splash,
    main menu, patch list, a 2-OP patch, a 4-OP patch with a carrier focused (Alt+4: operator 4 is a carrier in every
    4-OP connection), help pages 1 and 2 (F1, Right), then the rolls, then Ctrl+S on a factory patch for the Save dialog,
-   Esc, and Esc again for the save prompt, D to discard.
+   Esc, and Esc again for the save prompt, D to discard. Last, the Profile screen: Esc to the menu, Game Profiles,
+   Enter on `GPC`, Down twice to Engine, with nothing changed (no `*`).
 5. **Rolls:** about 30, each F12 held, the shot taken while held (the piano key is lit), then F12 released. Save each
    into a new bank `SHOTS` with the Save dialog (`R01` to `R30`) after its shot, so the picked ones can be fetched.
 
@@ -42,9 +43,9 @@ Write a map (paths relative to it) and run the script (Node and ffmpeg with libw
 { "stills": { "checks": "raw/checks.png", "splash": "raw/splash.png", "menu": "raw/menu.png",
               "patch-list": "raw/patch-list.png", "synth-2op": "raw/a.png", "synth-4op": "raw/b.png",
               "help-1": "raw/help-1.png", "help-2": "raw/help-2.png", "save-prompt": "raw/save.png",
-              "save-dialog": "raw/save-dialog.png" },
+              "save-dialog": "raw/save-dialog.png", "profile": "raw/profile.png" },
   "synth": ["raw/roll-18.png", "raw/roll-04.png", "raw/roll-26.png", "raw/roll-06.png", "raw/roll-10.png"],
-  "site": ["splash"] }
+  "site": ["splash", "profile"] }
 ```
 
 ```sh

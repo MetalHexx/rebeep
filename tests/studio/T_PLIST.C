@@ -1,5 +1,5 @@
-/* The patch library: counting, reading once with progress, list order, counts, lookup, overrides, 4-OP marks, the
-   reserved and invalid cases, the PATCHES= rules, putting and dropping one entry, bank ranges and paths, the full list,
+/* The patch library: counting, reading once with progress, list order, counts, lookup, 4-OP marks, the
+   reserved and invalid cases, the PATCHES= rules, putting one entry, bank ranges and paths, the full list,
    and name and path validation. The tree is built on the DOSBox-X C: at run time. */
 #include <stdio.h>
 #include <string.h>
@@ -99,7 +99,6 @@ static int at(const Library *l, int i, const char *folder, const char *name)
 
 int main(void)
 {
-    const Entry __far *e;
     long n;
     int first;
     int count;
@@ -157,19 +156,18 @@ int main(void)
     t_checkl(lib.patches_missing, 0, "the default folder exists");
     t_check(lib_entry(&lib, 7) == NULL && lib_entry(&lib, -1) == NULL, "out of range is NULL");
 
-    t_case("scan: override and 4-OP marks, octave");
-    e = lib_entry(&lib, 2);
-    t_checkl(e->overrides, 1, "USER\\BELL overrides FACTORY\\BELL");
-    t_checkl(lib_entry(&lib, 3)->overrides, 0, "MYFOUR overrides nothing");
-    t_checkl(lib_entry(&lib, 0)->overrides, 0, "a FACTORY entry never does");
+    t_case("scan: 4-OP marks, octave");
+    t_checkl((long)sizeof(Entry), 20, "an entry is 20 bytes");
     t_checkl(lib_entry(&lib, 3)->has4, 1, "MYFOUR is 4-OP");
     t_checkl(lib_entry(&lib, 2)->has4, 0, "BELL is 2-OP");
     t_checkl(lib_entry(&lib, 2)->octave, 5, "octave comes from the file");
 
     t_case("lookup");
-    t_checkl(lib_find(&lib, "BELL"), 2, "a bare name finds USER first");
-    t_checkl(lib_find(&lib, "bell"), 2, "in any case");
-    t_checkl(lib_find(&lib, "ORGAN"), 1, "then FACTORY");
+    t_checkl(lib_find(&lib, "BELL"), 0, "a bare name finds FACTORY, though USER\\BELL exists");
+    t_checkl(lib_find(&lib, "bell"), 0, "in any case");
+    t_checkl(lib_find(&lib, "ORGAN"), 1, "FACTORY\\ORGAN");
+    t_checkl(lib_find(&lib, "MYFOUR"), -1, "a bare name never finds a USER patch");
+    t_checkl(lib_find(&lib, "USER\\BELL"), 2, "USER\\NAME is exact");
     t_checkl(lib_find(&lib, "FACTORY\\BELL"), 0, "FOLDER\\NAME is exact");
     t_checkl(lib_find(&lib, "USER\\ORGAN"), -1, "no USER\\ORGAN");
     t_checkl(lib_find(&lib, "A1"), -1, "a bare name never finds another bank");
@@ -246,22 +244,19 @@ int main(void)
     t_check(strcmp(other.patchdir, "\\PLTREE\\PROG\\PATCHES") == 0, "is the default");
     lib_free(&other);
 
-    t_case("lib_put: inserts in its place and keeps the overrides");
+    t_case("lib_put: inserts in its place");
     t_checkl(lib_put(&lib, "USER", named("ORGAN", 0, 4)), 4, "USER\\ORGAN sorts after MYFOUR");
     t_check(at(&lib, 4, "USER", "ORGAN") && at(&lib, 5, "BANKA", "A1"), "the banks after it moved down");
-    t_checkl(lib_entry(&lib, 4)->overrides, 1, "it overrides FACTORY\\ORGAN");
     t_check(lib.user == 3 && lib_count(&lib) == 8, "counts follow");
     t_checkl(lib_put(&lib, "USER", named("AARDVARK", 1, 3)), 2, "a name before the first goes first in USER");
-    t_checkl(lib_entry(&lib, 2)->overrides, 0, "no factory patch of that name, no mark");
     t_checkl(lib_entry(&lib, 2)->has4, 1, "its 4-OP mark and octave");
     t_checkl(lib_entry(&lib, 2)->octave, 3, "are the patch's");
-    t_check(at(&lib, 3, "USER", "BELL") && lib_entry(&lib, 3)->overrides == 1, "the override that moved keeps its mark");
+    t_check(at(&lib, 3, "USER", "BELL"), "the entry that moved is still found");
 
     t_case("lib_put: replaces the entry of that name");
     t_checkl(lib_put(&lib, "USER", named("BELL", 1, 2)), 3, "USER\\BELL is found in place");
     t_check(lib_count(&lib) == 9 && lib.user == 4, "nothing added");
     t_check(lib_entry(&lib, 3)->has4 == 1 && lib_entry(&lib, 3)->octave == 2, "its values are the new ones");
-    t_checkl(lib_entry(&lib, 3)->overrides, 1, "and it still overrides");
 
     t_case("lib_put: starts a new bank in its sorted place");
     t_checkl(lib_put(&lib, "BANKM", named("M1", 0, 4)), 8, "BANKM goes between BANKA and BANKZ");
@@ -275,27 +270,11 @@ int main(void)
     lib_bank(&lib, 10, &first, &count);
     t_check(first == 9 && count == 2, "the new bank is contiguous");
 
-    t_case("lib_put: FACTORY marks the USER patch of that name; lib_drop clears it");
+    t_case("lib_put: FACTORY counts, and a bare name finds it");
     t_checkl(lib_put(&lib, "FACTORY", named("MYFOUR", 0, 4)), 1, "FACTORY\\MYFOUR sorts between BELL and ORGAN");
     t_check(lib.factory == 3 && lib.user == 4, "counts follow");
     t_checkl(lib_find(&lib, "USER\\MYFOUR"), 5, "USER moved down by one");
-    t_checkl(lib_entry(&lib, 5)->overrides, 1, "and now overrides");
-    t_checkl(lib_drop(&lib, "FACTORY", "MYFOUR"), 0, "drop it");
-    t_check(lib_entry(&lib, 4)->overrides == 0 && lib.factory == 2, "the mark goes");
-
-    t_case("lib_drop: removes the entry and the marks follow");
-    t_checkl(lib_drop(&lib, "USER", "NOPE"), -1, "a name that is not listed");
-    t_checkl(lib_drop(&lib, "NOBANK", "ORGAN"), -1, "a folder that is not listed");
-    t_checkl(lib_drop(&lib, "USER", "ORGAN"), 0, "USER\\ORGAN");
-    t_checkl(lib_find(&lib, "USER\\ORGAN"), -1, "is gone");
-    t_checkl(lib_find(&lib, "ORGAN"), 1, "a bare name finds the FACTORY patch again");
-    t_check(lib.user == 3 && lib_count(&lib) == 11, "counts follow");
-    t_checkl(lib_find(&lib, "USER\\BELL"), 3, "the entries after it moved up");
-    t_check(lib_entry(&lib, 3)->overrides == 1, "and keep their marks");
-    t_checkl(lib_drop(&lib, "ABANK", "X1"), 0, "the only entry of a bank");
-    t_checkl(lib.banks, 3, "takes the bank with it");
-    t_checkl(lib_drop(&lib, "BANKM", "M0"), 0, "one of two");
-    t_checkl(lib.banks, 3, "leaves the bank");
+    t_checkl(lib_find(&lib, "MYFOUR"), 1, "a bare name finds the FACTORY one");
 
     t_case("lib_put on a full list");
     t_checkl(scan(&full, PROG, "\\PLTREE\\EMPTY"), 0, "a library of just FACTORY");

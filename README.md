@@ -28,12 +28,11 @@ plays them on the card's FM chip instead.
 - **Five voices, and your own.** A faithful square wave close to the original, or one of four FM
   patches chosen by name: `/P:ORGAN`, `/P:FLUTE`, `/P:BRASS` or `/P:BELL`. OPL3 cards play
   four-operator voices.
-- **ReBeep Studio.** Shape, play and save your own patches in a DOS editor: [see it below](#rebeep-studio).
+- **ReBeep Studio.** Shape, play and save your own patches, and tune game profiles, in a DOS editor: [see it below](#rebeep-studio).
 - **Change it while you play.** Ctrl+Alt+B swaps between the sound card and the speaker, and
   Ctrl+Alt+N switches between the faithful voice and your patch. The keys can be changed. They
   don't work yet in games that take over the keyboard; set those up at the DOS prompt first.
-- **Small and tidy.** One `.COM` file that loads high and unloads cleanly. The game is
-  never patched.
+- **Small and tidy.** One `.COM` file that loads high and unloads cleanly. Games are never patched.
 
 ## ReBeep Studio
 
@@ -94,6 +93,7 @@ emulated Pentium MMX and a 386SX/16, backed by automated checks that run in DOS 
 | [Playing](docs/guide/playing.md) | Voices, game profiles, volume, muting, hotkeys, turning it off |
 | [Writing a game profile](docs/guide/profiles.md) | A game's parts and effects in patches of their own: the file, and how it matches |
 | [ReBeep Studio](docs/guide/studio.md) | A tour, then making and saving your own patches, banks, the settings file |
+| [Game profiles in the studio](docs/guide/game-profiles.md) | Hearing, changing, copying and editing a game profile's sounds |
 | [Troubleshooting](docs/guide/troubleshooting.md) | By symptom, then every message |
 | [Compatibility](docs/guide/compatibility.md) | Tested games and machines, settings per game, known conflicts |
 | [Reference](docs/guide/reference.md) | Every option, hotkey, exit code, and the RBSTUDIO and RBTEST commands |

@@ -1,6 +1,6 @@
 /* SUITE: OPL2 */
 /* The OPL driver: detection, the register mapping (the factory patches must give the game's old built-in bytes),
-   two- and four-operator programming, slot allocation, octave shifts, shutdown, tracing and the jingle. */
+   two- and four-operator programming, slot allocation, octave shifts, notes at a timer count, shutdown, tracing, the jingle and the patch preview. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -10,6 +10,7 @@
 #include "../../src/studio/log.h"
 #include "../../src/studio/opl.h"
 #include "../../src/studio/patch.h"
+#include "../../src/studio/preview.h"
 
 static unsigned char shadow[512];
 static int writes;
@@ -329,6 +330,112 @@ static void test_pitch(void)
     opl_sink = NULL;
 }
 
+/* Counts worked by hand from engine/opl.asm: block b is the smallest with count > 24576 >> b (7 at most), n =
+   3 * 2^(23-b) / count capped at 1023, then the block moves by octave - 4, and n halves below block 0 or doubles
+   above block 7 (capped at 1023). */
+static void test_count_on(void)
+{
+    Voice v = make_voice(0, 0);
+
+    t_case("a timer count plays at the pitch ReBeep gives it");
+    fresh();
+    opl_sink = sink;
+    opl_init(3);
+    opl_set_voice(&v, 2, 4);
+    t_checkl(opl_count_on(8000), 0, "the first slot");
+    t_checkl(shadow[0xA0], 0x12, "8000 is block 2, F-number 786: A0h");
+    t_checkl(shadow[0xB0], 0x2B, "and B0h, keyed");
+    opl_all_off();
+
+    opl_set_voice(&v, 2, 0);
+    opl_count_on(8000);
+    t_checkl(shadow[0xA0], 0xC4, "octave 0: the block falls to 0, then n halves twice to 196");
+    t_checkl(shadow[0xB0], 0x20, "block 0");
+    opl_all_off();
+
+    opl_set_voice(&v, 2, 7);
+    opl_count_on(8000);
+    t_checkl(shadow[0xA0], 0x12, "octave 7: the block rises by 3, n is kept");
+    t_checkl(shadow[0xB0], 0x37, "block 5");
+    opl_all_off();
+
+    opl_set_voice(&v, 2, 4);
+    opl_count_on(200);
+    t_checkl(shadow[0xA0], 0xD7, "200 is block 7, F-number 983");
+    t_checkl(shadow[0xB0], 0x3F, "block 7");
+    opl_all_off();
+    opl_set_voice(&v, 2, 7);
+    opl_count_on(200);
+    t_checkl(shadow[0xA0], 0xFF, "octave 7 at block 7: n doubles and holds at 1023");
+    t_checkl(shadow[0xB0], 0x3F, "still block 7");
+    opl_all_off();
+
+    opl_set_voice(&v, 2, 4);
+    opl_count_on(0);
+    t_checkl(shadow[0xA0], 0x80, "count 0 plays as 65535: block 0, F-number 384");
+    t_checkl(shadow[0xB0], 0x21, "B0h");
+    opl_all_off();
+    opl_set_voice(&v, 2, 0);
+    opl_count_on(65535U);
+    t_checkl(shadow[0xA0], 0x18, "octave 0 at block 0: n halves four times to 24");
+    opl_all_off();
+
+    opl_set_voice(&v, 2, 4);
+    opl_count_on(100);
+    t_checkl(shadow[0xA0], 0xFA, "a count of 100 plays as 193: block 7, F-number 1018");
+    t_checkl(shadow[0xB0], 0x3F, "B0h");
+    t_checkl(opl_count_on(100), 1, "a second one takes the next slot");
+    t_checkl(keyed_count(), 2, "two keyed");
+    opl_all_off();
+    t_checkl(keyed_count(), 0, "opl_all_off releases them");
+    opl_shutdown();
+
+    t_case("a timer count on an OPL2: two-operator plays, four-operator does not");
+    opl_init(2);
+    opl_set_voice(&v, 4, 4);
+    writes = 0;
+    t_checkl(opl_count_on(8000), -1, "a four-operator voice has no slot");
+    t_checkl(writes, 0, "and writes nothing");
+    opl_set_voice(&v, 2, 4);
+    t_checkl(opl_count_on(8000), 0, "a two-operator voice plays");
+    opl_shutdown();
+    t_checkl(opl_count_on(8000), -1, "no chip, no note");
+    opl_sink = NULL;
+}
+
+static void test_preview(void)
+{
+    static Patch p;
+
+    t_case("the preview plays a patch at middle C or a count, and keys off after about a second");
+    memset(&p, 0, sizeof p);
+    p.octave = 4;
+    p.v2 = make_voice(0, 0);
+    fresh();
+    opl_sink = sink;
+    preview_start(&p, 0, 100);
+    t_checkl(writes, 0, "with no chip it does nothing");
+    opl_init(3);
+    preview_start(&p, 0, 100);
+    t_checkl(keyed_count(), 1, "it sounds");
+    t_checkl(shadow[0xA0], 0x59, "middle C: F-number 345");
+    t_checkl(shadow[0xB0], 0x31, "at block 4");
+    preview_poll(117);
+    t_checkl(keyed_count(), 1, "still sounding at 17 ticks");
+    preview_poll(118);
+    t_checkl(keyed_count(), 0, "keyed off at 18");
+    preview_start(&p, 8000, 200);
+    t_checkl(shadow[0xA0], 0x12, "at a count it plays that count");
+    preview_start(&p, 0, 205);
+    t_checkl(keyed_count(), 1, "a new preview keys the old one off first");
+    preview_stop();
+    t_checkl(keyed_count(), 0, "stop keys off at once");
+    preview_poll(300);
+    t_checkl(keyed_count(), 0, "polling after a stop does nothing");
+    opl_shutdown();
+    opl_sink = NULL;
+}
+
 static void test_switch_and_shutdown(void)
 {
     Voice v2 = make_voice(0, 0);
@@ -452,9 +559,11 @@ int main(int argc, char **argv)
     test_opl2_four_op();
     test_slots();
     test_pitch();
+    test_count_on();
     test_switch_and_shutdown();
     test_trace();
     test_jingle();
+    test_preview();
     test_card();
     return t_done();
 }
