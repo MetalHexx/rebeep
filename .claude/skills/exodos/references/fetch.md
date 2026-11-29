@@ -1,8 +1,8 @@
 # Find, fetch, put it in the lab
 
-Commands are `node .claude/skills/exodos/scripts/exodos.mjs <command>`.
+Commands are `rebeep exodos <command>`.
 
-1. **Find:** `find <words>`. Show the matches as titles, years and sizes. Several versions (a
+1. **Find:** `list "<title>"`. Show the matches as titles, years and sizes. Several versions (a
    remake, a CD or SCI edition): ask which. None: use fewer words; eXoDOS may know the game by
    another title.
 2. **Choose well.** ReBeep needs a real-mode game that uses the PC speaker: a DOS/4GW game won't
@@ -14,7 +14,8 @@ Commands are `node .claude/skills/exodos/scripts/exodos.mjs <command>`.
 4. **Read what it prints:** the programs at the top, the unpacked size, and files a deploy leaves
    out (eXo's empty `.exo` marker is one, and harmless). Take the lab name it suggests, or a
    clearer one: up to 8 letters, digits, `-` or `_`, not only digits. It is the profile's name too.
-5. **Into the lab:** `lab <number> <NAME>`. A name already taken: ask for another, or `--replace`.
+5. **Into the lab:** `add <number> <name>`. A name already taken (it says it needs `--yes`): ask
+   for another name, or to replace that game, then add `--yes`.
 6. **Deploy** with every VM closed: `rebeep build run --deploy`. Read its warnings for the game:
    - `skipped: it needs ... clusters`: D: is full. Ask the user: remove a lab game
      (`rebeep media remove game --name <NAME> --preview` first), or make D: bigger.

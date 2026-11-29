@@ -106,6 +106,7 @@ test('repoLayout gives the documented repo paths', () => {
     toolsTest: path.join(root, 'tools', 'test'),
     labPatches: path.join(root, '.claude', 'skills', 'rebeep-dev', 'patches'),
     labProfiles: path.join(root, '.claude', 'skills', 'rebeep-dev', 'profiles'),
+    exodosNotes: path.join(root, '.claude', 'skills', 'exodos', 'references', 'local.md'),
   });
   assert.equal(repoLayout().root, repoRoot());
 });

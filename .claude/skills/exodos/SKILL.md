@@ -8,36 +8,36 @@ description: Get a DOS game from eXoDOS, one title at a time, to test ReBeep or 
 Gets one game at a time from [eXoDOS](https://www.retro-exo.com/exodos.html), a collection of DOS
 games, into the lab. A thin router: read the one reference that matches.
 
-**Start with** `node .claude/skills/exodos/scripts/exodos.mjs where`. It reads
+**Start with** `rebeep exodos status` (`rebeep` stands for `node tools/rebeep.mjs`). It reads
 `references/local.md` (the user's folders and fetched games, which git ignores) and says what is
 missing. Don't ask again for what it already holds.
 
 | The user wants | Reference |
 |---|---|
-| To set up, or `where` says something is missing; other folders | [references/setup.md](references/setup.md) |
+| To set up, or `status` says something is missing; other folders | [references/setup.md](references/setup.md) |
 | A game: find it, fetch it, put it on the VMs | [references/fetch.md](references/fetch.md) |
 | To know ReBeep hears it, and what next | [references/heard.md](references/heard.md) |
 | A profile for it | The [game-profile skill](../game-profile/SKILL.md) |
 | VMs, deploys, benches | The [rebeep-dev skill](../rebeep-dev/SKILL.md) |
 
-## The script
+## The commands
 
-`node .claude/skills/exodos/scripts/exodos.mjs <command>`:
+`rebeep exodos <command>`; add `--help` for its arguments and options:
 
 | Command | Does |
 |---|---|
-| `where` | The folders, the list of games and the downloader, as found |
+| `status` | The folders, the list of games and the downloader, as found |
 | `setup <folder> [--downloads <folder>]` | Records the folders; downloads eXo's torrent file when there is none |
-| `find <words>` | Titles with those words: number, size, whether on disk |
+| `list <title>` | Titles with those words (quote more than one): number, size, whether on disk |
 | `fetch <number>` | That one game's zip, unless on disk; what is inside; a lab name |
-| `lab <number> <NAME> [--replace]` | Adds the fetched game to the lab |
+| `add <number> <name>` | Adds the fetched game to the lab; `--preview` first shows whether it replaces one |
 
 ## Always
 
 - **The games are copyrighted,** downloading them is the user's call, and a torrent also uploads
   while it runs. Say so before the first download.
-- **Ask first:** before installing a program, downloading, replacing a game in the lab, or deleting
-  anything.
+- **Ask first:** before installing a program, downloading, replacing a game in the lab (only then
+  pass `--yes`), or deleting anything.
 - **One title at a time,** the one the user chose: confirm its title and size before `fetch`.
 - **Never run what eXoDOS holds on the host,** and never unpack a game: no game launchers or
   installers. The lab reads the zip. eXo's own setup, for Lite, is the user's to run.

@@ -77,8 +77,8 @@ list its files in `src/targets.json` and add its folder to `release/INSTALL.BAT`
 `rebeep test run --suite tools` names anything left out, and `--suite interpreter` loads each profile
 as `/G:` does. The `game-profile` skill, below, makes one with you, and its
 [ship it](../../.claude/skills/game-profile/references/ship.md) page has every step. Need the game?
-The `exodos` skill helps you set up [eXoDOS](https://www.retro-exo.com/exodos.html) and fetch one
-title at a time into the lab.
+`rebeep exodos` sets up [eXoDOS](https://www.retro-exo.com/exodos.html) folders and fetches one
+title at a time into the lab, and the `exodos` skill walks you through it.
 
 ## Commits
 

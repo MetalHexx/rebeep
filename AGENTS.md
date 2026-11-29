@@ -46,7 +46,7 @@ The environment lives **outside the repo**, in `~/.rebeep` (override with `REBEE
 |---|---|
 | Check the host | `rebeep env check` |
 | Set up everything that can be | `rebeep env setup` (`npm run setup`) |
-| Bring your own MS-DOS / game | `rebeep media add msdos622 <folder>` · `rebeep media add game <zip> --name GPC` |
+| Bring your own MS-DOS / game | `rebeep media add msdos622 <folder>` · `rebeep media add game <zip> --name GPC` · from eXoDOS: `rebeep exodos --help` |
 | Install MS-DOS into a VM | `rebeep vm run mirror-msdos --install` |
 | Run a VM | `rebeep vm run <vm>` |
 | Build (the studio needs `rebeep tool fetch open-watcom` first, and a `tar` that reads xz) | `rebeep build run` (`npm run build`) |

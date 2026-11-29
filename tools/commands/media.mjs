@@ -18,7 +18,7 @@ const kindArg = (kind) => {
   return kind;
 };
 
-function gameName(raw) {
+export function gameName(raw) {
   if (raw === undefined || raw === '') {
     throw new UsageError('--name is required for games', { hint: 'For example: --name GPC' });
   }

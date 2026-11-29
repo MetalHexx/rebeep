@@ -43,7 +43,8 @@ rebeep vm snapshot mirror-freedos      # quit 86Box first
 ## 3. Full path: MS-DOS 6.22 and your own game
 
 You supply three MS-DOS 6.22 floppy images (1.44 MB each) and a game zip. They are copied into
-`~/.rebeep/media`, never run on your host and never committed.
+`~/.rebeep/media`, never run on your host and never committed. No game zip yet? `rebeep exodos --help`
+shows how to fetch one title from eXoDOS.
 
 ```sh
 rebeep media add msdos622 path/to/msdos-floppies

@@ -1,16 +1,12 @@
-// The exodos skill's script, on a made-up eXoDOS torrent and game zip, with a fake aria2c.
+// `rebeep exodos`, on a made-up eXoDOS torrent and game zip, with a fake aria2c.
 // No game files are involved and nothing is downloaded.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { repoRoot } from '../lib/paths.mjs';
 import { writeZip } from '../lib/zip.mjs';
-import { makeTempDir, removeDir } from './helpers.mjs';
-
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const script = path.join(repo, '.claude', 'skills', 'exodos', 'scripts', 'exodos.mjs');
+import { makeTempDir, removeDir, runRebeep } from './helpers.mjs';
 
 const date = new Date(2026, 0, 1);
 const GAME = writeZip([
@@ -50,12 +46,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.FAKE_LOG, JSON.stringify(args) + '\\n');
+console.log('fake aria2c progress');
 const value = (flag) => args.find((a) => a.startsWith(flag + '=')).slice(flag.length + 1);
 const out = value('--index-out');
 const target = path.join(value('--dir'), out.slice(out.indexOf('=') + 1));
 const bytes = fs.readFileSync(process.env.FAKE_GAME);
 fs.writeFileSync(target, process.env.FAKE_FAIL ? bytes.subarray(0, 10) : bytes);
-process.exit(process.env.FAKE_FAIL ? 7 : 0);
+process.exitCode = process.env.FAKE_FAIL ? 7 : 0;
 `;
 
 /** A throwaway eXoDOS folder, notes file, lab home and downloader. */
@@ -65,37 +62,38 @@ function sandbox(fn) {
     root: path.join(dir, 'eXo DOS'),
     notes: path.join(dir, 'local.md'),
     home: path.join(dir, 'home'),
+    other: path.join(dir, 'other home'),
     log: path.join(dir, 'aria.log'),
   };
   box.zip = path.join(box.root, 'downloads', 'Grand Race (1988).zip');
+  box.lab = path.join(box.home, 'media', 'games', 'PRIX.zip');
   try {
     fs.mkdirSync(box.root);
     fs.writeFileSync(path.join(box.root, 'eXoDOS.torrent'), TORRENT);
     fs.writeFileSync(path.join(dir, 'game.zip'), GAME);
     fs.writeFileSync(path.join(dir, 'aria2c.mjs'), FAKE_ARIA);
-    box.run = (args, extra = {}) => {
-      const r = spawnSync(process.execPath, [script, ...args], {
-        encoding: 'utf8',
-        timeout: 30000,
+    box.run = (args, extra = {}) =>
+      runRebeep(['exodos', ...args], {
         env: {
-          ...process.env,
-          REBEEP_EXODOS_NOTES: box.notes,
-          REBEEP_ARIA2C: path.join(dir, 'aria2c.mjs'),
           REBEEP_HOME: box.home,
-          NO_COLOR: '1',
+          REBEEP_EXODOS_NOTES: box.notes,
+          REBEEP_ARIA2C: process.execPath,
+          REBEEP_ARIA2C_PREFIX_ARGS: JSON.stringify([path.join(dir, 'aria2c.mjs')]),
           FAKE_LOG: box.log,
           FAKE_GAME: path.join(dir, 'game.zip'),
           FAKE_FAIL: '',
           ...extra,
         },
       });
-      if (r.error) throw r.error;
-      return { code: r.status, out: r.stdout, err: r.stderr };
-    };
     box.ok = (args, extra) => {
       const r = box.run(args, extra);
-      assert.equal(r.code, 0, r.err);
-      return r.out;
+      assert.equal(r.code, 0, r.stderr);
+      return r.stdout;
+    };
+    box.fail = (args, code, message, extra) => {
+      const r = box.run(args, extra);
+      assert.equal(r.code, code, r.stderr);
+      assert.match(r.stderr, message);
     };
     box.fetched = () => (fs.existsSync(box.log) ? fs.readFileSync(box.log, 'utf8').trim().split('\n') : []);
     box.rows = () => fs.readFileSync(box.notes, 'utf8').split('\n').filter((l) => l.includes('Grand Race'));
@@ -106,10 +104,8 @@ function sandbox(fn) {
 }
 
 test('exodos: before a folder is chosen, it says to run setup', () => sandbox((box) => {
-  assert.match(box.ok(['where']), /eXoDOS folder: not set/);
-  const r = box.run(['find', 'race']);
-  assert.equal(r.code, 1);
-  assert.match(r.err, /run setup <folder>/);
+  assert.match(box.ok(['status']), /eXoDOS folder: not set/);
+  box.fail(['list', 'race'], 1, /rebeep exodos setup <folder>/);
 }));
 
 test('exodos setup: records the folders, and uses the torrent already there', () => sandbox((box) => {
@@ -135,25 +131,24 @@ test('exodos setup: eXo\'s own torrent wins once its setup has run', () => sandb
 }));
 
 test('exodos setup: nothing of eXoDOS goes inside the repo', () => sandbox((box) => {
-  const inside = path.join(repo, 'build', 'exodos-must-not-exist');
+  const inside = path.join(repoRoot(), 'build', 'exodos-must-not-exist');
   for (const args of [['setup', inside], ['setup', box.root, '--downloads', inside]]) {
-    const r = box.run(args);
-    assert.equal(r.code, 1);
-    assert.match(r.err, /inside the ReBeep repo/);
+    box.fail(args, 1, /inside the ReBeep repo/);
   }
   assert.ok(!fs.existsSync(inside));
   assert.ok(!fs.existsSync(box.notes));
 }));
 
-test('exodos find: only the games, the exact title first', () => sandbox((box) => {
+test('exodos list: only the games, the exact title first', () => sandbox((box) => {
   box.ok(['setup', box.root]);
-  const lines = box.ok(['find', 'space', 'hop']).trimEnd().split('\n');
-  assert.match(lines[0], /^ {4}5 {2}Space Hop \(1989\) {2}\[1 KB\]$/);
+  const lines = box.ok(['list', 'space hop']).trimEnd().split('\n');
+  assert.match(lines[0], /^ {4}5 {2}Space Hop \(1989\) {2}\[5 B\]$/);
   assert.match(lines[1], /^ {4}4 {2}Space Hop II \(1990\)/);
-  const race = box.ok(['find', 'grand race']);
+  const race = box.ok(['list', 'grand race']);
   assert.match(race, /^ {4}1 {2}Grand Race/);
   assert.doesNotMatch(race, /^ {4}3 /m); // the media zip under Content is not a game
-  assert.match(box.ok(['find', 'escape']), /no title has all of/); // an unsafe name is left out
+  assert.match(box.ok(['list', 'escape']), /no title has all of/); // an unsafe name is left out
+  box.fail(['list', 'space', 'hop'], 2, /unexpected argument 'hop'/);
 }));
 
 test('exodos fetch: one file, noted once, with what is inside', () => sandbox((box) => {
@@ -168,19 +163,30 @@ test('exodos fetch: one file, noted once, with what is inside', () => sandbox((b
   assert.match(out, /inside: 3 files/);
   assert.match(out, /programs at the top: GAME\.EXE, START\.BAT/);
   assert.match(out, /leaves out 1 without 8\.3 names: Grand Race \(1988\)\.exo/);
-  assert.match(out, /exodos\.mjs lab 1 PRIX/);
+  assert.match(out, /next: rebeep exodos add 1 PRIX/);
 
   assert.match(box.ok(['fetch', '1']), /already on disk, nothing fetched/);
   assert.equal(box.fetched().length, 1);
   assert.equal(box.rows().length, 1);
-  assert.match(box.ok(['find', 'grand race']), /on disk\]/);
+  assert.match(box.ok(['list', 'grand race']), /on disk\]/);
+}));
+
+test('exodos fetch: --json prints one envelope, and aria2c talks on stderr', () => sandbox((box) => {
+  box.ok(['setup', box.root]);
+  const r = box.run(['fetch', '1', '--json']);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(r.stdout.trimEnd().split('\n').length, 1);
+  const envelope = JSON.parse(r.stdout);
+  assert.equal(envelope.ok, true);
+  assert.equal(envelope.data.fetched, true);
+  assert.equal(envelope.data.zip, box.zip);
+  assert.equal(envelope.data.labName, 'PRIX');
+  assert.match(r.stderr, /fake aria2c progress/);
 }));
 
 test('exodos fetch: a download that stops keeps what arrived and notes nothing', () => sandbox((box) => {
   box.ok(['setup', box.root]);
-  const r = box.run(['fetch', '1'], { FAKE_FAIL: '1' });
-  assert.equal(r.code, 1);
-  assert.match(r.err, /aria2c exit 7/);
+  box.fail(['fetch', '1'], 1, /aria2c exit 7/, { FAKE_FAIL: '1' });
   assert.ok(!fs.existsSync(box.zip));
   assert.ok(fs.existsSync(path.join(box.root, 'downloads', '.partial-1', 'Grand Race (1988).zip')));
   assert.equal(box.rows().length, 0);
@@ -190,10 +196,10 @@ test('exodos fetch: a download that stops keeps what arrived and notes nothing',
 
 test('exodos fetch: refuses what is not a game, and never overwrites a zip', () => sandbox((box) => {
   box.ok(['setup', box.root]);
-  assert.match(box.run(['fetch', '2']).err, /not a game's number/);
-  assert.match(box.run(['fetch', 'race']).err, /give the number/);
+  box.fail(['fetch', '2'], 1, /not a game's number/);
+  box.fail(['fetch', 'race'], 2, /give the number/);
   fs.writeFileSync(box.zip, 'someone else');
-  assert.match(box.run(['fetch', '1']).err, /not the size eXo lists/);
+  box.fail(['fetch', '1'], 1, /not the size eXo lists/);
   assert.equal(fs.readFileSync(box.zip, 'utf8'), 'someone else');
   assert.equal(box.fetched().length, 0);
 }));
@@ -207,14 +213,40 @@ test('exodos fetch: a zip eXo\'s installer fetched is used where it is', () => s
   assert.equal(box.fetched().length, 0);
 }));
 
-test('exodos lab: imports through the CLI, and replaces only when told', () => sandbox((box) => {
+test('exodos add: imports a fetched game, and replaces only when told', () => sandbox((box) => {
   box.ok(['setup', box.root]);
-  assert.match(box.run(['lab', '1', 'PRIX']).err, /run fetch 1 first/);
+  box.fail(['add', '1', 'PRIX'], 1, /rebeep exodos fetch 1/);
   box.ok(['fetch', '1']);
-  assert.match(box.run(['lab', '1', '1988']).err, /not a lab name/);
-  box.ok(['lab', '1', 'prix']);
-  assert.deepEqual(fs.readFileSync(path.join(box.home, 'media', 'games', 'PRIX.zip')), GAME);
+  box.fail(['add', '1', '1988'], 1, /not a lab name/);
+  box.fail(['add', '1', 'CON'], 1, /invalid game name/);
+  box.ok(['add', '1', 'prix']);
+  assert.deepEqual(fs.readFileSync(box.lab), GAME);
   assert.match(box.rows()[0], /\| Grand Race \(1988\) \| PRIX \|/);
-  assert.match(box.run(['lab', '1', 'PRIX']).err, /already has a game named PRIX/);
-  box.ok(['lab', '1', 'PRIX', '--replace']);
+
+  fs.writeFileSync(box.lab, 'the game there before');
+  box.fail(['add', '1', 'PRIX'], 2, /needs --yes/);
+  assert.equal(fs.readFileSync(box.lab, 'utf8'), 'the game there before');
+  box.ok(['add', '1', 'PRIX', '--home', box.other]); // another lab has no PRIX: nothing to ask
+  box.ok(['add', '1', 'PRIX', '--yes']);
+  assert.deepEqual(fs.readFileSync(box.lab), GAME);
 }));
+
+test('exodos add: --preview changes nothing', () => sandbox((box) => {
+  box.ok(['setup', box.root]);
+  box.ok(['fetch', '1']);
+  const notes = fs.readFileSync(box.notes, 'utf8');
+  assert.match(box.ok(['add', '1', 'PRIX', '--preview']), /would add Grand Race \(1988\) to the lab as PRIX/);
+  assert.ok(!fs.existsSync(box.lab));
+
+  fs.mkdirSync(path.dirname(box.lab), { recursive: true });
+  fs.writeFileSync(box.lab, 'the game there before');
+  assert.match(box.ok(['add', '1', 'PRIX', '--preview']), /would replace the lab's game PRIX/);
+  assert.equal(fs.readFileSync(box.lab, 'utf8'), 'the game there before');
+  assert.equal(fs.readFileSync(box.notes, 'utf8'), notes);
+}));
+
+test('exodos: help shows how to search and how to replace', () => {
+  assert.match(runRebeep(['exodos', 'list', '--help']).stdout, /Quote more than one word/);
+  const add = runRebeep(['exodos', 'add', '--help']).stdout;
+  for (const text of ['<number> <name>', '--preview', '--yes']) assert.ok(add.includes(text), text);
+});

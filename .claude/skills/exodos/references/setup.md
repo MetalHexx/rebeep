@@ -1,7 +1,7 @@
 # Set up
 
-Work through what `where` says is missing, with the user: offer to do each step, or tell them how,
-whichever they like.
+Work through what `rebeep exodos status` says is missing, with the user: offer to do each step, or
+tell them how, whichever they like.
 
 ## Say this first
 
@@ -14,7 +14,7 @@ Give the user the choice, with the sizes:
 
 | Setup | Downloads | For |
 |---|---|---|
-| **Games only** (suggest it) | eXo's torrent file, 2.8 MB, then each game | Testing ReBeep and making profiles. Any system |
+| **Games only** (suggest it) | eXo's torrent file, 2.6 MB, then each game | Testing ReBeep and making profiles. Any system |
 | **eXoDOS Lite** | About 6.6 GB, then eXo's setup unpacks about 8 GB more | Also browsing the games in eXo's own front end |
 | **They have eXoDOS** | Nothing | Point `setup` at its folder: its zips are reused |
 
@@ -24,16 +24,16 @@ Ask where eXoDOS should live: assume no default. Check that drive's free space. 
 its `downloads` subfolder unless they name another. Neither folder goes inside the repo. Then:
 
 ```sh
-node .claude/skills/exodos/scripts/exodos.mjs setup <folder>   # --downloads <folder> for another
+rebeep exodos setup <folder>   # --downloads <folder> for another
 ```
 
 ## The downloader: aria2
 
-`fetch` needs `aria2c`. When `where` finds none:
+`fetch` needs `aria2c`. When `status` finds none:
 
 1. Find how [aria2](https://aria2.github.io/) installs on their system, show the command, ask, then
    run it. A command that needs their password, they run (`! <command>`).
-2. Run `where` again. If it still finds none, set `REBEEP_ARIA2C` to the program's path.
+2. Run `status` again. If it still finds none, set `REBEEP_ARIA2C` to the program's absolute path.
 
 Verified on Windows 11: `winget install --id aria2.aria2 --exact --version 1.37.0`. Linux and
 macOS: not verified.
@@ -49,9 +49,10 @@ Only when they want eXo's front end. Work out the download with them:
    run here: it takes about an hour by its own estimates, asks about adult games, screen options
    and a desktop icon, and adds a ScummVM settings file to their user profile if they have none.
    Elsewhere, follow eXo's page (not verified).
-3. `setup <folder>`.
+3. `rebeep exodos setup <folder>`.
 
 ## A new eXoDOS release
 
 `setup` refuses a torrent file from eXo's site that isn't the pinned one. Check eXo's page, then
-update `TORRENT` (SHA-256 and size) in `scripts/exodos.mjs`.
+update `TORRENT` (SHA-256 and size) in
+[`tools/lib/exodos.mjs`](../../../../tools/lib/exodos.mjs).
