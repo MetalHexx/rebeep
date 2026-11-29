@@ -254,7 +254,7 @@ export function toMidi(sound) {
 
 // AdLib patch bank (SCI0 patch 3, decoded). Each instrument is 28 bytes and describes one two-operator
 // voice. Offsets follow the SCI Wiki's Adlib Patch Resource Format Specification. The spec does not say
-// how the values map to OPL2 register bits; reference/patches/README.md lists those assumptions.
+// how the values map to OPL2 register bits; the Space Quest I remake's ADL.DRV does (reference/patches/README.md).
 export const ADLIB = {
   record: 28,
   block: 48,
@@ -279,6 +279,66 @@ export function readAdlibPatch(buf) {
     i += ADLIB.record;
   }
   return recs;
+}
+
+// MT-32 bank (patch 1, decoded): three 20-character display messages, patch memory for programs 0-47
+// (8 bytes each: timbre group, timbre number, key shift, fine tune, bender range, assign mode, reverb,
+// unused), the count of the bank's own timbres (246 bytes each, starting with a 10-character name),
+// then, between the flags AB CD and DC BA, patch memory for programs 48-95. Checked on the Space Quest I
+// remake (SCI1).
+export const MT32 = { text: 20, patches: 107, patch: 8, block: 48, count: 491, timbre: 246, name: 10 };
+const MT32_GROUPS = ['preset A', 'preset B', 'bank', 'rhythm'];
+
+// The MT-32's built-in timbres, preset A 0-63 then preset B 0-63, after Roland's published preset
+// list. Not game data. Eight of them were checked against what Space Quest I's music plays on them
+// (Timpani in MIDI 36-52, Deep Snare in 55-58, Flute 2 high, Str Sect 2 in chords); the rest are not.
+export const MT32_PRESETS = [
+  'AcouPiano1', 'AcouPiano2', 'AcouPiano3', 'ElecPiano1', 'ElecPiano2', 'ElecPiano3', 'ElecPiano4', 'Honkytonk',
+  'Elec Org 1', 'Elec Org 2', 'Elec Org 3', 'Elec Org 4', 'Pipe Org 1', 'Pipe Org 2', 'Pipe Org 3', 'Accordion',
+  'Harpsi 1', 'Harpsi 2', 'Harpsi 3', 'Clavi 1', 'Clavi 2', 'Clavi 3', 'Celesta 1', 'Celesta 2',
+  'Syn Brass1', 'Syn Brass2', 'Syn Brass3', 'Syn Brass4', 'Syn Bass 1', 'Syn Bass 2', 'Syn Bass 3', 'Syn Bass 4',
+  'Fantasy', 'Harmo Pan', 'Chorale', 'Glasses', 'Soundtrack', 'Atmosphere', 'Warm Bell', 'Funny Vox',
+  'Echo Bell', 'Ice Rain', 'Oboe 2001', 'Echo Pan', 'DoctorSolo', 'Schooldaze', 'BellSinger', 'SquareWave',
+  'Str Sect 1', 'Str Sect 2', 'Str Sect 3', 'Pizzicato', 'Violin 1', 'Violin 2', 'Cello 1', 'Cello 2',
+  'Contrabass', 'Harp 1', 'Harp 2', 'Guitar 1', 'Guitar 2', 'Elec Gtr 1', 'Elec Gtr 2', 'Sitar',
+  'Acou Bass1', 'Acou Bass2', 'Elec Bass1', 'Elec Bass2', 'Slap Bass1', 'Slap Bass2', 'Fretless 1', 'Fretless 2',
+  'Flute 1', 'Flute 2', 'Piccolo 1', 'Piccolo 2', 'Recorder', 'Pan Pipes', 'Sax 1', 'Sax 2',
+  'Sax 3', 'Sax 4', 'Clarinet 1', 'Clarinet 2', 'Oboe', 'Engl Horn', 'Bassoon', 'Harmonica',
+  'Trumpet 1', 'Trumpet 2', 'Trombone 1', 'Trombone 2', 'Fr Horn 1', 'Fr Horn 2', 'Tuba', 'Brs Sect 1',
+  'Brs Sect 2', 'Vibe 1', 'Vibe 2', 'Syn Mallet', 'Windbell', 'Glock', 'Tube Bell', 'Xylophone',
+  'Marimba', 'Koto', 'Sho', 'Shakuhachi', 'Whistle 1', 'Whistle 2', 'BottleBlow', 'BreathPipe',
+  'Timpani', 'MelodicTom', 'Deep Snare', 'Elec Perc1', 'Elec Perc2', 'Taiko', 'Taiko Rim', 'Cymbal',
+  'Castanets', 'Triangle', 'Orche Hit', 'Telephone', 'Bird Tweet', 'OneNoteJam', 'WaterBells', 'JungleTune',
+];
+
+// Reads an MT-32 bank. Each program gets its timbre's group and number, and a name: the bank timbre's
+// own (group 2, `own: true`), or the built-in preset's from MT32_PRESETS (groups 0 and 1).
+export function readMt32Bank(buf) {
+  const M = MT32;
+  if (buf.length < M.count + 1) throw new Error(`${buf.length} bytes is too short for an MT-32 bank`);
+  const text = (at, len) => buf.toString('latin1', at, at + len).replace(/\0.*$/s, '');
+  const messages = [0, 1, 2].map((i) => text(i * M.text, M.text));
+  const count = buf[M.count];
+  if (count > 64) throw new Error(`timbre count ${count} is over the MT-32's 64`);
+  const timbresEnd = M.count + 1 + count * M.timbre;
+  if (timbresEnd > buf.length) throw new Error(`${count} timbres run past the end of the bank`);
+  const timbres = [];
+  for (let i = 0; i < count; i++) timbres.push(text(M.count + 1 + i * M.timbre, M.name).trimEnd());
+  const at = [];
+  for (let i = 0; i < M.block; i++) at.push(M.patches + i * M.patch);
+  const second = timbresEnd + 2;
+  if (buf.length >= second + M.block * M.patch && buf[timbresEnd] === 0xab && buf[timbresEnd + 1] === 0xcd) {
+    for (let i = 0; i < M.block; i++) at.push(second + i * M.patch);
+  }
+  const patches = at.map((p, program) => {
+    const group = buf[p];
+    const timbre = buf[p + 1];
+    let name = null;
+    if (group === 2) name = timbres[timbre] ?? null;
+    else if (group < 2 && timbre < 64) name = MT32_PRESETS[group * 64 + timbre];
+    return { program, group: MT32_GROUPS[group] ?? `group ${group}`, timbre, name, own: group === 2 };
+  });
+  return { messages, timbres, patches };
 }
 
 // Find a file in a folder by name, ignoring case. Returns the full path or null.

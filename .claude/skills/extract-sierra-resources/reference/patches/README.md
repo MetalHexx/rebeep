@@ -24,7 +24,7 @@ The output is CRLF text, as `.RBP` requires.
 
 - Each instrument is 28 bytes and describes one voice with two operators. Operator 1 is the modulator and operator 2 the carrier when the algorithm is FM.
 - A block holds 48 instruments. An `AB CD` separator may follow it, then a second block of 48.
-- Space Quest III has 96 instruments (two blocks). King's Quest IV has 48 (one block).
+- Space Quest III has 96 instruments (two blocks). King's Quest IV has 48 (one block). The Space Quest I remake (SCI1) has 96, laid out as Space Quest III's.
 - Bytes `0x0f` and `0x19` are unused.
 
 ## Mapping to `.RBP`
@@ -41,11 +41,10 @@ The output is CRLF text, as `.RBP` requires.
 
 Every file has `OCTAVE=4`, the game's own pitch.
 
-## Assumptions, not confirmed
+## Confirmed, skipped, not checked
 
-- **Levels are raw OPL values.** Amplitude is read as attenuation and sustain as the register nibble. In FM records the carrier is louder than the modulator: mean amplitude 2.9 against 13.6 in Space Quest III, and 1.3 against 18.2 in King's Quest IV. The spec gives no bit mapping.
-- **KSL is raw register bits.** If the game stores a dB index instead, the KSL column is wrong.
-- **Algorithm 1 is FM**, with operator 1 modulating operator 2. The spec says the field's sense is switched.
+- **Read in the Space Quest I remake's `ADL.DRV` (SCI1), as data.** Each operator's 13 bytes are the AdLib SDK's operator parameters, in the order of the offsets table, written straight to the registers: amplitude as the total level (attenuation, `40h`), sustain as the register nibble (`80h`), KSL as the register's two bits (`40h`). A non-zero algorithm byte clears the connection bit (`C0h`), so 1 is FM with operator 1 modulating operator 2. No SCI0 driver has been checked; Space Quest III's and King's Quest IV's levels look the same (carrier louder than modulator in FM records: mean amplitude 2.9 against 13.6, and 1.3 against 18.2).
+- **At play time** the driver rescales the carrier's level, and the modulator's when the algorithm byte is 0, by a volume made from the channel volume, the note's velocity and a master volume. It is OPL2 only: it writes no second register bank, so a pan has no effect.
 - **Skipped:** all-zero instruments, algorithm values above 1, and feedback above 7. King's Quest IV slots 1, 3 and 4 have high bits set in the feedback byte, so they are not written.
 - **Not checked:** whether any file sounds right. The script checks the format rules and that the mapping loses nothing. No ReBeep parser has read the output yet.
 

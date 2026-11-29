@@ -1,7 +1,7 @@
 // Convert an AdLib patch bank (SCI0 patch 3, decoded) to ReBeep .RBP text files, one per instrument.
 // Each file is parsed back against the format rules and inverted to the SCI bytes, so the mapping is
-// checked to lose nothing. That round trip does not show that the SCI fields mean what the mapping
-// assumes; reference/patches/README.md lists those assumptions.
+// checked to lose nothing. What the SCI fields mean was read in one game's driver;
+// reference/patches/README.md says which, and what is still unchecked.
 // Usage: node to-rbp.mjs <decoded patch .bin> <out folder> <name prefix, 1-4 characters>
 import fs from 'node:fs';
 import path from 'node:path';
