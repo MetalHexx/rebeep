@@ -35,6 +35,12 @@
       "deploy": "REBEEP"
     },
     {
+      "name": "RBPLAYER.COM",
+      "source": "player/rbplayer.asm",
+      "format": "bin",
+      "deploy": "REBEEP"
+    },
+    {
       "name": "RBSTUDIO.EXE",
       "source": "studio",
       "format": "exe",

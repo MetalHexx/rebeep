@@ -74,7 +74,8 @@ D:\JEMM\                     Jemm 5.87, JLOAD, QPIEMU
 D:\GAMES\<NAME>\             your games
 D:\REBEEP\                   REBEEP.COM, RBTEST.COM, RBSTUDIO.EXE, SPLASH.ANS, MENU.ANS,
                              FACTORY\ (patches, game profiles) and AUTOLOAD.FLG, the latest
-                             build, and REBEEPD.COM, the dev-only trace build
+                             build, REBEEPD.COM, the dev-only trace build, and RBPLAYER.COM,
+                             the dev-only player of .RBW write lists
 D:\REBEEP\PATCHES\LAB\       the lab's patch set (and KQ4\, SQ1\, FROG\): banks, never shipped
 D:\REBEEP\PROFILES\LAB\<FOLDER>\   the lab's game profiles still being worked out: never shipped
 ```
