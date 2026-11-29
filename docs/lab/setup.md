@@ -43,7 +43,8 @@ rebeep vm snapshot mirror-freedos      # quit 86Box first
 ## 3. Full path: MS-DOS 6.22 and your own game
 
 You supply three MS-DOS 6.22 floppy images (1.44 MB each) and a game zip. They are copied into
-`~/.rebeep/media`, never run on your host and never committed.
+`~/.rebeep/media`, never run on your host and never committed. No game zip yet? `rebeep exodos --help`
+shows how to fetch one title from eXoDOS.
 
 ```sh
 rebeep media add msdos622 path/to/msdos-floppies
@@ -153,6 +154,7 @@ The repo ships skills for AI coding assistants, such as Claude Code, which picks
 | [`drive-dos-app`](../../.claude/skills/drive-dos-app/SKILL.md) | Drives a DOS program in a real DOSBox-X window, or a lab VM in 86Box, with typed keys and screenshots, for flows the headless checks cannot reach |
 | [`update-site`](../../.claude/skills/update-site/SKILL.md) | Changes the product page with a live three-width preview, and retakes the ReBeep Studio screenshots |
 | [`game-profile`](../../.claude/skills/game-profile/SKILL.md) | Makes or changes a game profile with you: logs the game, finds the events that tell its parts apart, checks that each rule fires, shapes the patches by ear |
+| [`exodos`](../../.claude/skills/exodos/SKILL.md) | Gets a game to test with: sets up eXoDOS with you, fetches one title, adds it to the lab and checks ReBeep hears it |
 
 For this page, its [environment](../../.claude/skills/rebeep-dev/references/environment.md) and
 [VMs](../../.claude/skills/rebeep-dev/references/vms.md) references cover setup, media and first

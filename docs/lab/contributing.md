@@ -76,7 +76,9 @@ A profile in `src/factory/profiles/<NAME>/` comes with ReBeep: merged means ship
 list its files in `src/targets.json` and add its folder to `release/INSTALL.BAT`, as for `GPC`;
 `rebeep test run --suite tools` names anything left out, and `--suite interpreter` loads each profile
 as `/G:` does. The `game-profile` skill, below, makes one with you, and its
-[ship it](../../.claude/skills/game-profile/references/ship.md) page has every step.
+[ship it](../../.claude/skills/game-profile/references/ship.md) page has every step. Need the game?
+`rebeep exodos` sets up [eXoDOS](https://www.retro-exo.com/exodos.html) folders and fetches one
+title at a time into the lab, and the `exodos` skill walks you through it.
 
 ## Commits
 
@@ -133,5 +135,6 @@ The repo ships skills for AI coding assistants, such as Claude Code, which picks
 | [`drive-dos-app`](../../.claude/skills/drive-dos-app/SKILL.md) | Drives a DOS program in a real DOSBox-X window, or a lab VM in 86Box, with typed keys and screenshots, for flows the headless checks cannot reach |
 | [`update-site`](../../.claude/skills/update-site/SKILL.md) | Changes the product page with a live three-width preview, and retakes the ReBeep Studio screenshots |
 | [`game-profile`](../../.claude/skills/game-profile/SKILL.md) | Makes or changes a game profile with you: logs the game, finds the events that tell its parts apart, checks that each rule fires, shapes the patches by ear |
+| [`exodos`](../../.claude/skills/exodos/SKILL.md) | Gets a game to test with: sets up eXoDOS with you, fetches one title, adds it to the lab and checks ReBeep hears it |
 
 Ask the agent to run `update-docs` before you commit; it applies the doc rules above to your change.

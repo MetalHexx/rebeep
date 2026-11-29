@@ -12,7 +12,7 @@ each field means: rebeep-dev's [trace.md](../../rebeep-dev/references/trace.md).
    the log then shows none of it. Tell the user to expect clicks. Once the profile has rules, add
    `/G:LAB\<SHORT>`: the log then shows what fired too. Then whatever sets the game to the PC speaker
    ([plan.md](plan.md#the-game-in-the-lab)), the game's program, `D:\REBEEP\REBEEPD /D`, and the
-   offer to play again.
+   offer to play again. To compare versions or runs from one boot: [a bench with a menu](menu-bench.md).
 3. Start the VM and wait for it to close, as bench.md says.
 
 ## What to ask the user to play

@@ -6,9 +6,9 @@
 
 | Path | Role |
 |---|---|
-| `rebeep.mjs` · `commands/<noun>.mjs` | Entry point · one file per noun (`env tool media vm disk build test release version repo site`) |
+| `rebeep.mjs` · `commands/<noun>.mjs` | Entry point · one file per noun (`env tool media exodos vm disk build test release version repo site`) |
 | `lib/cli` · `paths` · `log` · `fsx` | Spec, parsing, help, envelope · home and repo layout · output · atomic writes and swaps (use `fsx` for anything that replaces user files) |
-| `lib/manifest` · `download` · `zip` | Pinned tools (`resolveTool`), verified downloads, safe zip read/extract, `writeZip`. `tar.xz` tools unpack in `commands/tool` |
+| `lib/manifest` · `download` · `zip` · `exodos` | Pinned tools (`resolveTool`), verified downloads, safe zip read/extract, `writeZip`. `tar.xz` tools unpack in `commands/tool` · one game from eXoDOS: the torrent pin, aria2c, the notes file |
 | `lib/fat` | FAT images: FAT16 disks `buildImage`, FAT12 floppies `buildFloppy`, and `readImage`, `checkImage` for both |
 | `lib/release` · `lib/version` | Package tree, `CHANGES.TXT`, text checks · SemVer, changelog entries and rules, `checkVersions`, the bump's edit |
 | `lib/profiles` · `vmcfg` · `proc` | VM profiles, 86Box cfg rendering, launch and running-VM detection |
@@ -28,9 +28,9 @@
   a verb's own options go **after the verb**.
 - `--json` prints exactly one `{ ok, data, error }` on stdout. Exit codes: `0` ok, `1` failure,
   `2` bad usage.
-- Verbs that can destroy user state (`env reset`, `env clean`, `media remove`, `vm create
-  --force`, `vm snapshot`, `vm reset`, `version bump`) are `destructive`: `--preview` changes nothing, and
-  replacing anything needs `--yes` or a confirm. `env clean` deletes only the layout it owns.
+- Verbs that can destroy user state (`env reset`, `env clean`, `media remove`, `exodos add`, `vm
+  create --force`, `vm snapshot`, `vm reset`, `version bump`) are `destructive`: `--preview` changes
+  nothing, and replacing anything needs `--yes` or a confirm. `env clean` deletes only the layout it owns.
 - Node ≥ 22 built-ins only. **No npm dependencies**, ever. Paths via `path.join`; no shell.
 - **Adding a command:** add the verb's spec to its noun file and a test that checks its help and
   behaviour; update the skill's `cli.md` if the activity is new.
@@ -44,8 +44,8 @@
 - 86Box holds its disk images open; check the VM isn't running (`lib/proc`) before writing one.
 - Windows Node can't spawn a `.cmd` without a shell. Tests fake tools with `process.execPath` and
   the `*_PREFIX_ARGS` overrides. Never call `test run --suite tools` from a test.
-- **Overrides:** `REBEEP_HOME`, `REBEEP_MANIFEST`, `REBEEP_REPO_ROOT`, `REBEEP_NASM`, `REBEEP_WATCOM`, `REBEEP_DOSBOX`, `REBEEP_86BOX`
-  (absolute paths; each with a `*_PREFIX_ARGS` JSON array), `REBEEP_FREEDOS_BUILDER`, `REBEEP_GITHUB_API` (the release lookup's base URL).
+- **Overrides:** `REBEEP_HOME`, `REBEEP_MANIFEST`, `REBEEP_REPO_ROOT`, `REBEEP_NASM`, `REBEEP_WATCOM`, `REBEEP_DOSBOX`, `REBEEP_86BOX`, `REBEEP_ARIA2C`
+  (absolute paths; each with a `*_PREFIX_ARGS` JSON array), `REBEEP_FREEDOS_BUILDER`, `REBEEP_GITHUB_API` (the release lookup's base URL), `REBEEP_EXODOS_NOTES`.
 
 ## Run / test
 

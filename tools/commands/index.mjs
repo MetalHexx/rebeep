@@ -1,6 +1,7 @@
 import env from './env.mjs';
 import tool from './tool.mjs';
 import media from './media.mjs';
+import exodos from './exodos.mjs';
 import vm from './vm.mjs';
 import disk from './disk.mjs';
 import build from './build.mjs';
@@ -11,4 +12,4 @@ import version from './version.mjs';
 import site from './site.mjs';
 
 /** Every noun, in the order help lists them. */
-export default [env, tool, media, vm, disk, build, test, release, version, repo, site];
+export default [env, tool, media, exodos, vm, disk, build, test, release, version, repo, site];

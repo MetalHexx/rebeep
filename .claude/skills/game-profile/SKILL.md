@@ -16,7 +16,7 @@ the PC's timer and speaker. Then write what you learned back here ([grow this sk
 **Read first:** [writing a game profile](../../../docs/guide/profiles.md). It owns the format, how
 rules and effects match, and the limits. This skill links to it and never restates it. The lab is
 [rebeep-dev](../rebeep-dev/SKILL.md)'s: VMs, deploys, [benches](../rebeep-dev/references/bench.md),
-[REBEEPD](../rebeep-dev/references/trace.md) and [the lab's profiles](../rebeep-dev/references/profiles.md).
+[REBEEPD](../rebeep-dev/references/trace.md), [the lab's profiles](../rebeep-dev/references/profiles.md). No copy of the game: [exodos](../exodos/SKILL.md).
 
 ## Talking with the user
 
@@ -72,7 +72,7 @@ Node built-ins and the repo's zip reader, run from the repo root. Add `--rbg <NA
 ## Always
 
 - Never run a game's files on the host. Read them as data only ([code.md](references/code.md)).
-- Every hand test is a bench: the user presses Enter, plays, and closes the VM. Never a command.
+- Every hand test is a bench: the user presses Enter, plays, and closes the VM. Never a command. To compare runs: [a menu bench](references/menu-bench.md).
 - The load line carries every option under test. `/R:0` keeps speaker clicks out of an ear test,
   but also keeps the sound ReBeep can't play as a note out of a log ([listen.md](references/listen.md)).
 - Fetch a VM's logs before any deploy, which rewrites its D:. Logs and benches stay out of the repo.
@@ -87,7 +87,7 @@ Each game teaches something. Before you finish, put it where the next agent will
 
 | Learned | Goes in |
 |---|---|
-| How this game drives the speaker, its signatures, what fooled us | Its case study, and a row in [case-studies.md](references/case-studies.md) |
+| How this game drives the speaker, its signatures, what fooled us | Its case study, listed in the index ([case-studies.md](references/case-studies.md) says how) |
 | A technique that holds for any game | The stage's reference: a line, a table row |
 | A pitfall that bit | The stage's reference, under Pitfalls |
 | A check a script could have made | An option on a script here, or a new script and a row above |
