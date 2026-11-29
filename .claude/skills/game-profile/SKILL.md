@@ -72,7 +72,7 @@ Node built-ins and the repo's zip reader, run from the repo root. Add `--rbg <NA
 ## Always
 
 - Never run a game's files on the host. Read them as data only ([code.md](references/code.md)).
-- Every hand test is a bench: the user presses Enter, plays, and closes the VM. Never a command.
+- Every hand test is a bench: the user presses Enter, plays, and closes the VM. Never a command. To compare runs: [a menu bench](references/menu-bench.md).
 - The load line carries every option under test. `/R:0` keeps speaker clicks out of an ear test,
   but also keeps the sound ReBeep can't play as a note out of a log ([listen.md](references/listen.md)).
 - Fetch a VM's logs before any deploy, which rewrites its D:. Logs and benches stay out of the repo.
