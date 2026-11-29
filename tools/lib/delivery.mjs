@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CliError } from './cli.mjs';
 import { buildImage, to83, toCrlf } from './fat.mjs';
+import { readMouseDriver } from './freedos.mjs';
 import { RECORD_FILE, resolveTool } from './manifest.mjs';
 import { checkEntryName, readZipFile, stripCommonRoot } from './zip.mjs';
 
@@ -11,6 +12,8 @@ const DIR_ENTRY_BYTES = 32;
 /** `BOOT.BAT` loads a deployed target only when this file sits next to it. */
 const AUTOLOAD_FLAG = 'AUTOLOAD.FLG';
 const AUTOLOAD_BYTES = Buffer.from('autoload\r\n');
+/** Where the mouse driver lands; `BOOT.BAT` loads it from there. */
+const MOUSE_FILE = 'ENV/CTMOUSE.EXE';
 /** Where the lab's patch set lands: banks in the studio's default patches folder. */
 const PATCHES_DIR = 'REBEEP/PATCHES';
 const LAB_BANK = `${PATCHES_DIR}/LAB`;
@@ -156,6 +159,17 @@ function jemmFiles(ctx, warnings) {
     });
 }
 
+function mouseFiles(ctx, warnings) {
+  try {
+    const bytes = readMouseDriver(ctx);
+    return [{ path: MOUSE_FILE, bytes, size: bytes.length }];
+  } catch (err) {
+    if (!(err instanceof CliError)) throw err;
+    warnings.push(`the mouse driver is left out: ${err.message}${err.hint ? ` (${err.hint})` : ''}`);
+    return [];
+  }
+}
+
 /**
  * Reads one game zip into `GAMES/<game>/...` entries, in memory (nothing is extracted). Paths that
  * differ only by case are kept once; names that are not 8.3 are skipped. Every file is read once
@@ -299,8 +313,8 @@ function buildFiles(ctx, warnings) {
 }
 
 /**
- * Composes the D: delivery disk from the repo's DOS boot files, the fetched JEMM tool, the
- * imported games, the latest build and the lab's patch set and game profiles. Returns `{ files, dirs, warnings, skipped }`; `files` and
+ * Composes the D: delivery disk from the repo's DOS boot files, the fetched JEMM tool and mouse
+ * driver, the imported games, the latest build and the lab's patch set and game profiles. Returns `{ files, dirs, warnings, skipped }`; `files` and
  * `dirs` go straight to `buildImage`. Names that are not 8.3 are left out, listed in `skipped` and
  * reported in `warnings`. Pass the disk's profile section as `d` (`{ geometry, clusterSize }`) so
  * that games which would not fit are skipped, in name order, instead of failing the whole disk.
@@ -311,6 +325,7 @@ export function composeDelivery(ctx, { d } = {}) {
   const base = [
     ...envFiles(ctx.repo),
     ...jemmFiles(ctx, warnings),
+    ...mouseFiles(ctx, warnings),
     ...buildFiles(ctx, warnings),
     ...labPatchFiles(ctx.repo),
     ...labProfileFiles(ctx.repo),

@@ -28,6 +28,7 @@ Commands are `rebeep exodos <command>`.
   setup program run on the VM, or a CD the VM doesn't have.
 - A start script in the zip may use DOSBox-only commands such as `CONFIG` or `MOUNT`: read it, and
   start the game's own program with the settings file it would have written.
-- The lab VMs have no mouse: a point-and-click game has to be played from the keyboard.
+- The lab VMs have a mouse: the user clicks in the VM window to give it to the game, and `Ctrl+End`
+  or a middle click takes it back. A game may need the mouse chosen in its own setup.
 - A game that arrives with disc images is likely a CD edition: look for the floppy one.
 - A title in `local.md` but gone from disk: `fetch` gets it again.

@@ -14,7 +14,7 @@ and at each release: the splash and the checks show the version.
 
 1. `node tools/rebeep.mjs vm run mirror-msdos`. The studio is `D:\REBEEP\RBSTUDIO.EXE` after a deploy.
 2. Drive it with `drive-dos-app`'s `scripts/vm-keys.ps1` (see [86box.md](../../drive-dos-app/references/86box.md)):
-   `D:`, `CD \REBEEP`, `RBSTUDIO`.
+   `D:`, `CD \REBEEP`, `\ENV\CTMOUSE /U` (or the studio draws a mouse pointer), `RBSTUDIO`.
 3. Shoot each screen with **Tools > Take raw screenshot**: the card's own 720x400 pixels, in the VM's `screenshots\`
    folder. The normal screenshot (Ctrl+F11) is scaled and blended: never use it. The raw one has no key, so click
    the menu (86Box's window: Tools, then the item).
