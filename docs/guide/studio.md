@@ -26,7 +26,7 @@ Click a picture to see it full size.
 <tr>
 <td align="center"><a href="../images/studio/checks.png"><img src="../images/studio/checks.png" width="240" alt="The checks: the sound chip, the mouse, the program folder, the settings file, the patches and the log file, each with a tick or an exclamation mark."></a><br><b>Checks</b></td>
 <td align="center"><a href="../images/studio/splash.png"><img src="../images/studio/splash.png" width="240" alt="The splash: the ReBeep! logo over a smiling green frog, with the credits and press any key."></a><br><b>Splash</b></td>
-<td align="center"><a href="../images/studio/menu.png"><img src="../images/studio/menu.png" width="240" alt="The main menu: Patch Editor selected; Game Profiles and Settings marked coming soon."></a><br><b>Main menu</b></td>
+<td align="center"><a href="../images/studio/menu.png"><img src="../images/studio/menu.png" width="240" alt="The main menu: Patch Editor selected, then Game Profiles, Settings marked coming soon, and Exit."></a><br><b>Main menu</b></td>
 </tr>
 <tr>
 <td align="center"><a href="../images/studio/patch-list.png"><img src="../images/studio/patch-list.png" width="240" alt="The patch list: every bank's patches under its own heading, each with its octave and a mark for a four-operator variant, and the bank switcher on the top border."></a><br><b>Patch list</b></td>
