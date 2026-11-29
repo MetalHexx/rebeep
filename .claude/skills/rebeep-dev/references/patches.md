@@ -4,10 +4,17 @@ Patches made while testing the studio in a VM, kept so every VM has them. They l
 [`../patches/`](../patches/) as `NAME.RBP` files, and every deploy (`build run --deploy`,
 `disk deploy`, a `vm` probe) puts them on D: as the bank `LAB`: `D:\REBEEP\PATCHES\LAB\`. The studio
 lists them under `LAB`, and `REBEEP /P:LAB\NAME` plays one. Each folder in `../patches/` is a bank of
-its own name: `KQ4/` and `SQ1/` (instruments taken from those games' sound banks) land in
-`D:\REBEEP\PATCHES\KQ4\` and `SQ1\`, played as `/P:KQ4\TKQ4-000`. `FROG/` (candidates for the splash jingle: CHIRP, FMBEEP, PCBEEP, RIBBIT-1 to RIBBIT-4) lands in `D:\REBEEP\PATCHES\FROG\`, played as `/P:FROG\RIBBIT-1`. `SHOTS/` holds the rolls the studio
+its own name: `FROG/` (candidates for the splash jingle: CHIRP, FMBEEP, PCBEEP, RIBBIT-1 to RIBBIT-4) lands in `D:\REBEEP\PATCHES\FROG\`, played as `/P:FROG\RIBBIT-1`. `SHOTS/` holds the rolls the studio
 screenshots and `synth.gif` were made from ([update-site](../../update-site/references/studio-shots.md)). They are a
 dev aid and never ship: `release create` does not read this folder.
+
+**Banks made from games stay out of the repo.** Instruments taken from a game's sound bank (the
+[extraction skill](../../extract-sierra-resources/reference/patches/README.md)'s `.RBP` output) are
+game data, so they live in the home folder, in `~/.rebeep/media/patches/<BANK>/`. Every deploy puts
+each folder there on D: as a bank of its own name, the same way: `KQ4/` and `SQ1/` land in
+`D:\REBEEP\PATCHES\KQ4\` and `SQ1\`, played as `/P:KQ4\TKQ4-000`. A folder named `LAB`, or one
+`../patches/` already has, is skipped with a warning. `env clean --all` deletes them with the rest
+of your media.
 
 **Collect new ones.** A patch saved in the studio goes to `D:\REBEEP\PATCHES\USER\`, and the next
 deploy wipes D:. So, before any deploy:

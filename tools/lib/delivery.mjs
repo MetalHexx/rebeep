@@ -127,6 +127,29 @@ function labPatchFiles(repo) {
 }
 
 /**
+ * Patch banks made from the user's own games (`paths.mediaPatches`, such as the extraction skill's `.RBP`
+ * output), kept in the home folder because they are game data: each folder in it is a bank of its own name,
+ * CRLF, like the lab set's folders (`SQ1/` goes to `REBEEP/PATCHES/SQ1/`). Files at its top are ignored. A
+ * folder named `LAB`, or one the lab set already has, is skipped with a warning, so two sources never share a
+ * bank. A dev aid only: `release create` never reads it. No folder, no files and no warning.
+ */
+function mediaPatchFiles(paths, repo, warnings) {
+  if (!paths?.mediaPatches || !fs.existsSync(paths.mediaPatches)) return [];
+  const taken = new Set(['LAB']);
+  if (repo.labPatches && fs.existsSync(repo.labPatches)) {
+    for (const name of subfolderNames(repo.labPatches)) taken.add(name.toUpperCase());
+  }
+  return subfolderNames(paths.mediaPatches).flatMap((name) => {
+    const bank = name.toUpperCase();
+    if (taken.has(bank)) {
+      warnings.push(`media patch bank ${name} skipped: the lab's patch set already has a bank ${bank}`);
+      return [];
+    }
+    return labFolderFiles(path.join(paths.mediaPatches, name), `${PATCHES_DIR}/${bank}`, /\.rbp$/i);
+  });
+}
+
+/**
  * The lab's game profiles (`repo.labProfiles`, the rebeep-dev skill's `profiles/`), CRLF: each folder in it
  * whose name is a valid 8.3 base name is a profile, and its `.RBG` and `.RBP` files go to
  * `REBEEP/PROFILES/LAB/<FOLDER>/`, which ReBeep loads as `/G:LAB\<FOLDER>`. Files at the top of `profiles/`,
@@ -314,7 +337,8 @@ function buildFiles(ctx, warnings) {
 
 /**
  * Composes the D: delivery disk from the repo's DOS boot files, the fetched JEMM tool and mouse
- * driver, the imported games, the latest build and the lab's patch set and game profiles. Returns `{ files, dirs, warnings, skipped }`; `files` and
+ * driver, the imported games, the latest build, the lab's patch set and game profiles, and the patch banks
+ * in the home folder's media. Returns `{ files, dirs, warnings, skipped }`; `files` and
  * `dirs` go straight to `buildImage`. Names that are not 8.3 are left out, listed in `skipped` and
  * reported in `warnings`. Pass the disk's profile section as `d` (`{ geometry, clusterSize }`) so
  * that games which would not fit are skipped, in name order, instead of failing the whole disk.
@@ -328,6 +352,7 @@ export function composeDelivery(ctx, { d } = {}) {
     ...mouseFiles(ctx, warnings),
     ...buildFiles(ctx, warnings),
     ...labPatchFiles(ctx.repo),
+    ...mediaPatchFiles(ctx.paths, ctx.repo, warnings),
     ...labProfileFiles(ctx.repo),
   ];
   const kept = [];

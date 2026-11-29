@@ -16,7 +16,7 @@ Override the home with `REBEEP_HOME=<path>` or `--home <path>`.
 ├─ tools/<name>/<version>/   86Box, ROMs, Jemm, FreeDOS, NASM, DOSBox-X
 ├─ cache/                    verified downloads
 ├─ 86box/86box_global.cfg    an isolated 86Box global config
-├─ media/                    your MS-DOS floppies and games
+├─ media/                    your MS-DOS floppies and games; patches/<BANK>/, banks made from them
 ├─ vms/<vm>/                 86box.cfg, c.img, d.img, nvr/, floppy/
 └─ baselines/<vm>/           c.img, nvr/, meta.json
 ```
@@ -74,8 +74,10 @@ D:\JEMM\                     Jemm 5.87, JLOAD, QPIEMU
 D:\GAMES\<NAME>\             your games
 D:\REBEEP\                   REBEEP.COM, RBTEST.COM, RBSTUDIO.EXE, SPLASH.ANS, MENU.ANS,
                              FACTORY\ (patches, game profiles) and AUTOLOAD.FLG, the latest
-                             build, and REBEEPD.COM, the dev-only trace build
-D:\REBEEP\PATCHES\LAB\       the lab's patch set (and KQ4\, SQ1\, FROG\): banks, never shipped
+                             build, REBEEPD.COM, the dev-only trace build, and RBPLAYER.COM,
+                             the dev-only player of .RBW write lists
+D:\REBEEP\PATCHES\LAB\       the lab's patch set (and FROG\): banks, never shipped
+D:\REBEEP\PATCHES\<BANK>\    banks made from your games, from ~/.rebeep/media/patches/
 D:\REBEEP\PROFILES\LAB\<FOLDER>\   the lab's game profiles still being worked out: never shipped
 ```
 

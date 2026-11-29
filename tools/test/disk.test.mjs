@@ -273,6 +273,34 @@ describe('disk deploy', () => {
     assert.equal(checkImage(fs.readFileSync(s.paths.vm('mirror-msdos').dImg)).ok, true);
   });
 
+  test('puts the media patch banks on D: beside the lab set, CRLF; a bank the lab set has, or LAB, is skipped', () => {
+    const labPatches = path.join(s.tmp, 'lab-patches');
+    const ctx = { ...context(), repo: { ...context().repo, labPatches } };
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+
+    assert.ok(!composeDelivery(ctx).files.some((f) => f.path.startsWith('REBEEP/PATCHES')), 'no folder, no bank');
+
+    writeFile(path.join(labPatches, 'FROG', 'CHIRP.RBP'), '[PATCH]\nFORMAT=1\n');
+    writeFile(path.join(s.paths.mediaPatches, 'sq1', 'TSQ1-000.RBP'), '[PATCH]\nFORMAT=1\n');
+    writeFile(path.join(s.paths.mediaPatches, 'sq1', 'NOTES.txt'), 'not a patch');
+    writeFile(path.join(s.paths.mediaPatches, 'STRAY.RBP'), 'a file at the top is not a bank');
+    writeFile(path.join(s.paths.mediaPatches, 'frog', 'RIBBIT.RBP'), 'x');
+    writeFile(path.join(s.paths.mediaPatches, 'LAB', 'PAD.RBP'), 'x');
+    const delivery = composeDelivery(ctx);
+    assert.ok(delivery.warnings.some((w) => /bank frog skipped/.test(w)), 'a bank the lab set has is skipped with a warning');
+    assert.ok(delivery.warnings.some((w) => /bank LAB skipped/.test(w)), 'so is LAB');
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('REBEEP/PATCHES/SQ1/TSQ1-000.RBP').toString(), '[PATCH]\r\nFORMAT=1\r\n');
+    assert.deepEqual(
+      listed(image).filter((n) => n.startsWith('REBEEP/PATCHES/')).sort(),
+      ['REBEEP/PATCHES/FROG', 'REBEEP/PATCHES/FROG/CHIRP.RBP', 'REBEEP/PATCHES/SQ1', 'REBEEP/PATCHES/SQ1/TSQ1-000.RBP'],
+      'each media folder is a bank of its own name, with only its .RBP files; the lab set keeps its own',
+    );
+    assert.equal(checkImage(fs.readFileSync(s.paths.vm('mirror-msdos').dImg)).ok, true);
+  });
+
   test('puts the lab game profiles on D: as REBEEP/PROFILES/LAB/<NAME>, CRLF, only their .RBG and .RBP files', () => {
     const labProfiles = path.join(s.tmp, 'lab-profiles');
     const ctx = { ...context(), repo: { ...context().repo, labProfiles } };
