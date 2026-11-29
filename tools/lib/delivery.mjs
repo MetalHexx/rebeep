@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CliError } from './cli.mjs';
 import { buildImage, to83, toCrlf } from './fat.mjs';
+import { readMouseDriver } from './freedos.mjs';
 import { RECORD_FILE, resolveTool } from './manifest.mjs';
 import { checkEntryName, readZipFile, stripCommonRoot } from './zip.mjs';
 
@@ -11,6 +12,13 @@ const DIR_ENTRY_BYTES = 32;
 /** `BOOT.BAT` loads a deployed target only when this file sits next to it. */
 const AUTOLOAD_FLAG = 'AUTOLOAD.FLG';
 const AUTOLOAD_BYTES = Buffer.from('autoload\r\n');
+/** Where the mouse driver lands; `BOOT.BAT` loads it from there. */
+const MOUSE_FILE = 'ENV/CTMOUSE.EXE';
+/** Where the lab's patch set lands: banks in the studio's default patches folder. */
+const PATCHES_DIR = 'REBEEP/PATCHES';
+const LAB_BANK = `${PATCHES_DIR}/LAB`;
+/** Where the lab's game profiles land: a folder of their own, one subfolder per profile, loaded as `/G:LAB\NAME`. */
+const LAB_PROFILES = 'REBEEP/PROFILES/LAB';
 
 const fileNames = (dir) =>
   fs
@@ -18,6 +26,23 @@ const fileNames = (dir) =>
     .filter((e) => e.isFile())
     .map((e) => e.name)
     .sort();
+
+const subfolderNames = (dir) =>
+  fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((e) => e.isDirectory())
+    .map((e) => e.name)
+    .sort();
+
+/** The files of `dir` whose names match `pattern`, as CRLF D: files under `dest`, names upper case. */
+function labFolderFiles(dir, dest, pattern) {
+  return fileNames(dir)
+    .filter((name) => pattern.test(name))
+    .map((name) => {
+      const bytes = toCrlf(fs.readFileSync(path.join(dir, name)));
+      return { path: `${dest}/${name.toUpperCase()}`, bytes, size: bytes.length };
+    });
+}
 
 /** The first segment that is not a valid 8.3 name, as a message; `null` when the path is fine. */
 function nameProblem(relPath) {
@@ -85,6 +110,38 @@ function envFiles(repo) {
   return files;
 }
 
+/**
+ * The lab's patch set (`repo.labPatches`, the rebeep-dev skill's `patches/`), as banks the studio lists on
+ * every VM, CRLF: every `.RBP` at its top goes to `REBEEP/PATCHES/LAB/`, and each folder in it is a bank of
+ * its own name (`KQ4/` goes to `REBEEP/PATCHES/KQ4/`). A dev aid only: `release create` never reads it. No
+ * folder, no files and no warning.
+ */
+function labPatchFiles(repo) {
+  if (!repo.labPatches || !fs.existsSync(repo.labPatches)) return [];
+  return [
+    ...labFolderFiles(repo.labPatches, LAB_BANK, /\.rbp$/i),
+    ...subfolderNames(repo.labPatches).flatMap((name) =>
+      labFolderFiles(path.join(repo.labPatches, name), `${PATCHES_DIR}/${name.toUpperCase()}`, /\.rbp$/i),
+    ),
+  ];
+}
+
+/**
+ * The lab's game profiles (`repo.labProfiles`, the rebeep-dev skill's `profiles/`), CRLF: each folder in it
+ * whose name is a valid 8.3 base name is a profile, and its `.RBG` and `.RBP` files go to
+ * `REBEEP/PROFILES/LAB/<FOLDER>/`, which ReBeep loads as `/G:LAB\<FOLDER>`. Files at the top of `profiles/`,
+ * other files and badly named folders are skipped; names that are not 8.3 are skipped with a warning by
+ * `composeDelivery`. A dev aid only: `release create` never reads it. No folder, no files and no warning.
+ */
+function labProfileFiles(repo) {
+  if (!repo.labProfiles || !fs.existsSync(repo.labProfiles)) return [];
+  return subfolderNames(repo.labProfiles)
+    .filter((name) => !name.includes('.'))
+    .flatMap((name) =>
+      labFolderFiles(path.join(repo.labProfiles, name), `${LAB_PROFILES}/${name.toUpperCase()}`, /\.(rbg|rbp)$/i),
+    );
+}
+
 function jemmFiles(ctx, warnings) {
   let dir;
   try {
@@ -100,6 +157,17 @@ function jemmFiles(ctx, warnings) {
       const file = path.join(dir, name);
       return { path: `JEMM/${name}`, read: () => fs.readFileSync(file), size: fs.statSync(file).size };
     });
+}
+
+function mouseFiles(ctx, warnings) {
+  try {
+    const bytes = readMouseDriver(ctx);
+    return [{ path: MOUSE_FILE, bytes, size: bytes.length }];
+  } catch (err) {
+    if (!(err instanceof CliError)) throw err;
+    warnings.push(`the mouse driver is left out: ${err.message}${err.hint ? ` (${err.hint})` : ''}`);
+    return [];
+  }
 }
 
 /**
@@ -229,12 +297,24 @@ function buildFiles(ctx, warnings) {
       }
     }
   }
+  // Data files from targets.json; the folders they sit in are created with them.
+  for (const data of Array.isArray(manifest.files) ? manifest.files : []) {
+    const where = `${data.deploy}/${data.name}`;
+    const source = path.join(ctx.repo.build, 'files', ...String(data.deploy).split('/'), String(data.name));
+    if (/[\\/]/.test(String(data.name)) || where.includes('\\') || nameProblem(where)) {
+      warnings.push(`data file ${where} skipped: not a valid 8.3 path`);
+    } else if (!fs.existsSync(source)) {
+      warnings.push(`data file ${where} is listed in build.json but missing from build/files/`);
+    } else {
+      files.push({ path: where, read: () => fs.readFileSync(source), size: fs.statSync(source).size });
+    }
+  }
   return files;
 }
 
 /**
- * Composes the D: delivery disk from the repo's DOS boot files, the fetched JEMM tool, the
- * imported games and the latest build. Returns `{ files, dirs, warnings, skipped }`; `files` and
+ * Composes the D: delivery disk from the repo's DOS boot files, the fetched JEMM tool and mouse
+ * driver, the imported games, the latest build and the lab's patch set and game profiles. Returns `{ files, dirs, warnings, skipped }`; `files` and
  * `dirs` go straight to `buildImage`. Names that are not 8.3 are left out, listed in `skipped` and
  * reported in `warnings`. Pass the disk's profile section as `d` (`{ geometry, clusterSize }`) so
  * that games which would not fit are skipped, in name order, instead of failing the whole disk.
@@ -242,7 +322,14 @@ function buildFiles(ctx, warnings) {
 export function composeDelivery(ctx, { d } = {}) {
   const warnings = [];
   const skipped = [];
-  const base = [...envFiles(ctx.repo), ...jemmFiles(ctx, warnings), ...buildFiles(ctx, warnings)];
+  const base = [
+    ...envFiles(ctx.repo),
+    ...jemmFiles(ctx, warnings),
+    ...mouseFiles(ctx, warnings),
+    ...buildFiles(ctx, warnings),
+    ...labPatchFiles(ctx.repo),
+    ...labProfileFiles(ctx.repo),
+  ];
   const kept = [];
   for (const file of base) {
     const problem = nameProblem(file.path);

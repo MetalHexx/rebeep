@@ -45,8 +45,8 @@ describe('geometryParams', () => {
 describe('the real profile templates', () => {
   const names = listProfiles(repo);
 
-  test('all three profiles are found and load', () => {
-    assert.deepEqual(names, ['mirror-freedos', 'mirror-msdos', 'slow-386sx']);
+  test('all profiles are found and load', () => {
+    assert.deepEqual(names, ['ega-msdos', 'hercules-msdos', 'mirror-freedos', 'mirror-msdos', 'slow-386sx']);
     for (const name of names) assert.equal(loadProfile(repo, name).name, name);
   });
 
@@ -65,6 +65,15 @@ describe('the real profile templates', () => {
       assert.match(cfg, /^hdd_02_fn = d\.img$/m);
       assert.doesNotMatch(cfg, /fdd_01_fn/);
       assert.doesNotMatch(cfg, /\{\{|\}\}/);
+    });
+
+    test(`${name}: opens in a resizable window`, () => {
+      assert.match(renderVmCfg(profile, template, {}), /^vid_resize = 1\r?$/m);
+    });
+
+    test(`${name}: has a mouse, PS/2 or, on the AT board with no port for one, serial`, () => {
+      const type = profile.name === 'slow-386sx' ? 'msserial' : 'ps2';
+      assert.match(renderVmCfg(profile, template, {}), new RegExp(`^mouse_type = ${type}\\r?$`, 'm'));
     });
 
     test(`${name}: normal mode with a floppy keeps C: and D: and attaches the floppy as A:`, () => {

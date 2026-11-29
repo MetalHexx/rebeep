@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { deployDisk } from '../commands/disk.mjs';
 import { composeDelivery } from '../lib/delivery.mjs';
-import { checkImage, readImage } from '../lib/fat.mjs';
+import { buildImage, checkImage, readImage } from '../lib/fat.mjs';
 import { repoLayout } from '../lib/paths.mjs';
 import { hashTree } from '../lib/zip.mjs';
 import { seedEnv, writeFile } from './vmenv.mjs';
@@ -32,6 +32,53 @@ const listed = (image) => image.list().map((e) => e.path.toUpperCase());
 function context(buildDir = path.join(s.tmp, 'build')) {
   return { paths: s.paths, repo: { ...repoLayout(), build: buildDir }, env: s.env };
 }
+
+/** A small stand-in for the fetched `FD14LITE.img`, holding one BASE package. */
+function seedLiveImage(pkg, entries) {
+  const { image } = buildImage({
+    geometry: { cylinders: 20, heads: 16, sectorsPerTrack: 63 },
+    clusterSize: 2048,
+    files: [{ path: `PACKAGES/BASE/${pkg}`, bytes: makeZip(entries) }],
+  });
+  writeFile(path.join(s.paths.tool('freedos', '1.4'), 'FD14LITE.img'), image);
+}
+
+describe('the mouse driver', () => {
+  const mouseWarnings = (delivery) => delivery.warnings.filter((w) => /mouse driver/.test(w));
+
+  test('comes from the FreeDOS image to ENV\\CTMOUSE.EXE, and BOOT.BAT loads it before ReBeep', () => {
+    seedLiveImage('CTMOUSE.ZIP', [{ name: 'BIN/CTMOUSE.EXE', data: 'MZ ctmouse' }]);
+    const ctx = context();
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+    assert.deepEqual(mouseWarnings(composeDelivery(ctx)), []);
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('ENV/CTMOUSE.EXE').toString(), 'MZ ctmouse');
+    const boot = image.readFile('ENV/BOOT.BAT').toString('latin1');
+    const load = boot.indexOf('LH D:\\ENV\\CTMOUSE.EXE');
+    assert.ok(load > 0, 'BOOT.BAT loads the driver');
+    assert.ok(load < boot.indexOf('IF NOT "%RBDEV%"=="1"'), 'on either menu entry');
+    assert.ok(load < boot.indexOf('LH D:\\REBEEP\\REBEEP.COM'), 'so ReBeep can still be unloaded');
+  });
+
+  test('is left out with a warning that says why, and the deploy still works', () => {
+    const left = (pattern) => {
+      const delivery = composeDelivery(context());
+      const [warning, ...more] = mouseWarnings(delivery);
+      assert.match(warning, pattern);
+      assert.deepEqual(more, []);
+      assert.ok(!delivery.files.some((f) => f.path === 'ENV/CTMOUSE.EXE'));
+    };
+    left(/FD14LITE\.img was not found.*rebeep tool fetch freedos --force/);
+    seedLiveImage('MEM.ZIP', [{ name: 'BIN/MEM.EXE', data: 'mem' }]);
+    left(/cannot read PACKAGES\/BASE\/CTMOUSE\.ZIP/);
+    seedLiveImage('CTMOUSE.ZIP', [{ name: 'BIN/OTHER.EXE', data: 'x' }]);
+    left(/has no BIN\/CTMOUSE\.EXE/);
+    fs.rmSync(path.join(s.paths.tool('freedos', '1.4'), '.rebeep-tool.json'));
+    left(/freedos 1\.4 is not fetched \(rebeep tool fetch freedos\)/);
+  });
+});
 
 describe('disk deploy', () => {
   test('builds a D: with the env files, JEMM and the game, and the image checks out', () => {
@@ -152,6 +199,113 @@ describe('disk deploy', () => {
     const report = deployDisk(ctx, 'mirror-msdos');
     assert.ok(report.warnings.some((w) => /GONE\.COM.*missing/.test(w)));
     assert.ok(!readD().exists('REBEEP/AUTOLOAD.FLG'));
+  });
+
+  test('puts the data files from build.json on D: at <deploy>/<NAME>, creating the folders', () => {
+    const ctx = context();
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+    writeFile(path.join(ctx.repo.build, 'files', 'REBEEP', 'SPLASH.ANS'), 'art');
+    writeFile(path.join(ctx.repo.build, 'files', 'REBEEP', 'FACTORY', 'PATCHES', 'ORGAN.RBP'), 'patch');
+    writeFile(path.join(ctx.repo.build, 'files', 'REBEEP', 'FACTORY', 'PATCHES', 'STRAY.RBP'), 'not listed');
+    writeFile(
+      path.join(ctx.repo.build, 'build.json'),
+      JSON.stringify({
+        builtAt: '',
+        nasm: '3.02',
+        targets: [],
+        files: [
+          { name: 'SPLASH.ANS', deploy: 'REBEEP', size: 3, sha256: 'x' },
+          { name: 'ORGAN.RBP', deploy: 'REBEEP/FACTORY/PATCHES', size: 5, sha256: 'x' },
+          { name: 'GONE.RBP', deploy: 'REBEEP/FACTORY/PATCHES', size: 1, sha256: 'x' },
+          { name: 'long name.rbp', deploy: 'REBEEP', size: 1, sha256: 'x' },
+          { name: 'ESC.RBP', deploy: '../ESCAPE', size: 1, sha256: 'x' },
+        ],
+      }),
+    );
+    const delivery = composeDelivery(ctx);
+    assert.ok(delivery.warnings.some((w) => /GONE\.RBP.*missing/.test(w)));
+    assert.ok(delivery.warnings.some((w) => /long name\.rbp.*8\.3/.test(w)));
+    assert.ok(delivery.warnings.some((w) => /ESC\.RBP.*8\.3/.test(w)));
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('REBEEP/SPLASH.ANS').toString(), 'art');
+    assert.equal(image.readFile('REBEEP/FACTORY/PATCHES/ORGAN.RBP').toString(), 'patch');
+    assert.ok(image.list().some((e) => e.path.toUpperCase() === 'REBEEP/FACTORY/PATCHES' && e.isDir));
+    assert.ok(!image.exists('REBEEP/FACTORY/PATCHES/STRAY.RBP'), 'only files listed in build.json are delivered');
+    assert.ok(!image.exists('REBEEP/FACTORY/PATCHES/GONE.RBP'));
+    assert.equal(checkImage(fs.readFileSync(s.paths.vm('mirror-msdos').dImg)).ok, true);
+  });
+
+  test('puts the lab patch set on D: as REBEEP/PATCHES/LAB, CRLF, and only its .RBP files; each folder is a bank', () => {
+    const labPatches = path.join(s.tmp, 'lab-patches');
+    const ctx = { ...context(), repo: { ...context().repo, labPatches } };
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+
+    assert.ok(!composeDelivery(ctx).files.some((f) => f.path.startsWith('REBEEP/PATCHES')), 'no folder, no bank');
+
+    writeFile(path.join(labPatches, 'Glassy.rbp'), '[PATCH]\nFORMAT=1\n');
+    writeFile(path.join(labPatches, 'PAD.RBP'), '[PATCH]\r\nFORMAT=1\r\n');
+    writeFile(path.join(labPatches, 'README.md'), 'not a patch');
+    writeFile(path.join(labPatches, 'TOOLONGNAME.RBP'), 'x');
+    writeFile(path.join(labPatches, 'kq4', 'TKQ4-000.RBP'), '[PATCH]\nFORMAT=1\n');
+    writeFile(path.join(labPatches, 'kq4', 'INDEX.txt'), 'not a patch');
+    writeFile(path.join(labPatches, 'TOOLONGBANK', 'A.RBP'), 'x');
+    const delivery = composeDelivery(ctx);
+    assert.ok(delivery.warnings.some((w) => /TOOLONGNAME\.RBP/.test(w)), 'a name that is not 8.3 is skipped with a warning');
+    assert.ok(delivery.warnings.some((w) => /TOOLONGBANK/.test(w)), 'so is a bank folder whose name is not 8.3');
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('REBEEP/PATCHES/LAB/GLASSY.RBP').toString(), '[PATCH]\r\nFORMAT=1\r\n');
+    assert.equal(image.readFile('REBEEP/PATCHES/LAB/PAD.RBP').toString(), '[PATCH]\r\nFORMAT=1\r\n');
+    assert.deepEqual(
+      listed(image).filter((n) => n.startsWith('REBEEP/PATCHES/LAB/')),
+      ['REBEEP/PATCHES/LAB/GLASSY.RBP', 'REBEEP/PATCHES/LAB/PAD.RBP'],
+      'only the .RBP files with 8.3 names',
+    );
+    assert.equal(image.readFile('REBEEP/PATCHES/KQ4/TKQ4-000.RBP').toString(), '[PATCH]\r\nFORMAT=1\r\n');
+    assert.deepEqual(
+      listed(image).filter((n) => n.startsWith('REBEEP/PATCHES/') && !n.startsWith('REBEEP/PATCHES/LAB')),
+      ['REBEEP/PATCHES/KQ4', 'REBEEP/PATCHES/KQ4/TKQ4-000.RBP'],
+      'a folder is a bank of its own name, upper case, with only its .RBP files',
+    );
+    assert.equal(checkImage(fs.readFileSync(s.paths.vm('mirror-msdos').dImg)).ok, true);
+  });
+
+  test('puts the lab game profiles on D: as REBEEP/PROFILES/LAB/<NAME>, CRLF, only their .RBG and .RBP files', () => {
+    const labProfiles = path.join(s.tmp, 'lab-profiles');
+    const ctx = { ...context(), repo: { ...context().repo, labProfiles } };
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+
+    assert.ok(!composeDelivery(ctx).files.some((f) => f.path.startsWith('REBEEP/PROFILES')), 'no folder, no profiles');
+
+    writeFile(path.join(labProfiles, 'gpc', 'gpc.rbg'), '[GAME]\nNAME=GPC\n');
+    writeFile(path.join(labProfiles, 'gpc', 'INTRO.RBP'), '[PATCH]\nFORMAT=1\n');
+    writeFile(path.join(labProfiles, 'gpc', 'README.md'), 'not a profile file');
+    writeFile(path.join(labProfiles, 'gpc', 'TOOLONGNAME.RBP'), 'x');
+    writeFile(path.join(labProfiles, 'X.RBG'), 'x');
+    writeFile(path.join(labProfiles, 'TOOLONGNAME', 'A.RBG'), 'x');
+    const delivery = composeDelivery(ctx);
+    assert.ok(delivery.warnings.some((w) => /TOOLONGNAME\.RBP/.test(w)), 'a file name that is not 8.3 is skipped with a warning');
+    assert.ok(delivery.warnings.some((w) => /PROFILES\/LAB\/TOOLONGNAME/.test(w)), 'so is a profile folder whose name is not 8.3');
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('REBEEP/PROFILES/LAB/GPC/GPC.RBG').toString(), '[GAME]\r\nNAME=GPC\r\n');
+    assert.equal(image.readFile('REBEEP/PROFILES/LAB/GPC/INTRO.RBP').toString(), '[PATCH]\r\nFORMAT=1\r\n');
+    assert.deepEqual(
+      listed(image).filter((n) => n.startsWith('REBEEP/PROFILES')).sort(),
+      [
+        'REBEEP/PROFILES',
+        'REBEEP/PROFILES/LAB',
+        'REBEEP/PROFILES/LAB/GPC',
+        'REBEEP/PROFILES/LAB/GPC/GPC.RBG',
+        'REBEEP/PROFILES/LAB/GPC/INTRO.RBP',
+      ],
+      'only the profile folder with its .RBG and .RBP files',
+    );
+    assert.equal(checkImage(fs.readFileSync(s.paths.vm('mirror-msdos').dImg)).ok, true);
   });
 
   test('without JEMM fetched the disk is still built, with a warning', () => {

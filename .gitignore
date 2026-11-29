@@ -21,6 +21,9 @@ node_modules/
 *.dmg
 *.AppImage
 
+# The exodos skill's note of one user's eXoDOS folder and fetched games
+.claude/skills/exodos/references/local.md
+
 # OS and editor noise
 .DS_Store
 Thumbs.db

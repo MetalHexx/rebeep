@@ -50,7 +50,7 @@
         <div class="hero__copy">
           <p class="eyebrow eyebrow--hero"><span class="pip" aria-hidden="true"></span>A DOS TSR for PC-speaker games</p>
           <h1 class="hero__title" id="hero-title">Hear your <span class="nowrap">beeper-only</span> DOS games through a <span class="glow-text">real sound card.</span></h1>
-          <p class="hero__lede">Plenty of 1980s DOS games can only beep: one square wave, through a tiny speaker inside the case. ReBeep catches those beeps and plays them on your Sound Blaster's FM chip instead.</p>
+          <p class="hero__lede">Plenty of 1980s DOS games can only beep: one square wave, through a tiny speaker inside the case. ReBeep catches those beeps and plays them on your Sound Blaster's FM chip instead. With a game profile, the music, the menus and the effects each get a voice of their own.</p>
 
           <div class="hero__actions">
             <a class="btn btn--primary" href="https://github.com/MetalHexx/rebeep/releases/latest">
@@ -83,12 +83,83 @@
       </div>
     </section>
 
+    <!-- ============ FEATURES ============ -->
+    <section class="section section--features" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <header class="sechead sechead--split" data-reveal>
+          <div>
+            <p class="eyebrow"><span class="eyebrow__n">01</span>Highlights</p>
+            <h2 class="sechead__title" id="features-title">Your Sound Blaster, finally in the game</h2>
+          </div>
+          <p class="sechead__lede">Load it before the game, and the beeps play on the card's FM chip instead of the tiny speaker inside the case.</p>
+        </header>
+
+        <div class="cards">
+          <article class="card" data-reveal data-glow>
+            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <g fill="#50d010"><rect x="1" y="9" width="2" height="6"/><rect x="4" y="5" width="2" height="10"/><rect x="7" y="2" width="2" height="13"/><rect x="10" y="6" width="2" height="9"/><rect x="13" y="10" width="2" height="5"/></g>
+              <g fill="#f0f0d0"><rect x="1" y="8" width="2" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="7" y="1" width="2" height="1"/><rect x="10" y="5" width="2" height="1"/><rect x="13" y="9" width="2" height="1"/></g>
+            </svg>
+            <h3 class="card__title">Five voices, and your own</h3>
+            <p class="card__text">A faithful square wave close to the original, four FM patches, or one you shape in ReBeep Studio.</p>
+            <ul class="tags" aria-label="Voices">
+              <li>Square</li><li>Organ</li><li>Flute</li><li>Brass</li><li>Bell</li><li>Yours</li>
+            </ul>
+          </article>
+
+          <article class="card" data-reveal data-glow>
+            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="0" y="2" width="1" height="12" fill="#b0b090"/>
+              <rect x="1" y="3" width="14" height="8" fill="#109030"/>
+              <rect x="3" y="5" width="5" height="4" fill="#101010"/>
+              <rect x="4" y="6" width="3" height="2" fill="#50d010"/>
+              <rect x="10" y="5" width="3" height="2" fill="#101010"/>
+              <g fill="#f0d0b0"><rect x="3" y="11" width="1" height="2"/><rect x="5" y="11" width="1" height="2"/><rect x="7" y="11" width="1" height="2"/><rect x="9" y="11" width="1" height="2"/><rect x="11" y="11" width="1" height="2"/><rect x="13" y="11" width="1" height="2"/></g>
+            </svg>
+            <h3 class="card__title">Plays on the card you have</h3>
+            <p class="card__text">OPL2 or OPL3 FM on a Sound Blaster or most clones, on a real PC or in 86Box.</p>
+            <ul class="tags" aria-label="Works with">
+              <li>OPL2</li><li>OPL3</li><li>388h</li>
+            </ul>
+          </article>
+
+          <article class="card" data-reveal data-glow>
+            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="0" y="3" width="7" height="9" fill="#f0d0b0"/><rect x="0" y="11" width="7" height="2" fill="#b0b090"/>
+              <rect x="9" y="3" width="7" height="9" fill="#50d010"/><rect x="9" y="11" width="7" height="2" fill="#109030"/>
+              <g fill="#101010"><rect x="2" y="5" width="2" height="1"/><rect x="2" y="6" width="1" height="3"/><rect x="2" y="9" width="2" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="2" y="7" width="2" height="1"/></g>
+              <g fill="#101010"><rect x="11" y="5" width="1" height="5"/><rect x="14" y="5" width="1" height="5"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/></g>
+            </svg>
+            <h3 class="card__title">Change it while you play</h3>
+            <p class="card__text"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> swaps the sound card and the speaker. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> switches between the faithful voice and your patch.</p>
+          </article>
+
+          <article class="card" data-reveal data-glow>
+            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
+              <rect x="1" y="1" width="14" height="14" fill="#b0b090"/>
+              <rect x="1" y="1" width="1" height="1" fill="#101010"/>
+              <rect x="4" y="1" width="8" height="5" fill="#3a3a36"/>
+              <rect x="9" y="2" width="2" height="3" fill="#b0b090"/>
+              <rect x="3" y="8" width="10" height="6" fill="#f0f0d0"/>
+              <rect x="4" y="10" width="6" height="1" fill="#50d010"/>
+              <rect x="4" y="12" width="4" height="1" fill="#b0b090"/>
+            </svg>
+            <h3 class="card__title">Small and tidy</h3>
+            <p class="card__text">One <code>.COM</code> file that loads high and unloads cleanly. The game is never patched.</p>
+            <ul class="tags" aria-label="Facts">
+              <li>One file</li><li>Loads high</li><li>Unloads clean</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ HOW IT WORKS ============ -->
     <section class="section section--how" id="how" aria-labelledby="how-title">
       <div class="wrap">
         <header class="sechead sechead--split" data-reveal>
           <div>
-            <p class="eyebrow"><span class="eyebrow__n">01</span>How it works</p>
+            <p class="eyebrow"><span class="eyebrow__n">02</span>How it works</p>
             <h2 class="sechead__title" id="how-title">From one square wave to a whole FM voice</h2>
           </div>
           <p class="sechead__lede">ReBeep sits between the game and the hardware. The game is never patched: it beeps as it always did, and the note comes out of the FM chip.</p>
@@ -246,111 +317,286 @@
       </div>
     </section>
 
-    <!-- ============ VIDEO ============ -->
+    <!-- ============ STUDIO TV ============ -->
     <section class="section section--video" id="demo" aria-labelledby="demo-title">
       <div class="wrap">
         <header class="sechead sechead--center" data-reveal>
-          <p class="eyebrow"><span class="eyebrow__n">02</span>Hear it</p>
-          <h2 class="sechead__title" id="demo-title">Hear the difference</h2>
-          <p class="sechead__lede">The same moment of the same game, through the PC speaker and then the Sound Blaster.</p>
+          <p class="eyebrow"><span class="eyebrow__n">03</span>See it</p>
+          <h2 class="sechead__title" id="demo-title">Meet ReBeep Studio</h2>
+          <p class="sechead__lede">Shape your own FM voices in a full-screen DOS editor that comes with ReBeep. Play the keyboard while you edit, press F12 for a random sound or F11 to mutate it, then hear it in your games. Open a game's profile to give any of its sounds a new voice.</p>
         </header>
 
-        <div class="monitor" data-reveal>
+        <div class="monitor tv" data-reveal>
           <div class="monitor__bezel">
-            <div class="monitor__screen video" data-video-id="" data-video-title="ReBeep demo: the PC speaker, then the Sound Blaster">
-              <div class="soon">
-                <div class="soon__scan" aria-hidden="true"></div>
-                <span class="soon__osd soon__osd--tl" aria-hidden="true">CH 01</span>
-                <span class="soon__osd soon__osd--tr" aria-hidden="true"><span class="soon__rec"></span>REC</span>
-                <p class="soon__tag">Demo disk</p>
-                <p class="soon__title">Coming soon<span class="cursor" aria-hidden="true"></span></p>
-                <div class="soon__ab" aria-hidden="true">
-                  <span class="soon__chip soon__chip--a">PC speaker</span>
-                  <svg class="soon__arrow" viewBox="0 0 40 12"><path d="M0 6h34M28 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-                  <span class="soon__chip soon__chip--b">Sound Blaster FM</span>
+            <div class="monitor__screen tv__screen" role="region" aria-roledescription="carousel" aria-label="ReBeep Studio on screen">
+              <div class="tv__picture">
+                <div class="tv__channels" id="tv-channels" aria-live="off">
+                  <figure class="tv__ch" role="group" aria-roledescription="slide" aria-label="1 of 4: the splash">
+                    <img class="tv__img" src="img/studio/splash.webp" width="960" height="720" loading="lazy" decoding="async" alt="ReBeep Studio's splash screen: the ReBeep! logo in grey and green block letters over a smiling green frog, with the credits and press any key.">
+                  </figure>
+                  <figure class="tv__ch tv__ch--synth" role="group" aria-roledescription="slide" aria-label="2 of 4: the patch editor" hidden>
+                    <div class="tv__sprite" data-frames="5">
+                      <img class="tv__img" src="img/studio/synth.webp" width="960" height="3640" loading="lazy" decoding="async" alt="ReBeep Studio's synth screen, editing a four-operator voice. Each press of F12 rolls a new random sound: the connection, the waveforms, the bars and the envelope drawing all change.">
+                    </div>
+                  </figure>
+                  <figure class="tv__ch" role="group" aria-roledescription="slide" aria-label="3 of 4: a game's profile" hidden>
+                    <img class="tv__img" src="img/studio/profile.webp" width="960" height="720" loading="lazy" decoding="async" alt="ReBeep Studio's Profile screen for Grand Prix Circuit: the folder FACTORY, the name GPC and its title, then its six sounds, each with when it plays, Engine selected, and the line that loads it, REBEEP /G:GPC.">
+                  </figure>
+                  <div class="tv__ch video" role="group" aria-roledescription="slide" aria-label="4 of 4: the demo video" data-hold="3500" data-video-id="" data-video-title="ReBeep demo: the PC speaker, then the Sound Blaster" hidden>
+                    <div class="soon">
+                      <p class="soon__tag">Demo video</p>
+                      <p class="soon__title">Coming soon<span class="cursor" aria-hidden="true"></span></p>
+                      <div class="soon__ab" aria-hidden="true">
+                        <span class="soon__chip soon__chip--a">PC speaker</span>
+                        <svg class="soon__arrow" viewBox="0 0 40 12"><path d="M0 6h34M28 1l6 5-6 5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+                        <span class="soon__chip soon__chip--b">Sound Blaster FM</span>
+                      </div>
+                      <p class="soon__note">A one-minute before and after is being cut now.</p>
+                    </div>
+                  </div>
                 </div>
-                <p class="soon__note">A one-minute before and after is being cut now.</p>
               </div>
+              <div class="tv__glass" aria-hidden="true"></div>
+              <div class="tv__beam" aria-hidden="true"></div>
+              <div class="tv__dot" aria-hidden="true"></div>
+              <p class="tv__osd tv__osd--tl" aria-hidden="true">CH <span class="tv__num">01</span></p>
+              <p class="tv__osd tv__osd--tr" aria-hidden="true"><span class="tv__rec"></span>Rec</p>
             </div>
-            <div class="monitor__chin" aria-hidden="true">
-              <span class="monitor__badge">ReBeep</span>
-              <span class="monitor__vents"></span>
-              <span class="monitor__led"></span>
+            <div class="monitor__chin">
+              <span class="monitor__badge" aria-hidden="true">ReBeep</span>
+              <div class="tv__controls" hidden>
+                <button class="tv__btn" type="button" data-tv="prev" aria-controls="tv-channels" aria-label="Previous channel">
+                  <svg viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M1 3h8v1H1zM2 4h6v1H2zM3 5h4v1H3zM4 6h2v1H4z"/></svg>
+                </button>
+                <button class="tv__btn" type="button" data-tv="next" aria-controls="tv-channels" aria-label="Next channel">
+                  <svg viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M4 3h2v1H4zM3 4h4v1H3zM2 5h6v1H2zM1 6h8v1H1z"/></svg>
+                </button>
+                <button class="tv__btn tv__btn--pause" type="button" data-tv="pause" aria-controls="tv-channels" aria-pressed="false" aria-label="Pause the channels">
+                  <svg viewBox="0 0 10 10" aria-hidden="true" shape-rendering="crispEdges"><path class="i-pause" fill="currentColor" d="M2 2h2v6H2zM6 2h2v6H6z"/><path class="i-play" fill="currentColor" d="M3 1h1v8H3zM4 2h1v6H4zM5 3h1v4H5zM6 4h1v2H6z"/></svg>
+                </button>
+              </div>
+              <span class="monitor__vents" aria-hidden="true"></span>
+              <span class="monitor__led" aria-hidden="true"></span>
             </div>
           </div>
           <div class="monitor__stand" aria-hidden="true"><span class="monitor__neck"></span><span class="monitor__base"></span></div>
         </div>
+
+        <div class="tv__foot" data-reveal>
+          <a class="link-arrow" href="https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md">Tour ReBeep Studio <span aria-hidden="true">→</span></a>
+        </div>
       </div>
     </section>
 
-    <!-- ============ FEATURES ============ -->
-    <section class="section section--features" id="features" aria-labelledby="features-title">
+    <!-- ============ GAME PROFILES ============ -->
+    <section class="section section--profiles" id="profiles" aria-labelledby="profiles-title">
       <div class="wrap">
         <header class="sechead sechead--split" data-reveal>
           <div>
-            <p class="eyebrow"><span class="eyebrow__n">03</span>Highlights</p>
-            <h2 class="sechead__title" id="features-title">Your Sound Blaster, finally in the game</h2>
+            <p class="eyebrow"><span class="eyebrow__n">04</span>Game profiles</p>
+            <h2 class="sechead__title" id="profiles-title">One game, many voices</h2>
           </div>
-          <p class="sechead__lede">Load it before the game, and the beeps play on the card's FM chip instead of the tiny speaker inside the case.</p>
+          <p class="sechead__lede">Game profiles can tell ReBeep which part of the game is playing, and give each part a unique FM voice of its own.</p>
         </header>
 
-        <div class="cards">
-          <article class="card" data-reveal data-glow>
-            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-              <g fill="#50d010"><rect x="1" y="9" width="2" height="6"/><rect x="4" y="5" width="2" height="10"/><rect x="7" y="2" width="2" height="13"/><rect x="10" y="6" width="2" height="9"/><rect x="13" y="10" width="2" height="5"/></g>
-              <g fill="#f0f0d0"><rect x="1" y="8" width="2" height="1"/><rect x="4" y="4" width="2" height="1"/><rect x="7" y="1" width="2" height="1"/><rect x="10" y="5" width="2" height="1"/><rect x="13" y="9" width="2" height="1"/></g>
-            </svg>
-            <h3 class="card__title">Five voices</h3>
-            <p class="card__text">A faithful square wave close to the original, or one of four FM patches.</p>
-            <ul class="tags" aria-label="Voices">
-              <li>Square</li><li>Organ</li><li>Flute</li><li>Brass</li><li>Bell</li>
-            </ul>
-          </article>
+        <figure class="score" data-reveal>
+          <div class="flow__stage score__stage">
+          <svg class="score__svg score__svg--h" viewBox="0 0 1200 414" role="img" aria-labelledby="sh-title sh-desc">
+            <title id="sh-title">An example: Grand Prix Circuit's game profile</title>
+            <desc id="sh-desc">A score of one session of Grand Prix Circuit, from left to right: the intro, the menus, the race start, the race and the trophy screen. On the PC speaker the game is one square wave the whole way. With its game profile, ReBeep plays the intro music, the menu music and the engine each in a voice of its own, and the start lights and the tire squeals in voices of their own beside the engine. The intro music comes back for the trophy.</desc>
+            <defs>
+              <filter id="sh-glow" filterUnits="userSpaceOnUse" x="-30" y="-24" width="1088" height="88"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="sh-hglow" x="-800%" y="-5%" width="1700%" height="110%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <linearGradient id="sh-trail" x1="0" x2="1"><stop offset="0" stop-color="#50d010" stop-opacity="0"/><stop offset="1" stop-color="#50d010" stop-opacity="0.16"/></linearGradient>
+              <pattern id="sh-sq" width="28" height="40" patternUnits="userSpaceOnUse"><path d="M0 30H7V10H21V30H28" fill="none" stroke="#f0d0b0" stroke-width="2"/></pattern>
+              <pattern id="sh-intro" width="56" height="40" patternUnits="userSpaceOnUse"><path d="M0 16.7 L2 12.1 L4 10.9 L6 12.9 L8 15.1 L10 15.2 L12 13.9 L14 13.8 L16 16.2 L18 19.3 L20 20.2 L22 18 L24 15 L26 14.4 L28 16.7 L30 19.7 L32 20.9 L34 20.5 L36 21.3 L38 24.8 L40 29.8 L42 32.8 L44 32.1 L46 28.9 L48 26.4 L50 25.7 L52 25 L54 21.9 L56 16.7" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+              <pattern id="sh-menu" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 L2 11.7 L4 8.1 L6 8.8 L8 10.1 L10 10.2 L12 11.2 L14 15.3 L16 20.3 L18 22.2 L20 20 L22 17.8 L24 19.7 L26 24.7 L28 28.8 L30 29.8 L32 29.9 L34 31.2 L36 31.9 L38 28.3 L40 20" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+              <pattern id="sh-engine" width="24" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 L1 18.6 L2 18.2 L3 18.1 L4 17 L5 15.3 L6 14.5 L7 14.8 L8 14.3 L9 11.8 L10 10 L11 12.7 L12 20 L13 27.3 L14 30 L15 28.2 L16 25.7 L17 25.2 L18 25.5 L19 24.7 L20 23 L21 21.9 L22 21.8 L23 21.4 L24 20" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+              <pattern id="sh-lights" width="16" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 L1 15.8 L2 12.2 L3 9.8 L4 9 L5 9.8 L6 12.2 L7 15.8 L8 20 L9 24.2 L10 27.8 L11 30.2 L12 31 L13 30.2 L14 27.8 L15 24.2 L16 20" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+              <pattern id="sh-green" width="8" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 L1 12.2 L2 9 L3 12.2 L4 20 L5 27.8 L6 31 L7 27.8 L8 20" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+              <pattern id="sh-squeal" width="20" height="40" patternUnits="userSpaceOnUse"><path d="M0 20 L1 10.7 L2 17.3 L3 8.1 L4 21.8 L5 28.8 L6 14.5 L7 17.6 L8 32 L9 32 L10 20 L11 8 L12 8 L13 22.4 L14 25.5 L15 11.2 L16 18.2 L17 31.9 L18 22.7 L19 29.3 L20 20" fill="none" stroke="#70d030" stroke-width="2" stroke-linejoin="round"/></pattern>
+            </defs>
+            <g class="score__ex"><rect class="score__chip" x="0.5" y="0.5" width="232" height="22" rx="4"/><text class="score__chip-t" x="116.5" y="16" text-anchor="middle">Profile: Grand Prix Circuit</text></g>
+            <g transform="translate(0 36)">
+            <g class="score__ruler" transform="translate(168 0)">
+              <path class="score__rule" d="M0 32H1028"/>
+              <path class="score__sep" d="M185 28V376M370.1 28V376M544.8 28V376M873.8 28V376"/>
+              <text class="score__part" x="92.5" y="17" text-anchor="middle">INTRO</text>
+              <text class="score__part" x="277.6" y="17" text-anchor="middle">MENUS</text>
+              <text class="score__part" x="457.5" y="17" text-anchor="middle">START</text>
+              <text class="score__part" x="709.3" y="17" text-anchor="middle">RACE</text>
+              <text class="score__part" x="950.9" y="17" text-anchor="middle">TROPHY</text>
+              <g class="score__on score__on--p1"><text class="score__part score__part--lit" x="92.5" y="17" text-anchor="middle">INTRO</text><rect class="score__pbar" x="2" y="30.5" width="181" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p2"><text class="score__part score__part--lit" x="277.6" y="17" text-anchor="middle">MENUS</text><rect class="score__pbar" x="187" y="30.5" width="181.1" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p3"><text class="score__part score__part--lit" x="457.5" y="17" text-anchor="middle">START</text><rect class="score__pbar" x="372.1" y="30.5" width="170.7" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p4"><text class="score__part score__part--lit" x="709.3" y="17" text-anchor="middle">RACE</text><rect class="score__pbar" x="546.8" y="30.5" width="325" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p5"><text class="score__part score__part--lit" x="950.9" y="17" text-anchor="middle">TROPHY</text><rect class="score__pbar" x="875.8" y="30.5" width="150.2" height="3" rx="1.5"/></g>
+            </g>
+              <rect class="score__spk" x="2" y="64" width="8" height="8"/><text class="score__name score__name--spk" x="18" y="73">PC speaker</text>
+            <g transform="translate(168 48)"><rect class="score__clip score__clip--spk" width="1028" height="40" rx="6"/><rect class="score__sqwave" x="4" width="1020" height="40" fill="url(#sh-sq)"/></g>
+            <text class="score__via" x="2" y="111">WITH THE GPC PROFILE</text>
+            <path class="score__divider" d="M172 106H1196"/>
+              <circle class="score__led" cx="6" cy="144" r="4"/><text class="score__name" x="18" y="149">Intro music</text><g class="score__on score__on--intro"><circle class="score__led score__led--lit" cx="6" cy="144" r="4"/><text class="score__name score__name--lit" x="18" y="149">Intro music</text></g>
+            <g transform="translate(168 124)">
+              <g class="score__dim"><rect class="score__clip" x="1" width="183" height="40" rx="6"/><rect x="5" width="175" height="40" fill="url(#sh-intro)"/><rect class="score__clip" x="874.8" width="152.2" height="40" rx="6"/><rect x="878.8" width="144.2" height="40" fill="url(#sh-intro)"/></g>
+              <g class="score__on score__on--intro" filter="url(#sh-glow)"><rect class="score__band" x="1" width="183" height="40" rx="6"/><rect x="5" width="175" height="40" fill="url(#sh-intro)"/><rect class="score__band" x="874.8" width="152.2" height="40" rx="6"/><rect x="878.8" width="144.2" height="40" fill="url(#sh-intro)"/></g>
+            </g>
+              <circle class="score__led" cx="6" cy="196" r="4"/><text class="score__name" x="18" y="201">Menu music</text><g class="score__on score__on--menu"><circle class="score__led score__led--lit" cx="6" cy="196" r="4"/><text class="score__name score__name--lit" x="18" y="201">Menu music</text></g>
+            <g transform="translate(168 176)">
+              <g class="score__dim"><rect class="score__clip" x="186" width="183.1" height="40" rx="6"/><rect x="190" width="175.1" height="40" fill="url(#sh-menu)"/></g>
+              <g class="score__on score__on--menu" filter="url(#sh-glow)"><rect class="score__band" x="186" width="183.1" height="40" rx="6"/><rect x="190" width="175.1" height="40" fill="url(#sh-menu)"/></g>
+            </g>
+              <circle class="score__led" cx="6" cy="248" r="4"/><text class="score__name" x="18" y="253">Engine</text><g class="score__on score__on--engine"><circle class="score__led score__led--lit" cx="6" cy="248" r="4"/><text class="score__name score__name--lit" x="18" y="253">Engine</text></g>
+            <g transform="translate(168 228)">
+              <g class="score__dim"><rect class="score__clip" x="371.1" width="501.7" height="40" rx="6"/><rect x="375.1" width="493.7" height="40" fill="url(#sh-engine)"/></g>
+              <g class="score__on score__on--engine" filter="url(#sh-glow)"><rect class="score__band" x="371.1" width="501.7" height="40" rx="6"/><rect x="375.1" width="493.7" height="40" fill="url(#sh-engine)"/></g>
+            </g>
+              <circle class="score__led" cx="6" cy="300" r="4"/><text class="score__name" x="18" y="305">Start lights</text><g class="score__on score__on--lights"><circle class="score__led score__led--lit" cx="6" cy="300" r="4"/><text class="score__name score__name--lit" x="18" y="305">Start lights</text></g>
+            <g transform="translate(168 280)">
+              <path class="score__track" d="M0 20H1028"/>
+              <g class="score__dim"><rect class="score__clip" x="406.1" width="25.7" height="40" rx="4"/><rect x="408.1" width="21.7" height="40" fill="url(#sh-lights)"/><rect class="score__clip" x="452.3" width="25.7" height="40" rx="4"/><rect x="454.3" width="21.7" height="40" fill="url(#sh-lights)"/><rect class="score__clip" x="498.6" width="25.7" height="40" rx="4"/><rect x="500.6" width="21.7" height="40" fill="url(#sh-green)"/></g>
+              <g class="score__on score__on--lights1" filter="url(#sh-glow)"><rect class="score__band" x="406.1" width="25.7" height="40" rx="4"/><rect x="408.1" width="21.7" height="40" fill="url(#sh-lights)"/></g>
+              <g class="score__on score__on--lights2" filter="url(#sh-glow)"><rect class="score__band" x="452.3" width="25.7" height="40" rx="4"/><rect x="454.3" width="21.7" height="40" fill="url(#sh-lights)"/></g>
+              <g class="score__on score__on--lights3" filter="url(#sh-glow)"><rect class="score__band" x="498.6" width="25.7" height="40" rx="4"/><rect x="500.6" width="21.7" height="40" fill="url(#sh-green)"/></g>
+            </g>
+              <circle class="score__led" cx="6" cy="352" r="4"/><text class="score__name" x="18" y="357">Squeal</text><g class="score__on score__on--squeal"><circle class="score__led score__led--lit" cx="6" cy="352" r="4"/><text class="score__name score__name--lit" x="18" y="357">Squeal</text></g>
+            <g transform="translate(168 332)">
+              <path class="score__track" d="M0 20H1028"/>
+              <g class="score__dim"><rect class="score__clip" x="580.8" width="12.4" height="40" rx="4"/><rect x="581.8" width="10.4" height="40" fill="url(#sh-squeal)"/><rect class="score__clip" x="616.8" width="12.3" height="40" rx="4"/><rect x="617.8" width="10.3" height="40" fill="url(#sh-squeal)"/><rect class="score__clip" x="657.9" width="36" height="40" rx="4"/><rect x="659.9" width="32" height="40" fill="url(#sh-squeal)"/><rect class="score__clip" x="735" width="12.4" height="40" rx="4"/><rect x="736" width="10.4" height="40" fill="url(#sh-squeal)"/><rect class="score__clip" x="776.1" width="36" height="40" rx="4"/><rect x="778.1" width="32" height="40" fill="url(#sh-squeal)"/><rect class="score__clip" x="845" width="12.4" height="40" rx="4"/><rect x="846" width="10.4" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal1" filter="url(#sh-glow)"><rect class="score__band" x="580.8" width="12.4" height="40" rx="4"/><rect x="581.8" width="10.4" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal2" filter="url(#sh-glow)"><rect class="score__band" x="616.8" width="12.3" height="40" rx="4"/><rect x="617.8" width="10.3" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal3" filter="url(#sh-glow)"><rect class="score__band" x="657.9" width="36" height="40" rx="4"/><rect x="659.9" width="32" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal4" filter="url(#sh-glow)"><rect class="score__band" x="735" width="12.4" height="40" rx="4"/><rect x="736" width="10.4" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal5" filter="url(#sh-glow)"><rect class="score__band" x="776.1" width="36" height="40" rx="4"/><rect x="778.1" width="32" height="40" fill="url(#sh-squeal)"/></g>
+              <g class="score__on score__on--squeal6" filter="url(#sh-glow)"><rect class="score__band" x="845" width="12.4" height="40" rx="4"/><rect x="846" width="10.4" height="40" fill="url(#sh-squeal)"/></g>
+            </g>
+            <g transform="translate(168 0)"><g class="score__head">
+              <rect x="-44" y="32" width="44" height="344" fill="url(#sh-trail)"/>
+              <g filter="url(#sh-hglow)"><path class="score__line" d="M0 30V378"/><path class="score__cap" d="M-5 23h10v3l-5 5l-5 -5z"/></g>
+            </g></g>
+            </g>
+          </svg>
+          <svg class="score__svg score__svg--v" viewBox="0 0 360 426" role="img" aria-labelledby="sv-title sv-desc">
+            <title id="sv-title">An example: Grand Prix Circuit's game profile</title>
+            <desc id="sv-desc">A score of one session of Grand Prix Circuit, from left to right: the intro, the menus, the race start, the race and the trophy screen. On the PC speaker the game is one square wave the whole way. With its game profile, ReBeep plays the intro music, the menu music and the engine each in a voice of its own, and the start lights and the tire squeals in voices of their own beside the engine. The intro music comes back for the trophy.</desc>
+            <defs>
+              <filter id="sv-glow" filterUnits="userSpaceOnUse" x="-30" y="-24" width="412" height="74"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <filter id="sv-hglow" x="-800%" y="-5%" width="1700%" height="110%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+              <linearGradient id="sv-trail" x1="0" x2="1"><stop offset="0" stop-color="#50d010" stop-opacity="0"/><stop offset="1" stop-color="#50d010" stop-opacity="0.16"/></linearGradient>
+              <pattern id="sv-sq" width="16" height="26" patternUnits="userSpaceOnUse"><path d="M0 20H4V6H12V20H16" fill="none" stroke="#f0d0b0" stroke-width="1.6"/></pattern>
+              <pattern id="sv-intro" width="36" height="26" patternUnits="userSpaceOnUse"><path d="M0 10.7 L2 6.7 L4 8.3 L6 9.8 L8 8.6 L10 9.9 L12 13 L14 11.8 L16 9.1 L18 10.7 L20 13.4 L22 13.4 L24 15.3 L26 20.4 L28 21.7 L30 18.5 L32 16.9 L34 15.8 L36 10.7" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+              <pattern id="sv-menu" width="28" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 L2 6 L4 5.4 L6 6.5 L8 6.8 L10 10.4 L12 14.3 L14 13 L16 11.7 L18 15.6 L20 19.2 L22 19.5 L24 20.6 L26 20 L28 13" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+              <pattern id="sv-engine" width="16" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 L1 11.8 L2 11.7 L3 10.3 L4 9.2 L5 9.4 L6 7.2 L7 6.5 L8 13 L9 19.5 L10 18.8 L11 16.6 L12 16.8 L13 15.7 L14 14.3 L15 14.2 L16 13" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+              <pattern id="sv-lights" width="10" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 L1 8.3 L2 5.4 L3 5.4 L4 8.3 L5 13 L6 17.7 L7 20.6 L8 20.6 L9 17.7 L10 13" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+              <pattern id="sv-green" width="6" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 L1 6.1 L2 6.1 L3 13 L4 19.9 L5 19.9 L6 13" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+              <pattern id="sv-squeal" width="12" height="26" patternUnits="userSpaceOnUse"><path d="M0 13 L1 11.3 L2 6.1 L3 18.9 L4 6.1 L5 20.6 L6 13 L7 5.4 L8 19.9 L9 7.1 L10 19.9 L11 14.7 L12 13" fill="none" stroke="#70d030" stroke-width="1.6" stroke-linejoin="round"/></pattern>
+            </defs>
+            <g class="score__ex score__ex--sm"><rect class="score__chip" x="0.5" y="0.5" width="201" height="20" rx="4"/><text class="score__chip-t" x="101" y="15" text-anchor="middle">Profile: Grand Prix Circuit</text></g>
+            <g transform="translate(0 30)">
+            <g class="score__ruler" transform="translate(4 0)">
+              <path class="score__rule" d="M0 30H352"/>
+              <path class="score__sep" d="M63.4 26V394M126.7 26V394M186.6 26V394M299.2 26V394"/>
+              <text class="score__part score__part--sm" x="31.7" y="15" text-anchor="middle">INTRO</text>
+              <text class="score__part score__part--sm" x="95" y="15" text-anchor="middle">MENUS</text>
+              <text class="score__part score__part--sm" x="156.6" y="15" text-anchor="middle">START</text>
+              <text class="score__part score__part--sm" x="242.9" y="15" text-anchor="middle">RACE</text>
+              <text class="score__part score__part--sm" x="325.6" y="15" text-anchor="middle">TROPHY</text>
+              <g class="score__on score__on--p1"><text class="score__part score__part--sm score__part--lit" x="31.7" y="15" text-anchor="middle">INTRO</text><rect class="score__pbar" x="2" y="28.5" width="59.4" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p2"><text class="score__part score__part--sm score__part--lit" x="95" y="15" text-anchor="middle">MENUS</text><rect class="score__pbar" x="65.4" y="28.5" width="59.3" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p3"><text class="score__part score__part--sm score__part--lit" x="156.6" y="15" text-anchor="middle">START</text><rect class="score__pbar" x="128.7" y="28.5" width="55.9" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p4"><text class="score__part score__part--sm score__part--lit" x="242.9" y="15" text-anchor="middle">RACE</text><rect class="score__pbar" x="188.6" y="28.5" width="108.6" height="3" rx="1.5"/></g>
+              <g class="score__on score__on--p5"><text class="score__part score__part--sm score__part--lit" x="325.6" y="15" text-anchor="middle">TROPHY</text><rect class="score__pbar" x="301.2" y="28.5" width="48.8" height="3" rx="1.5"/></g>
+            </g>
+            <g transform="translate(4 62)"><rect class="score__clip score__clip--spk" width="352" height="26" rx="6"/><rect class="score__sqwave" x="2" width="348" height="26" fill="url(#sv-sq)"/></g>
+            <text class="score__via score__via--sm" x="4" y="110">WITH THE GPC PROFILE</text>
+            <path class="score__divider" d="M154 106H356"/>
+            <g transform="translate(4 140)">
+              <g class="score__dim"><rect class="score__clip" x="1" width="61.4" height="26" rx="6"/><rect x="3" width="57.4" height="26" fill="url(#sv-intro)"/><rect class="score__clip" x="300.2" width="50.8" height="26" rx="6"/><rect x="302.2" width="46.8" height="26" fill="url(#sv-intro)"/></g>
+              <g class="score__on score__on--intro" filter="url(#sv-glow)"><rect class="score__band" x="1" width="61.4" height="26" rx="6"/><rect x="3" width="57.4" height="26" fill="url(#sv-intro)"/><rect class="score__band" x="300.2" width="50.8" height="26" rx="6"/><rect x="302.2" width="46.8" height="26" fill="url(#sv-intro)"/></g>
+            </g>
+            <g transform="translate(4 196)">
+              <g class="score__dim"><rect class="score__clip" x="64.4" width="61.3" height="26" rx="6"/><rect x="66.4" width="57.3" height="26" fill="url(#sv-menu)"/></g>
+              <g class="score__on score__on--menu" filter="url(#sv-glow)"><rect class="score__band" x="64.4" width="61.3" height="26" rx="6"/><rect x="66.4" width="57.3" height="26" fill="url(#sv-menu)"/></g>
+            </g>
+            <g transform="translate(4 252)">
+              <g class="score__dim"><rect class="score__clip" x="127.7" width="170.5" height="26" rx="6"/><rect x="129.7" width="166.5" height="26" fill="url(#sv-engine)"/></g>
+              <g class="score__on score__on--engine" filter="url(#sv-glow)"><rect class="score__band" x="127.7" width="170.5" height="26" rx="6"/><rect x="129.7" width="166.5" height="26" fill="url(#sv-engine)"/></g>
+            </g>
+            <g transform="translate(4 308)">
+              <path class="score__track" d="M0 13H352"/>
+              <g class="score__dim"><rect class="score__clip" x="139" width="8.8" height="26" rx="2"/><rect x="140" width="6.8" height="26" fill="url(#sv-lights)"/><rect class="score__clip" x="154.9" width="8.8" height="26" rx="2"/><rect x="155.9" width="6.8" height="26" fill="url(#sv-lights)"/><rect class="score__clip" x="170.7" width="8.8" height="26" rx="2"/><rect x="171.7" width="6.8" height="26" fill="url(#sv-green)"/></g>
+              <g class="score__on score__on--lights1" filter="url(#sv-glow)"><rect class="score__band" x="139" width="8.8" height="26" rx="2"/><rect x="140" width="6.8" height="26" fill="url(#sv-lights)"/></g>
+              <g class="score__on score__on--lights2" filter="url(#sv-glow)"><rect class="score__band" x="154.9" width="8.8" height="26" rx="2"/><rect x="155.9" width="6.8" height="26" fill="url(#sv-lights)"/></g>
+              <g class="score__on score__on--lights3" filter="url(#sv-glow)"><rect class="score__band" x="170.7" width="8.8" height="26" rx="2"/><rect x="171.7" width="6.8" height="26" fill="url(#sv-green)"/></g>
+            </g>
+            <g transform="translate(4 364)">
+              <path class="score__track" d="M0 13H352"/>
+              <g class="score__dim"><rect class="score__clip" x="198.9" width="5" height="26" rx="2"/><rect x="199.9" width="3" height="26" fill="url(#sv-squeal)"/><rect class="score__clip" x="211.2" width="5" height="26" rx="2"/><rect x="212.2" width="3" height="26" fill="url(#sv-squeal)"/><rect class="score__clip" x="225.3" width="12.3" height="26" rx="4"/><rect x="226.3" width="10.3" height="26" fill="url(#sv-squeal)"/><rect class="score__clip" x="251.7" width="5" height="26" rx="2"/><rect x="252.7" width="3" height="26" fill="url(#sv-squeal)"/><rect class="score__clip" x="265.8" width="12.3" height="26" rx="4"/><rect x="266.8" width="10.3" height="26" fill="url(#sv-squeal)"/><rect class="score__clip" x="289.3" width="5" height="26" rx="2"/><rect x="290.3" width="3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal1" filter="url(#sv-glow)"><rect class="score__band" x="198.9" width="5" height="26" rx="2"/><rect x="199.9" width="3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal2" filter="url(#sv-glow)"><rect class="score__band" x="211.2" width="5" height="26" rx="2"/><rect x="212.2" width="3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal3" filter="url(#sv-glow)"><rect class="score__band" x="225.3" width="12.3" height="26" rx="4"/><rect x="226.3" width="10.3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal4" filter="url(#sv-glow)"><rect class="score__band" x="251.7" width="5" height="26" rx="2"/><rect x="252.7" width="3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal5" filter="url(#sv-glow)"><rect class="score__band" x="265.8" width="12.3" height="26" rx="4"/><rect x="266.8" width="10.3" height="26" fill="url(#sv-squeal)"/></g>
+              <g class="score__on score__on--squeal6" filter="url(#sv-glow)"><rect class="score__band" x="289.3" width="5" height="26" rx="2"/><rect x="290.3" width="3" height="26" fill="url(#sv-squeal)"/></g>
+            </g>
+            <g transform="translate(4 0)"><g class="score__head">
+              <rect x="-44" y="30" width="44" height="364" fill="url(#sv-trail)"/>
+              <g filter="url(#sv-hglow)"><path class="score__line" d="M0 28V396"/><path class="score__cap" d="M-5 21h10v3l-5 5l-5 -5z"/></g>
+            </g></g>
+            <g class="score__labels">
+              <rect class="score__spk" x="4" y="46" width="8" height="8"/><text class="score__name score__name--spk" x="18" y="55">PC speaker</text>
+              <circle class="score__led" cx="8" cy="128" r="4"/><text class="score__name" x="18" y="133">Intro music</text><g class="score__on score__on--intro"><circle class="score__led score__led--lit" cx="8" cy="128" r="4"/><text class="score__name score__name--lit" x="18" y="133">Intro music</text></g>
+              <circle class="score__led" cx="8" cy="184" r="4"/><text class="score__name" x="18" y="189">Menu music</text><g class="score__on score__on--menu"><circle class="score__led score__led--lit" cx="8" cy="184" r="4"/><text class="score__name score__name--lit" x="18" y="189">Menu music</text></g>
+              <circle class="score__led" cx="8" cy="240" r="4"/><text class="score__name" x="18" y="245">Engine</text><g class="score__on score__on--engine"><circle class="score__led score__led--lit" cx="8" cy="240" r="4"/><text class="score__name score__name--lit" x="18" y="245">Engine</text></g>
+              <circle class="score__led" cx="8" cy="296" r="4"/><text class="score__name" x="18" y="301">Start lights</text><g class="score__on score__on--lights"><circle class="score__led score__led--lit" cx="8" cy="296" r="4"/><text class="score__name score__name--lit" x="18" y="301">Start lights</text></g>
+              <circle class="score__led" cx="8" cy="352" r="4"/><text class="score__name" x="18" y="357">Squeal</text><g class="score__on score__on--squeal"><circle class="score__led score__led--lit" cx="8" cy="352" r="4"/><text class="score__name score__name--lit" x="18" y="357">Squeal</text></g>
+            </g>
+            </g>
+          </svg>
+          </div>
 
-          <article class="card" data-reveal data-glow>
-            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-              <rect x="0" y="2" width="1" height="12" fill="#b0b090"/>
-              <rect x="1" y="3" width="14" height="8" fill="#109030"/>
-              <rect x="3" y="5" width="5" height="4" fill="#101010"/>
-              <rect x="4" y="6" width="3" height="2" fill="#50d010"/>
-              <rect x="10" y="5" width="3" height="2" fill="#101010"/>
-              <g fill="#f0d0b0"><rect x="3" y="11" width="1" height="2"/><rect x="5" y="11" width="1" height="2"/><rect x="7" y="11" width="1" height="2"/><rect x="9" y="11" width="1" height="2"/><rect x="11" y="11" width="1" height="2"/><rect x="13" y="11" width="1" height="2"/></g>
-            </svg>
-            <h3 class="card__title">Plays on the card you have</h3>
-            <p class="card__text">OPL2 or OPL3 FM on a Sound Blaster or most clones, on a real PC or in 86Box.</p>
-            <ul class="tags" aria-label="Works with">
-              <li>OPL2</li><li>OPL3</li><li>388h</li>
-            </ul>
-          </article>
+          <figcaption class="steps3">
+            <p class="steps3__item"><span class="steps3__n">1</span><span><b>ReBeep listens.</b> Each part of Grand Prix Circuit starts with notes of its own, so ReBeep can tell the menus from the race.</span></p>
+            <p class="steps3__item"><span class="steps3__n">2</span><span><b>Each part gets its voice.</b> The intro, the menus and the engine each play in a patch picked for them.</span></p>
+            <p class="steps3__item"><span class="steps3__n">3</span><span><b>Effects get their own.</b> The start lights and the tire squeal play in voices of their own, on an FM channel beside the engine.</span></p>
+          </figcaption>
+        </figure>
 
-          <article class="card" data-reveal data-glow>
-            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-              <rect x="0" y="3" width="7" height="9" fill="#f0d0b0"/><rect x="0" y="11" width="7" height="2" fill="#b0b090"/>
-              <rect x="9" y="3" width="7" height="9" fill="#50d010"/><rect x="9" y="11" width="7" height="2" fill="#109030"/>
-              <g fill="#101010"><rect x="2" y="5" width="2" height="1"/><rect x="2" y="6" width="1" height="3"/><rect x="2" y="9" width="2" height="1"/><rect x="4" y="6" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="2" y="7" width="2" height="1"/></g>
-              <g fill="#101010"><rect x="11" y="5" width="1" height="5"/><rect x="14" y="5" width="1" height="5"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/></g>
-            </svg>
-            <h3 class="card__title">Change it while you play</h3>
-            <p class="card__text"><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> swaps the sound card and the speaker. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd> cycles the voice.</p>
-          </article>
-
-          <article class="card" data-reveal data-glow>
-            <svg class="card__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges">
-              <rect x="1" y="1" width="14" height="14" fill="#b0b090"/>
-              <rect x="1" y="1" width="1" height="1" fill="#101010"/>
-              <rect x="4" y="1" width="8" height="5" fill="#3a3a36"/>
-              <rect x="9" y="2" width="2" height="3" fill="#b0b090"/>
-              <rect x="3" y="8" width="10" height="6" fill="#f0f0d0"/>
-              <rect x="4" y="10" width="6" height="1" fill="#50d010"/>
-              <rect x="4" y="12" width="4" height="1" fill="#b0b090"/>
-            </svg>
-            <h3 class="card__title">Small and tidy</h3>
-            <p class="card__text">One <code>.COM</code> file under 7&nbsp;KB that loads high and unloads cleanly. The game is never patched.</p>
-            <ul class="tags" aria-label="Facts">
-              <li>&lt; 7 KB</li><li>Loads high</li><li>Unloads clean</li>
-            </ul>
-          </article>
+        <div class="flow__foot score__foot" data-reveal>
+          <button class="btn btn--ghost score__pause" type="button" aria-pressed="false" hidden>
+            <svg class="btn__icon" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path class="i-pause" fill="currentColor" d="M3 2h4v12H3zM9 2h4v12H9z"/><path class="i-play" fill="currentColor" d="M4 2h2v1h2v1h2v1h2v1h2v4h-2v1h-2v1H8v1H6v1H4z"/></svg>
+            <span class="score__pause-label">Pause animation</span>
+          </button>
+          <div class="linkrow">
+            <a class="link-arrow" href="https://github.com/MetalHexx/rebeep/blob/main/docs/guide/playing.md#game-profiles">Play with a profile <span aria-hidden="true">→</span></a>
+            <a class="link-arrow" href="https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#how-a-profile-follows-a-game">How a profile follows a game <span aria-hidden="true">→</span></a>
+          </div>
         </div>
+
+        <aside class="banner banner--maker" data-reveal aria-labelledby="maker-title">
+          <div class="banner__art" aria-hidden="true">
+            <svg viewBox="0 0 24 24" shape-rendering="crispEdges">
+              <rect x="1" y="1" width="22" height="22" fill="#2a2a26"/>
+              <rect x="1" y="1" width="2" height="2" fill="#101010"/>
+              <rect x="6" y="1" width="12" height="8" fill="#b0b090"/>
+              <rect x="13" y="2" width="3" height="6" fill="#2a2a26"/>
+              <rect x="4" y="12" width="16" height="10" fill="#f0f0d0"/>
+              <rect x="5" y="14" width="14" height="1" fill="#b0b090"/><rect x="5" y="17" width="14" height="1" fill="#b0b090"/><rect x="5" y="20" width="14" height="1" fill="#b0b090"/>
+              <rect x="6" y="13" width="2" height="2" fill="#50d010"/>
+              <rect x="20" y="20" width="2" height="2" fill="#101010"/>
+            </svg>
+          </div>
+          <div class="banner__copy">
+            <p class="banner__tag">Blank disk · Your game</p>
+            <h3 class="banner__title" id="maker-title">Make a profile for a game you love</h3>
+            <p class="banner__text">ReBeep comes with one profile so far. Write one for another beeper-only game, tune its voices in ReBeep Studio, and send it in: a profile that's merged comes with ReBeep.</p>
+          </div>
+          <div class="banner__links">
+            <a class="link-arrow" href="https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#help-make-profiles">Help make profiles <span aria-hidden="true">→</span></a>
+            <a class="link-arrow" href="https://discord.gg/4wkPZnCfz">Talk it over on Discord <span aria-hidden="true">→</span></a>
+            <a class="link-arrow link-arrow--quiet" href="https://github.com/MetalHexx/rebeep/issues/new?template=game-report.yml">Report a game <span aria-hidden="true">→</span></a>
+          </div>
+        </aside>
       </div>
     </section>
 
@@ -359,7 +605,7 @@
       <div class="wrap">
         <header class="sechead sechead--split" data-reveal>
           <div>
-            <p class="eyebrow"><span class="eyebrow__n">04</span>Get it</p>
+            <p class="eyebrow"><span class="eyebrow__n">05</span>Get it</p>
             <h2 class="sechead__title" id="get-title">What you need, and three steps to install</h2>
           </div>        </header>
 
@@ -417,42 +663,6 @@
       </div>
     </section>
 
-    <!-- ============ NEXT ============ -->
-    <section class="section section--next" id="next" aria-labelledby="next-title">
-      <div class="wrap">
-        <header class="sechead" data-reveal>
-          <p class="eyebrow"><span class="eyebrow__n">05</span>What's coming next</p>
-          <h2 class="sechead__title" id="next-title">More disks in the box</h2>
-          <p class="sechead__lede">Ideas being talked over, not promises, and no dates. Bring yours to Discord.</p>
-        </header>
-
-        <div class="locked">
-          <article class="lock" data-reveal>
-            <span class="lock__shutter" aria-hidden="true"></span>
-            <p class="lock__tag"><svg class="lock__icon" viewBox="0 0 10 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h4v1h1v1h1v3H8V2H7V1H3v1H2v3H1V2h1V1h1zM0 5h10v7H0zm4 2v3h2V7z"/></svg>Disk 2 · Idea</p>
-            <h3 class="lock__title">Per-game profiles</h3>
-            <p class="lock__text">Settings picked for each game, such as the voice, the volume and how low notes play.</p>
-          </article>
-          <article class="lock" data-reveal>
-            <span class="lock__shutter" aria-hidden="true"></span>
-            <p class="lock__tag"><svg class="lock__icon" viewBox="0 0 10 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h4v1h1v1h1v3H8V2H7V1H3v1H2v3H1V2h1V1h1zM0 5h10v7H0zm4 2v3h2V7z"/></svg>Disk 3 · Idea</p>
-            <h3 class="lock__title">Custom soundtracks and effects</h3>
-            <p class="lock__text">A game's tune and its effects, recognized and swapped for full arrangements.</p>
-          </article>
-          <article class="lock" data-reveal>
-            <span class="lock__shutter" aria-hidden="true"></span>
-            <p class="lock__tag"><svg class="lock__icon" viewBox="0 0 10 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M3 0h4v1h1v1h1v3H8V2H7V1H3v1H2v3H1V2h1V1h1zM0 5h10v7H0zm4 2v3h2V7z"/></svg>Disk 4 · Idea</p>
-            <h3 class="lock__title">Patch editor</h3>
-            <p class="lock__text">Shape your own FM voices, and hear them in the game.</p>
-          </article>
-        </div>
-
-        <div class="linkrow linkrow--center" data-reveal>
-          <a class="link-arrow" href="https://github.com/MetalHexx/rebeep/blob/main/docs/roadmap.md">The roadmap <span aria-hidden="true">→</span></a>
-          <a class="link-arrow" href="https://discord.gg/4wkPZnCfz">Talk it over on Discord <span aria-hidden="true">→</span></a>
-        </div>
-      </div>
-    </section>
 
   </main>
 

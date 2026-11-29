@@ -22,21 +22,57 @@ SET RBJEMM=D:\JEMM
 ## Pick a voice
 
 ```
-REBEEP /P:2
+REBEEP /P:FLUTE
 ```
 
 | Option | Voice |
 |---|---|
 | `/F` | Faithful: a square wave, the nearest to the real speaker (default) |
-| `/P:1` | Organ |
-| `/P:2` | Flute |
-| `/P:3` | Brass |
-| `/P:4` | Bell |
+| `/P:ORGAN` | Organ |
+| `/P:FLUTE` | Flute |
+| `/P:BRASS` | Brass |
+| `/P:BELL` | Bell |
+
+A patch is an FM voice kept in a small file. Those four come with ReBeep, and `/P:` takes the name
+of any other you have, such as one you made in [ReBeep Studio](studio.md). A bare name, `/P:BELL`, is
+always ReBeep's own, from `FACTORY`; a patch of yours takes its folder too, `/P:USER\BELL` or `/P:HEXX\ORGAN`.
+If ReBeep can't use a patch it says why and plays the faithful voice ([why](troubleshooting.md#a-patch-was-not-used)).
 
 On a card with only an OPL2, such as an AdLib, `/F` is an FM copy of the square wave. It hasn't
-been checked by ear yet: if it sounds wrong, pick a patch.
+been checked by ear yet: if it sounds wrong, pick a patch. A patch with a four-operator voice
+plays that on an OPL3 and its two-operator voice on an OPL2.
 
 On a loaded copy, an option changes only what it names, so the other settings stay as they are.
+
+## Game profiles
+
+A game profile gives each part of a game its own patch, such as one for the title music, another
+for the menus and others for sound effects. ReBeep tells the parts apart by what the game sends
+the speaker, and changes the patch as you play. A profile is a folder holding a text file and its
+patches. ReBeep comes with one, `GPC`, for [Grand Prix Circuit](compatibility.md#grand-prix-circuit);
+to hear, change or copy one, see [Game Profiles in the studio](game-profiles.md), and to write your own,
+[writing a game profile](profiles.md).
+
+Load a profile by its name, before you start the game. A bare name is ReBeep's own; one of yours
+takes its folder, `/G:USER\MYGAME`:
+
+```
+REBEEP /G:GPC
+```
+
+You should see `Profile GPC picks the patch from what the game plays.` and, below it, that `/P:` or `/F` ends it.
+
+| To | Do this |
+|---|---|
+| Load it for one game only | `RBPLAY GAME.EXE /G:GPC` |
+| See which profile is on | `REBEEP /S` |
+| Change to another | `REBEEP /G:USER\MYGAME` |
+| End it | `REBEEP /P:ORGAN`, or `REBEEP /F` |
+
+A profile lasts until you end it, unload ReBeep or restart the PC. Give `/G:` without `/P:` or
+`/F`. While a profile is on, each change of patch replaces a voice you picked with Ctrl+Alt+N. If
+ReBeep can't use a profile it says why, and what was playing goes on
+([why](troubleshooting.md#a-profile-was-not-used)).
 
 ## Set the volume
 
@@ -72,7 +108,7 @@ REBEEP /L:1
 | Keys | Does |
 |---|---|
 | Ctrl+Alt+B | Switch between the sound card and the real speaker |
-| Ctrl+Alt+N | Next voice: faithful, then patches 1 to 4 |
+| Ctrl+Alt+N | Switch between the faithful voice and the patch you loaded |
 
 **They don't work in every game yet.** Games that take over the keyboard, such as Grand Prix
 Circuit, never pass the keys on. Set the voice and volume at the DOS prompt before you start

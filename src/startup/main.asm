@@ -24,7 +24,8 @@ OPT_D           equ 0800h               ; dump the trace
 %else
 OPT_D           equ 0
 %endif
-OPT_CONFIG      equ OPT_F | OPT_P | OPT_V | OPT_K | OPT_L | OPT_R
+OPT_G           equ 1000h               ; a game profile
+OPT_CONFIG      equ OPT_F | OPT_P | OPT_G | OPT_V | OPT_K | OPT_L | OPT_R
 OPT_CONTROL     equ OPT_ON | OPT_OFF | OPT_S | OPT_U | OPT_D
 
 ; Paragraphs kept resident, counted from the PSP: everything below resident_end.
@@ -50,6 +51,7 @@ startup_entry:
         jnc     .cpu_ok
         DIE     msg_no386, EXIT_NO_386
 .cpu_ok:
+        call    find_prog_dir           ; before the environment is freed
         call    amis_search
         jc      .none
         jmp     change_path
@@ -79,6 +81,17 @@ load_path:
 .slot:
         mov     al, [free_id]
         mov     [rb_amis_id], al
+        mov     word [prof_dst], rules_tbl
+        call    crit_on
+        test    word [opt_set], OPT_G
+        jz      .patch
+        call    profile_select          ; a profile with a DEFAULT= sets OPT_P
+        test    word [opt_set], OPT_P
+        jnz     .patched
+.patch:
+        call    load_patch
+.patched:
+        call    crit_off
         push    cs
         pop     es
         mov     bx, RB_STATE
@@ -93,7 +106,10 @@ load_path:
         DIE     msg_trapped, EXIT_TRAPPED
 .trapped:
         mov     al, [load_opl]
-        call    rb_opl_start
+        pushf
+        cli                             ; the traps are live: a write mid-init would find the
+        call    rb_opl_start            ; voices half set, or swapped (engine/fx.asm)
+        popf
         mov     ax, 3509h
         int     21h
         mov     [rb_old09], bx
@@ -146,7 +162,27 @@ change_path:
         call    amis_call
         cmp     al, 0FFh
         jne     mismatch
+        mov     es, [res_seg]
+        cmp     byte [es:bx + RBS_VERSION], RBS_LAYOUT
+        jne     mismatch                ; one release, two layouts: a write would land in the wrong fields
         mov     [res_state], bx
+        mov     al, AMIS_FN_PROFILE
+        call    amis_call
+        xor     dx, dx                  ; DX = the resident profile table, or 0
+        cmp     al, 0FFh
+        jne     .noprof
+        mov     es, [res_seg]
+        cmp     byte [es:bx + PT_LAYOUT], PROF_LAYOUT
+        jne     .noprof
+        mov     dx, bx
+.noprof:
+        mov     [prof_dst], dx
+        or      dx, dx
+        jnz     .prof
+        test    word [opt_set], OPT_G
+        jz      .prof
+        jmp     mismatch                ; a copy that can't take this profile table
+.prof:
         mov     ax, [opt_set]
         test    ax, OPT_U
         jnz     do_unload
@@ -203,6 +239,18 @@ do_status:
         jmp     done_ok
 
 do_update:
+        test    word [opt_set], OPT_P
+        jz      .profile
+        call    crit_on
+        call    select_patch
+        call    crit_off
+.profile:
+        test    word [opt_set], OPT_G
+        jz      .apply
+        call    crit_on
+        call    profile_select          ; a profile with a DEFAULT= sets OPT_P
+        call    crit_off
+.apply:
         mov     es, [res_seg]
         mov     bx, [res_state]
         call    apply_fields
@@ -373,19 +421,51 @@ amis_call:
         ret
 
 ; apply_fields: write the options named on the command line into the RB_STATE at ES:BX,
-; and nothing else, so a change never resets the fields it did not name.
+; and nothing else, so a change never resets the fields it did not name. /P: writes the
+; patch select_patch left in pbuf, the name and the records in one go with interrupts off
+; (a trapped write must never see half a record), or, when none could be used, the faithful
+; voice and no patch. The profile table goes in the same go, at prof_dst: /P: or /F ends a
+; profile that is on, and /G: puts profile_select's in its place, so a trapped write never
+; finds a rule that names another profile's patch.
 apply_fields:
         mov     ax, [opt_set]
         pushf
         cli
+        cld
+        mov     di, [prof_dst]
+        or      di, di
+        jz      .faithful
+        test    ax, OPT_F | OPT_P       ; the last command wins
+        jz      .profile
+        mov     byte [es:di + PT_ACTIVE], 0
+        mov     byte [es:di + PT_FXCOUNT], 0 ; and its effects: fx_find tests only the count
+.profile:
+        test    ax, OPT_G
+        jz      .faithful
+        cmp     byte [prof_ok], 0
+        je      .faithful
+        mov     si, prof_new
+        mov     cx, PT_LEN
+        rep     movsb
+.faithful:
         test    ax, OPT_F
         jz      .patch
         mov     byte [es:bx + RBS_VOICE], 0
 .patch:
         test    ax, OPT_P
         jz      .volume
-        mov     dl, [opt_voice]
-        mov     [es:bx + RBS_VOICE], dl
+        cmp     byte [patch_ok], 0
+        je      .nopatch
+        lea     di, [bx + RBS_PATCH]
+        mov     si, pbuf
+        mov     cx, PBLK_LEN
+        rep     movsb
+        mov     byte [es:bx + RBS_VOICE], 1
+        jmp     .volume
+.nopatch:
+        mov     byte [es:bx + RBS_VOICE], 0
+        mov     byte [es:bx + RBS_PFLAGS], 0
+        mov     byte [es:bx + RBS_PATCH], 0
 .volume:
         test    ax, OPT_V
         jz      .keys
@@ -413,6 +493,82 @@ apply_fields:
 .done:
         popf
         ret
+
+; ---------------------------------------------------------------- patches
+
+; load_patch: the load path's patch. /P: names one, /F wants none, and with neither the
+; settings file's PATCH= may. A patch found that way goes in as if /P: had named it, so
+; apply_fields writes it; one that fails leaves the defaults (the faithful voice).
+load_patch:
+        mov     ax, [opt_set]
+        test    ax, OPT_P
+        jz      .settings
+        jmp     select_patch
+.settings:
+        test    ax, OPT_F
+        jnz     .ret
+        call    settings_ensure
+        mov     si, cfg_patch
+        cmp     byte [si], 0
+        je      .ret
+        call    asciz_len
+        call    spec_valid
+        jnc     .valid
+        mov     word [fail_spec], cfg_patch
+        mov     word [fail_who], 0
+        mov     word [fail_reason], r_badname
+        jmp     print_not_used
+.valid:
+        call    select_patch
+        cmp     byte [patch_ok], 0
+        je      .ret
+        or      word [opt_set], OPT_P
+.ret:
+        ret
+
+; select_patch: looks the patch spec_buf names up and loads it into pbuf.
+; Out: patch_ok = 1, or 0 with the reason printed. Clobbers ES.
+select_patch:
+        mov     byte [patch_ok], 0
+        mov     si, spec_buf
+        call    spec_has_folder
+        jnc     .lookup                 ; ReBeep's own is beside the program: no settings needed
+        mov     bx, s_factory
+        call    starts_with
+        je      .lookup
+        call    settings_ensure
+.lookup:
+        mov     word [fail_spec], spec_buf
+        call    find_patch
+        jc      print_not_used
+        mov     byte [patch_ok], 1
+        ret
+
+; print_not_used: from fail_spec, fail_who (0 for none) and fail_reason, in lines of 78 columns
+; at most (a very deep folder in <who> can wrap):
+;   Patch <spec> not used. Playing the faithful voice.
+;     <who>:
+;     <reason>.
+print_not_used:
+        mov     dx, msg_pn_1
+        call    print
+        mov     si, [fail_spec]
+        mov     cx, 34                  ; a long PATCH= value is cut, to keep the line in 78
+        call    print_text
+        mov     dx, msg_pn_2
+        call    print
+        mov     si, [fail_who]
+        or      si, si
+        jz      .reason
+        mov     cx, 80
+        call    print_text
+        mov     dx, msg_pn_3
+        call    print
+.reason:
+        mov     dx, [fail_reason]
+        call    print
+        mov     dx, msg_pn_4
+        jmp     print
 
 ; ---------------------------------------------------------------- options
 
@@ -461,6 +617,8 @@ parse_options:
         je      .onoff
         cmp     al, 'p'
         je      .patch
+        cmp     al, 'g'
+        je      .profile
         cmp     al, 'v'
         je      .volume
         cmp     al, 'k'
@@ -520,19 +678,35 @@ parse_options:
         jne     .bad
         jmp     .flag
 
-.patch:
+.patch:                                 ; /P:NAME or /P:FOLDER\NAME
         call    getc
         cmp     al, ':'
         jne     .bad
-        call    get_number
+        call    opt_word
+        push    si
+        mov     si, bx
+        call    spec_valid
+        pop     si
         jc      .bad
-        cmp     ax, 1
-        jb      .bad
-        cmp     ax, 4
-        ja      .bad
-        mov     [opt_voice], al
         mov     bx, OPT_P
         jmp     .flag
+
+.profile:                               ; /G:NAME or /G:FOLDER\NAME, a game profile (profile_select)
+        call    getc
+        cmp     al, ':'
+        jne     .bad
+        call    opt_word
+        push    si
+        mov     si, bx
+        call    spec_valid              ; into spec_buf, which /P: also uses: they never meet
+        jc      .gbad
+        call    prof_take
+        pop     si
+        mov     bx, OPT_G
+        jmp     .flag
+.gbad:
+        pop     si
+        jmp     .bad
 
 .volume:
         call    getc
@@ -572,7 +746,7 @@ parse_options:
         jne     .bad
         jmp     .next
 
-; One control option at a time, none beside a config option, and /F or /P:n, not both.
+; One control option at a time, none beside a config option, and one of /F, /P: and /G:.
 .valid:
         mov     ax, [opt_set]
         mov     bx, ax
@@ -585,10 +759,31 @@ parse_options:
         test    ax, OPT_CONFIG
         jnz     .bad
 .exclusive:
-        and     ax, OPT_F | OPT_P
-        cmp     ax, OPT_F | OPT_P
-        je      .bad
+        and     ax, OPT_F | OPT_P | OPT_G
+        mov     cx, ax
+        dec     cx
+        and     cx, ax                  ; nonzero when two of them are set
+        jnz     .bad
         clc
+        ret
+
+; opt_word: SI = an option's value. Out: BX = its start, CX = its length up to a space, a tab
+; or the end of the line, and SI past it.
+opt_word:
+        mov     bx, si
+.next:
+        call    peekc
+        cmp     al, ' '
+        je      .end
+        cmp     al, 9
+        je      .end
+        cmp     al, 0Dh
+        je      .end
+        inc     si
+        jmp     .next
+.end:
+        mov     cx, si
+        sub     cx, bx
         ret
 
 ; getc: the next command-tail character, or CR at the end.
@@ -687,11 +882,7 @@ done_ok:
         int     21h
 
 show_help:
-        mov     dx, msg_help_1
-        call    print
-        mov     dx, opl_patch_names
-        call    print
-        mov     dx, msg_help_2
+        mov     dx, msg_help
         call    print
         jmp     done_ok
 
@@ -784,28 +975,37 @@ scan_letter:
         ret
 
 ; print_config: "<voice>, volume <n>." then "Ctrl+Alt+<x> toggles, ..." and the /L and /R
-; lines, from the RB_STATE at ES:BX. A patch is named: "patch 2 Flute".
+; lines, from the RB_STATE at ES:BX, and a profile that is on, from the table at ES:prof_dst. A
+; patch is named: "patch USER\BELL", and "(4-OP)" when an OPL3 plays its four-operator variant;
+; the faithful voice names the patch it still holds: "faithful voice (patch USER\BELL loaded)".
 print_config:
         push    ax
         push    dx
-        mov     al, [es:bx + RBS_VOICE]
-        or      al, al
-        jnz     .patch
+        push    di
+        cmp     byte [es:bx + RBS_VOICE], 0
+        jne     .patch
         mov     dx, msg_faithful
+        call    print
+        test    byte [es:bx + RBS_PFLAGS], RBS_PF_LOADED
+        jz      .volume
+        mov     dx, msg_held_1
+        call    print
+        lea     di, [bx + RBS_PATCH]
+        call    print_asciz
+        mov     dx, msg_held_2
         call    print
         jmp     .volume
 .patch:
         mov     dx, msg_patch
-        push    ax                      ; DOS function 09h returns AL = '$'
         call    print
-        pop     ax
-        add     al, '0'
-        push    ax
-        call    putc
-        mov     al, ' '
-        call    putc
-        pop     ax
-        call    print_patch_name
+        lea     di, [bx + RBS_PATCH]
+        call    print_asciz
+        test    byte [es:bx + RBS_FLAGS], RBS_F_OPL3
+        jz      .volume
+        test    byte [es:bx + RBS_PFLAGS], RBS_PF_4OP
+        jz      .volume
+        mov     dx, msg_4op
+        call    print
 .volume:
         mov     dx, msg_volume
         call    print
@@ -836,34 +1036,20 @@ print_config:
         mov     dx, msg_raw_0
 .raw:
         call    print
-        pop     dx
-        pop     ax
-        ret
-
-; print_patch_name: AL = '1'..'4'. Prints that patch's name from opl_patch_names
-; ("1 Organ, 2 Flute, ..."), the one list the help prints too.
-print_patch_name:
-        push    ax
-        push    si
-        mov     ah, al
-        mov     si, opl_patch_names
-.find:
-        lodsb
-        cmp     al, '$'
+        mov     di, [prof_dst]
+        or      di, di
+        jz      .done
+        cmp     byte [es:di + PT_ACTIVE], 0
         je      .done
-        cmp     al, ah
-        jne     .find
-        inc     si                      ; the space after the number
-.name:
-        lodsb
-        cmp     al, ','
-        je      .done
-        cmp     al, '$'
-        je      .done
-        call    putc
-        jmp     .name
+        mov     dx, msg_prof_1
+        call    print
+        add     di, PT_NAME
+        call    print_asciz
+        mov     dx, msg_prof_2
+        call    print
 .done:
-        pop     si
+        pop     di
+        pop     dx
         pop     ax
         ret
 
@@ -907,7 +1093,6 @@ key_scan        db      1Eh, 30h, 2Eh, 20h, 12h, 21h, 22h, 23h, 17h, 24h, 25h, 2
 
 opt_set         dw      0
 opt_end         dw      0
-opt_voice       db      0
 opt_volume      db      0
 opt_toggle      db      0
 opt_cycle       db      0
@@ -922,13 +1107,16 @@ res_id          db      0
 res_seg         dw      0
 res_ident       dw      0
 res_state       dw      0
+patch_ok        db      0               ; 1 when pbuf holds the patch /P: or PATCH= asked for
+fail_spec       dw      0               ; the spec print_not_used names
 
 msg_badopt      db      "Bad option. Run REBEEP /? for the options.", 13, 10, '$'
 msg_no386       db      "ReBeep needs a 386 or better.", 13, 10, '$'
 msg_noqpi       db      "QPIEMU is not loaded. Run JLOAD QPIEMU.DLL first (see README.TXT).", 13, 10, '$'
 msg_noopl       db      "No OPL2/OPL3 found at port 388h.", 13, 10, '$'
 msg_noslot      db      "No free AMIS multiplex number.", 13, 10, '$'
-msg_trapped     db      "Another program already traps the speaker ports (for example SBEMU's PC-speaker feature).", 13, 10, '$'
+msg_trapped     db      "Another program already traps the speaker ports", 13, 10
+                db      "(for example SBEMU's PC-speaker feature).", 13, 10, '$'
 msg_mismatch    db      " is loaded. Use that version's REBEEP to change or unload it.", 13, 10, '$'
 msg_notloaded   db      "ReBeep is not loaded.", 13, 10, '$'
 msg_refused     db      "Can't unload: another program hooked in after ReBeep. Unload it first.", 13, 10, '$'
@@ -937,6 +1125,11 @@ msg_unloaded    db      "ReBeep unloaded.", 13, 10, '$'
 msg_on          db      "ReBeep is on.", 13, 10, '$'
 msg_off         db      "ReBeep is off: the OPL is free for the game.", 13, 10, '$'
 msg_updated     db      "ReBeep updated: $"
+msg_pn_1        db      "Patch $"
+msg_pn_2        db      " not used. Playing the faithful voice.", 13, 10, "  $"
+msg_pn_3        db      ":", 13, 10, "  $"           ; after the file or folder a reason is about
+msg_pn_4        db      ".", 13, 10, '$'
+r_badname       db      "not a valid patch name$"
 
 msg_stat_1      db      REBEEP_NAME, " is loaded: traps $"
 msg_stat_2      db      ", translation $"
@@ -954,38 +1147,46 @@ msg_loaded_3    db      " bytes resident.", 13, 10, "OPL$"
 msg_loaded_4    db      ", $"
 
 msg_faithful    db      "faithful voice$"
+msg_held_1      db      " (patch $"
+msg_held_2      db      " loaded)$"
 msg_patch       db      "patch $"
+msg_4op         db      " (4-OP)$"
 msg_volume      db      ", volume $"
 msg_keys_1      db      ".", 13, 10, "Ctrl+Alt+$"
 msg_keys_2      db      " toggles, Ctrl+Alt+$"
-msg_keys_3      db      " cycles the voice.", 13, 10, '$'
+msg_keys_3      db      " switches between faithful voice and patch.", 13, 10, '$'
 msg_low_0       db      "Notes below 20 Hz are silent (/L:0).", 13, 10, '$'
 msg_low_1       db      "Notes below 20 Hz are played (/L:1).", 13, 10, '$'
 msg_raw_1       db      "Sounds ReBeep can't translate play on the speaker (/R:1).", 13, 10, '$'
 msg_raw_0       db      "Sounds ReBeep can't translate are muted (/R:0).", 13, 10, '$'
+msg_prof_1      db      "Profile $"
+msg_prof_2      db      " picks the patch from what the game plays.", 13, 10
+                db      "  /P: or /F ends it.", 13, 10, '$'
 
-msg_help_1      db      REBEEP_NAME, " - plays PC-speaker beeps on a Sound Blaster's OPL2/OPL3.", 13, 10
+msg_help        db      REBEEP_NAME, " - plays PC-speaker beeps on a Sound Blaster's OPL2/OPL3.", 13, 10
                 db      "Needs a 386 or better and Jemm's QPIEMU (JLOAD QPIEMU.DLL).", 13, 10, 13, 10
 %ifdef REBEEP_TRACE
-                db      "REBEEPD [/F|/P:n] [/V:n] [/L:n] [/R:n] [/K:xy] [/ON|/OFF] [/S] [/U] [/D] [/?]", 13, 10
+                db      "REBEEPD [/F | /P:name | /G:name] [/V:n] [/L:n] [/R:n] [/K:xy]", 13, 10
+                db      "        [/ON | /OFF] [/S] [/U] [/D] [/?]", 13, 10
 %else
-                db      "REBEEP [/F | /P:n] [/V:n] [/L:n] [/R:n] [/K:xy] [/ON | /OFF] [/S] [/U] [/?]", 13, 10
+                db      "REBEEP [/F | /P:name | /G:name] [/V:n] [/L:n] [/R:n] [/K:xy]", 13, 10
+                db      "       [/ON | /OFF] [/S] [/U] [/?]", 13, 10
 %endif
-                db      "  /F     faithful square-wave voice (default)", 13, 10
-                db      "  /P:n   built-in patch n: $"
-msg_help_2      db      13, 10
-                db      "  /V:n   volume 0-15 (default 12)", 13, 10
-                db      "  /L:n   notes below 20 Hz: 0 silent (default), 1 played", 13, 10
-                db      "  /R:n   sounds it can't translate: 1 speaker (default), 0 muted", 13, 10
-                db      "  /K:xy  Ctrl+Alt+x toggles, Ctrl+Alt+y cycles the voice (default BN)", 13, 10
-                db      "  /OFF   stop trapping and release the OPL    /ON  trap again", 13, 10
-                db      "  /S     status                               /U   unload", 13, 10
+                db      "  /F       faithful square-wave voice (default)", 13, 10
+                db      "  /P:name  a patch: NAME from FACTORY, or FOLDER\NAME", 13, 10
+                db      "  /G:name  a game profile: NAME from FACTORY, or FOLDER\NAME", 13, 10
+                db      "  /V:n     volume 0-15 (default 12)", 13, 10
+                db      "  /L:n     notes below 20 Hz: 0 silent (default), 1 played", 13, 10
+                db      "  /R:n     sounds it can't translate: 1 speaker (default), 0 muted", 13, 10
+                db      "  /K:xy    Ctrl+Alt+x toggles, Ctrl+Alt+y switches voice (default BN)", 13, 10
+                db      "  /OFF     stop trapping and release the OPL    /ON  trap again", 13, 10
+                db      "  /S       status                               /U   unload", 13, 10
 %ifdef REBEEP_TRACE
-                db      "  /D     add the trace to D:\REBEEP\RBTRACE.TXT, then empty it", 13, 10
+                db      "  /D       add the trace to D:\REBEEP\RBTRACE.TXT, then empty it", 13, 10
 %endif
-                db      "  /?     this help", 13, 10
+                db      "  /?       this help", 13, 10
                 db      "/S, /U, /ON and /OFF act only on a loaded copy. Any other option on a", 13, 10
-                db      "loaded copy changes only what it names.", 13, 10, 13, 10
+                db      "loaded copy changes only what it names. /P: or /F ends a profile.", 13, 10, 13, 10
                 db      "Exit codes: 0 ok, 1 bad option, 2 CPU below 386, 3 no QPI, 4 no OPL,", 13, 10
                 db      "5 speaker ports already trapped, 6 version mismatch, 7 not loaded,", 13, 10
                 db      "8 unload refused, 9 other failure.", 13, 10, '$'

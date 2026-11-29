@@ -105,5 +105,11 @@ export function repoLayout(root = repoRoot()) {
     profiles: path.join(env, 'profiles'),
     dos: path.join(env, 'dos'),
     toolsTest: path.join(root, 'tools', 'test'),
+    /** The lab's patch set, kept with the rebeep-dev skill: on every D:, never in a release. */
+    labPatches: path.join(root, '.claude', 'skills', 'rebeep-dev', 'patches'),
+    /** The lab's game profiles, a folder each, kept with the rebeep-dev skill: on every D:, never in a release. */
+    labProfiles: path.join(root, '.claude', 'skills', 'rebeep-dev', 'profiles'),
+    /** The exodos skill's note of one user's eXoDOS folder and fetched games: git ignores it. */
+    exodosNotes: path.join(root, '.claude', 'skills', 'exodos', 'references', 'local.md'),
   };
 }
