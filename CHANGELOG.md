@@ -4,6 +4,8 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-28
+
 ### Added
 
 - **Game Profiles in ReBeep Studio:** open a profile from the main menu to hear its sounds, choose
@@ -30,6 +32,11 @@ Player-facing changes to ReBeep, in [Keep a Changelog](https://keepachangelog.co
   ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#the-folder)).
 - **A profile file can be up to 4,096 bytes,** room for the names and descriptions of a profile's sounds
   ([profiles](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/profiles.md#limits)).
+
+### Fixed
+
+- **ReBeep Studio's menus** no longer keep the CPU busy while they wait for a key, which could slow
+  86Box below full speed ([studio](https://github.com/MetalHexx/rebeep/blob/main/docs/guide/studio.md#the-screens)).
 
 ### Removed
 
