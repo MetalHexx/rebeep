@@ -42,6 +42,8 @@ exits 2 if it can't. In Git Bash set `MSYS_NO_PATHCONV=1`, or `\REBEEP` argument
 ## Pitfalls
 
 - 86Box keeps Ctrl+F12 (Ctrl+Alt+Del to the guest), Ctrl+Alt+F12 (hard reset), Ctrl+F10 and Ctrl+F11 for itself.
+- `BOOT.BAT` loads a mouse driver, so a program that uses a mouse (RBSTUDIO) draws a pointer. For pictures to
+  publish, unload it first: `D:\ENV\CTMOUSE.EXE /U`.
 - A key held while focus moves to a menu may be released by 86Box; take held-key shots quickly.
 - Leave the VM running and its window uncovered while the keys run; anything typed while another window has the
   focus goes there instead.

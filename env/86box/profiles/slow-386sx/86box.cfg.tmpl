@@ -1,11 +1,13 @@
 # slow-386sx: 386SX/16 with 4 MB, near the bottom of ReBeep's supported range.
 # Runs a clone of the mirror-msdos C:. Its timing is indicative only.
+# The board has no PS/2 port, so its mouse is a serial one, on COM1.
 # Rendered to <home>/vms/slow-386sx/86box.cfg on every `rebeep vm run`.
 # Edit this file, not the 86Box settings dialog: GUI changes are overwritten.
 # Never add uuid or cpu_override (each opens a dialog).
 
 [General]
 vid_renderer = qt_software
+vid_resize = 1
 window_remember = 0
 
 [Machine]
@@ -21,7 +23,7 @@ time_sync = local
 gfxcard = et4000ax
 
 [Input devices]
-mouse_type = none
+mouse_type = msserial
 
 [Sound]
 sndcard = sb_vibra16s

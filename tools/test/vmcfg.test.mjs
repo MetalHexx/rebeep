@@ -67,6 +67,15 @@ describe('the real profile templates', () => {
       assert.doesNotMatch(cfg, /\{\{|\}\}/);
     });
 
+    test(`${name}: opens in a resizable window`, () => {
+      assert.match(renderVmCfg(profile, template, {}), /^vid_resize = 1\r?$/m);
+    });
+
+    test(`${name}: has a mouse, PS/2 or, on the AT board with no port for one, serial`, () => {
+      const type = profile.name === 'slow-386sx' ? 'msserial' : 'ps2';
+      assert.match(renderVmCfg(profile, template, {}), new RegExp(`^mouse_type = ${type}\\r?$`, 'm'));
+    });
+
     test(`${name}: normal mode with a floppy keeps C: and D: and attaches the floppy as A:`, () => {
       const cfg = renderVmCfg(profile, template, { floppy: 'REBEEP-1.2.3.img' });
       assert.match(cfg, /^fdd_01_fn = floppy\/REBEEP-1\.2\.3\.img$/m);

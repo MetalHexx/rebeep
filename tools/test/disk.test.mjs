@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
 import { deployDisk } from '../commands/disk.mjs';
 import { composeDelivery } from '../lib/delivery.mjs';
-import { checkImage, readImage } from '../lib/fat.mjs';
+import { buildImage, checkImage, readImage } from '../lib/fat.mjs';
 import { repoLayout } from '../lib/paths.mjs';
 import { hashTree } from '../lib/zip.mjs';
 import { seedEnv, writeFile } from './vmenv.mjs';
@@ -32,6 +32,53 @@ const listed = (image) => image.list().map((e) => e.path.toUpperCase());
 function context(buildDir = path.join(s.tmp, 'build')) {
   return { paths: s.paths, repo: { ...repoLayout(), build: buildDir }, env: s.env };
 }
+
+/** A small stand-in for the fetched `FD14LITE.img`, holding one BASE package. */
+function seedLiveImage(pkg, entries) {
+  const { image } = buildImage({
+    geometry: { cylinders: 20, heads: 16, sectorsPerTrack: 63 },
+    clusterSize: 2048,
+    files: [{ path: `PACKAGES/BASE/${pkg}`, bytes: makeZip(entries) }],
+  });
+  writeFile(path.join(s.paths.tool('freedos', '1.4'), 'FD14LITE.img'), image);
+}
+
+describe('the mouse driver', () => {
+  const mouseWarnings = (delivery) => delivery.warnings.filter((w) => /mouse driver/.test(w));
+
+  test('comes from the FreeDOS image to ENV\\CTMOUSE.EXE, and BOOT.BAT loads it before ReBeep', () => {
+    seedLiveImage('CTMOUSE.ZIP', [{ name: 'BIN/CTMOUSE.EXE', data: 'MZ ctmouse' }]);
+    const ctx = context();
+    fs.mkdirSync(path.dirname(s.paths.vm('mirror-msdos').dImg), { recursive: true });
+    assert.deepEqual(mouseWarnings(composeDelivery(ctx)), []);
+
+    deployDisk(ctx, 'mirror-msdos');
+    const image = readD();
+    assert.equal(image.readFile('ENV/CTMOUSE.EXE').toString(), 'MZ ctmouse');
+    const boot = image.readFile('ENV/BOOT.BAT').toString('latin1');
+    const load = boot.indexOf('LH D:\\ENV\\CTMOUSE.EXE');
+    assert.ok(load > 0, 'BOOT.BAT loads the driver');
+    assert.ok(load < boot.indexOf('IF NOT "%RBDEV%"=="1"'), 'on either menu entry');
+    assert.ok(load < boot.indexOf('LH D:\\REBEEP\\REBEEP.COM'), 'so ReBeep can still be unloaded');
+  });
+
+  test('is left out with a warning that says why, and the deploy still works', () => {
+    const left = (pattern) => {
+      const delivery = composeDelivery(context());
+      const [warning, ...more] = mouseWarnings(delivery);
+      assert.match(warning, pattern);
+      assert.deepEqual(more, []);
+      assert.ok(!delivery.files.some((f) => f.path === 'ENV/CTMOUSE.EXE'));
+    };
+    left(/FD14LITE\.img was not found.*rebeep tool fetch freedos --force/);
+    seedLiveImage('MEM.ZIP', [{ name: 'BIN/MEM.EXE', data: 'mem' }]);
+    left(/cannot read PACKAGES\/BASE\/CTMOUSE\.ZIP/);
+    seedLiveImage('CTMOUSE.ZIP', [{ name: 'BIN/OTHER.EXE', data: 'x' }]);
+    left(/has no BIN\/CTMOUSE\.EXE/);
+    fs.rmSync(path.join(s.paths.tool('freedos', '1.4'), '.rebeep-tool.json'));
+    left(/freedos 1\.4 is not fetched \(rebeep tool fetch freedos\)/);
+  });
+});
 
 describe('disk deploy', () => {
   test('builds a D: with the env files, JEMM and the game, and the image checks out', () => {

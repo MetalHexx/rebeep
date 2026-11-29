@@ -38,6 +38,9 @@ Override the home with `REBEEP_HOME=<path>` or `--home <path>`.
   emulated.
 - **Video.** Tseng ET4000AX (ISA VGA), except on `ega-msdos` (IBM's EGA card on an Enhanced Color Display, 640x350 text,
   for the studio's 14-line font) and `hercules-msdos` (a Hercules card in mono text mode, for the studio's mono view).
+- **Mouse.** PS/2, except on `slow-386sx`, whose board has no PS/2 port: a serial mouse on COM1. Click in the VM's
+  window to give it your mouse; `Ctrl+End` or a middle click takes it back.
+- **Window.** Each VM opens resizable: drag its edges.
 - **The slow profile's timing is indicative only.** An emulator's timing is not a real 386SX.
 
 Each profile is two files in `env/86box/profiles/<vm>/`:
@@ -62,6 +65,7 @@ The D: layout:
 ```
 D:\README.TXT
 D:\ENV\BOOT.BAT              run by AUTOEXEC on every boot
+D:\ENV\CTMOUSE.EXE           the mouse driver: CuteMouse (GPL-2), from the FreeDOS image
 D:\ENV\QPICHK.COM            reports whether QPIEMU is up
 D:\ENV\BENCH.BAT             a hand test, only when one was added: run by BOOT.BAT
 D:\ENV\MSDOS622\INSTALL.BAT  one-time C: setup for MS-DOS 6.22
@@ -106,7 +110,8 @@ folders can't be fetched; your games stay in the media folder.
    - sets `PATH` (with `C:\JEMM` first) and `BLASTER=A220 I5 D1 H5 T6`;
    - sets `RBDEV=1` on the dev entry;
    - calls `D:\ENV\BOOT.BAT`.
-3. **BOOT.BAT** adds `D:\REBEEP` to `PATH` on every boot, then, on the dev entry:
+3. **BOOT.BAT** adds `D:\REBEEP` to `PATH` and loads the mouse driver (`LH D:\ENV\CTMOUSE.EXE`) on every boot. The
+   driver goes in first, so `REBEEP /U` still works. Then, on the dev entry, it:
    - runs `JLOAD QPIEMU.DLL`, then `QPICHK`;
    - `LH D:\REBEEP\REBEEP` if `D:\REBEEP\AUTOLOAD.FLG` exists. `rebeep build run --deploy` writes
      that flag for every build target marked `"autoload": true` in `src/targets.json` (`REBEEP.COM` is).
@@ -134,8 +139,8 @@ loads nothing. The other programs are deployed beside it.
 ## The `vm` test suite
 
 `rebeep test run --suite vm` runs each `tests/vm/P_*.BAT` probe unattended on `mirror-freedos`. It
-writes a probe D: whose `ENV\BOOT.BAT` is the probe, boots, reads `RESULT.TXT` back and redeploys the
-normal D:. Probe format and rules: [tests/vm/AGENTS.md](../../tests/vm/AGENTS.md).
+writes a probe D: whose `ENV\BOOT.BAT` is the probe (so no mouse driver loads), boots, reads `RESULT.TXT` back
+and redeploys the normal D:. Probe format and rules: [tests/vm/AGENTS.md](../../tests/vm/AGENTS.md).
 
 ## Snapshot and reset
 
@@ -177,6 +182,8 @@ re-pin a tool, follow the procedure in [env/AGENTS.md](../../env/AGENTS.md).
 | No sound at all, even `ECHO` + Ctrl+G | Check 86Box in the host's volume mixer, then **Action → Hard Reset** |
 | A game hangs on a black screen in `mirror-freedos` | Some old games don't run on FreeDOS. Grand Prix Circuit hangs there in both menu entries; use `mirror-msdos` |
 | `QPICHK: no QPI` | Boot the **ReBeep dev** entry. Clean has no Jemm |
+| Your mouse is stuck in a VM window | `Ctrl+End` or a middle click releases it |
+| No mouse in DOS, and a deploy warned `the mouse driver is left out` | Fetch what the warning names, then deploy again |
 | Arrow keys and PgUp/PgDn do nothing in RBSTUDIO on `slow-386sx`, in the **ReBeep dev** entry | Likely 86Box keyboard timing on that profile with Jemm, QPIEMU and ReBeep resident, not a studio bug (not confirmed). The same keys work in the **Clean** entry, on the `mirror-*` VMs, and on a real Pentium slowed below a 386/33 with ReBeep and Jemm loaded. Use the number pad with NumLock off, or boot **Clean** |
 | `… is running. Quit 86Box first.` | Close the VM window, then retry |
 | Changes made in the 86Box settings dialog vanished | Expected. Edit the profile's `86box.cfg.tmpl` |

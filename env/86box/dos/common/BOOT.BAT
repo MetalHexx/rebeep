@@ -4,6 +4,9 @@ REM changing it needs only "rebeep disk deploy", never an edit on C:.
 REM RBDEV=1 means the "ReBeep dev" menu entry was chosen (Jemm is loaded).
 REM Put the latest ReBeep build on PATH on every boot, dev entry or not.
 SET PATH=%PATH%;D:\REBEEP
+REM The mouse driver, on either menu entry. It loads before ReBeep, which
+REM then sits above it, so "REBEEP /U" can still unload ReBeep.
+IF EXIST D:\ENV\CTMOUSE.EXE LH D:\ENV\CTMOUSE.EXE
 IF NOT "%RBDEV%"=="1" GOTO END
 C:\JEMM\JLOAD.EXE C:\JEMM\QPIEMU.DLL
 REM QPICHK (built from src/diag) reports whether the QPI is up.
